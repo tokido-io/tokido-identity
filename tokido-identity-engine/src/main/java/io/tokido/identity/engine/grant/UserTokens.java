@@ -68,6 +68,10 @@ public final class UserTokens {
                         Authentication authentication, Set<String> scopes, String nonce, Set<String> refreshScopes,
                         ClaimsRequest requested, User user, Instant grantedAt, Instant refreshExpiry) {
         ClaimsRequest claims = !scopes.contains("openid") ? ClaimsRequest.NONE : scopeClaims.allowed(requested, client);
+        if (refreshScopes != null) {
+            // A refresh may ask for fewer scopes; their claims go too. The next refresh can have them again.
+            claims = scopeClaims.narrowed(claims, refreshScopes, scopes);
+        }
         MintedToken accessToken = minter.mintAccessToken(new AccessTokenRequest(grantType, client,
                 authentication.subject(), scopes, Set.of(), claims.userInfo().isEmpty() ? Map.of()
                 : Map.of(UserInfoEndpoint.REQUESTED_CLAIMS, claims.userInfo().stream().sorted().toList()), grantId));

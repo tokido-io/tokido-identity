@@ -36,7 +36,8 @@ public interface IdentityEvent {
      *
      * @param step    id of the {@link io.tokido.identity.authn.AuthnStep}
      * @param subject the user if an earlier step had already identified them, else null
-     * @param reason  the step's error code or reason
+     * @param reason  the step's error code or reason; {@code different_user} or {@code unmet_acr} if the login worked
+     *                but is not the one the client demanded
      */
     record LoginFailed(Instant at, String clientId, String step, String subject, String reason)
             implements IdentityEvent {

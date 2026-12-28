@@ -65,7 +65,7 @@ final class LogoutEndpoint {
         }
 
         Optional<JWTClaimsSet> hint = Optional.ofNullable(params.get("id_token_hint")).flatMap(config.hints()::idToken);
-        String clientId = params.get("client_id");
+        String clientId = Optional.ofNullable(params.get("client_id")).filter(id -> !id.isBlank()).orElse(null);
         if (hint.isPresent()) {
             List<String> audience = hint.get().getAudience();
             if (clientId != null && !audience.contains(clientId)) {

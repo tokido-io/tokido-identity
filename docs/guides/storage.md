@@ -31,7 +31,8 @@ into your Flyway or Liquibase migrations. For development, `tokido.identity.jdbc
 tables and columns at startup.
 
 **Upgrading from 0.9**: run the `alter table` statements at the end of `schema.sql` before starting 0.10. Instances
-of 0.9 keep working with the new columns.
+of 0.9 keep working with the new columns, but they ignore the `claims` parameter, lose it when they refresh a token, and
+have no `/end_session`. Let clients use these only once every instance runs 0.10.
 
 ## Clients and users
 

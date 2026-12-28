@@ -1,13 +1,17 @@
 package io.tokido.identity.engine.authorize;
 
+import io.tokido.identity.claims.ClaimsEnricher;
 import io.tokido.identity.client.RegisteredClient;
 import io.tokido.identity.engine.authn.PasswordAuthnStep;
 import io.tokido.identity.engine.grant.TokenResult;
 import io.tokido.identity.engine.userinfo.UserInfoResult;
+import io.tokido.identity.event.EventListener;
+import io.tokido.identity.event.IdentityEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -67,6 +71,37 @@ class ClaimsParameterTest {
     }
 
     @Test
+    void a_narrowed_refresh_drops_the_claims_of_the_scopes_it_gives_up() {
+        TokenResult.Success login = tokens(Flow.request("claims", EMAIL_IN_BOTH, "scope", "openid email offline_access"));
+        TokenResult.Success narrow = (TokenResult.Success) flow.refresh(login.response().refreshToken(), "scope", "openid");
+        assertThat(userInfo(narrow)).containsOnlyKeys("sub");
+        assertThat(Flow.claims(narrow.response().idToken()).getClaims()).doesNotContainKey("email");
+        TokenResult.Success full = (TokenResult.Success) flow.refresh(narrow.response().refreshToken());
+        assertThat(userInfo(full)).containsKey("email");
+        assertThat(Flow.claims(full.response().idToken()).getClaims()).containsKey("email");
+    }
+
+    @Test
+    void a_right_password_is_audited_even_if_the_login_is_not_the_one_demanded() {
+        List<IdentityEvent> events = new ArrayList<>();
+        Flow audited = new Flow(b -> b.register((EventListener) events::add));
+        audited.login(Flow.request("claims", "{\"id_token\":{\"acr\":{\"essential\":true,\"value\":\"nope\"}}}"));
+        audited.login(Flow.request("claims", "{\"id_token\":{\"sub\":{\"value\":\"sub-bob\"}}}"));
+        assertThat(events).containsExactly(
+                new IdentityEvent.LoginFailed(audited.clock.now, "spa", "password", "sub-alice", "unmet_acr"),
+                new IdentityEvent.LoginFailed(audited.clock.now, "spa", "password", "sub-alice", "different_user"));
+    }
+
+    @Test
+    void the_value_of_an_enricher_wins() {
+        Flow masked = new Flow(b -> b.register((ClaimsEnricher) ctx -> Map.of("email", "masked")));
+        masked.users.register("sub-alice", "alice", "wonderland", Map.of("email", "a@example.com"));
+        var tokens = (TokenResult.Success) masked.exchange(
+                masked.login(Flow.request("claims", EMAIL_IN_BOTH)).get("code"));
+        assertThat(Flow.claims(tokens.response().idToken()).getClaims()).containsEntry("email", "masked");
+    }
+
+    @Test
     void the_parameter_has_no_meaning_without_openid() {
         TokenResult.Success tokens = tokens(Flow.request("claims", EMAIL_IN_BOTH, "scope", "read"));
         assertThat(tokens.response().idToken()).isNull();
@@ -100,11 +135,21 @@ class ClaimsParameterTest {
                 "claims", "{\"id_token\":{\"email\":null}}"));
         var page = (AuthorizeResult.Page) custom.submit("username", "alice", "password", "wonderland");
         assertThat(page.view().model()).containsEntry("scopes", List.of("email", "openid"));
+        // Allowed once, the same scope covers the claim alone, too.
+        custom.submit("consent", "allow");
+        assertThat(Flow.redirectParams(custom.authorize(Flow.request("client_id", "crm", "prompt", "none",
+                "claims", "{\"id_token\":{\"email\":null}}")))).containsKey("code");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"nope", "[]", "{\"userinfo\":3}", "{\"id_token\":{\"acr\":\"1\"}}",
-            "{\"id_token\":{\"sub\":{\"values\":[\"a\",\"b\"]}}}"})
+            "{\"id_token\":{\"sub\":{\"values\":[\"a\",\"b\"]}}}", "{\"id_token\":{\"sub\":{\"value\":123}}}",
+            "{\"id_token\":{\"sub\":{\"values\":\"sub-bob\"}}}",
+            "{\"id_token\":{\"acr\":{\"essential\":true,\"values\":[2]}}}",
+            "{\"id_token\":{\"acr\":{\"essential\":true,\"values\":[]}}}",
+            "{\"id_token\":{\"acr\":{\"essential\":true,\"values\":\"2\"}}}",
+            "{\"id_token\":{\"acr\":{\"essential\":true,\"value\":2}}}",
+            "{\"id_token\":{\"acr\":{\"essential\":\"true\",\"value\":\"2\"}}}"})
     void malformed_requests_are_rejected(String claims) {
         assertThat(Flow.redirectParams(flow.authorize(Flow.request("claims", claims))))
                 .containsEntry("error", "invalid_request");

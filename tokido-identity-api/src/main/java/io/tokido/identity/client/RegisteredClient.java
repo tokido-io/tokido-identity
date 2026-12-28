@@ -56,8 +56,8 @@ public record RegisteredClient(
         clientName = clientName == null || clientName.isBlank() ? clientId : clientName;
         redirectUris = Set.copyOf(Objects.requireNonNull(redirectUris, "redirectUris"));
         redirectUris.forEach(RegisteredClient::checkRedirectUri);
-        postLogoutRedirectUris =
-                Set.copyOf(Objects.requireNonNull(postLogoutRedirectUris, "postLogoutRedirectUris"));
+        // Null for clients that a store saved before 0.10.
+        postLogoutRedirectUris = postLogoutRedirectUris == null ? Set.of() : Set.copyOf(postLogoutRedirectUris);
         postLogoutRedirectUris.forEach(RegisteredClient::checkRedirectUri);
         allowedGrantTypes = Set.copyOf(Objects.requireNonNull(allowedGrantTypes, "allowedGrantTypes"));
         allowedScopes = Set.copyOf(Objects.requireNonNull(allowedScopes, "allowedScopes"));

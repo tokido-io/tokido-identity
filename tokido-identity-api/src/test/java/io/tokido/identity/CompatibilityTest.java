@@ -43,6 +43,9 @@ class CompatibilityTest {
                 Set.of(ClientAuthenticationMethod.NONE), true, false);
         assertThat(client).isEqualTo(RegisteredClient.builder("c").build());
         assertThat(client.postLogoutRedirectUris()).isEmpty();
+        // How a JSON store reads a client that 0.9 saved.
+        assertThat(new RegisteredClient("c", null, null, Set.of(), Set.of(), Set.of(),
+                Set.of(ClientAuthenticationMethod.NONE), true, false, null)).isEqualTo(client);
         assertThat(new IdTokenRequest("g", client, ALICE, Set.of(), null, null).additionalClaims()).isEmpty();
         assertThat(new IdTokenRequest("g", client, ALICE, Set.of(), null, null, null).additionalClaims()).isEmpty();
     }

@@ -5,6 +5,7 @@ import io.tokido.identity.client.RegisteredClient;
 import io.tokido.identity.user.User;
 
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,6 +14,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -55,16 +57,28 @@ public final class ScopeClaims {
         return new ClaimsRequest(intersect(requested.userInfo(), allowed), intersect(requested.idToken(), allowed));
     }
 
+    /** {@code requested} without the claims that belong to a scope of {@code granted} but to none of {@code kept}. */
+    public ClaimsRequest narrowed(ClaimsRequest requested, Set<String> granted, Set<String> kept) {
+        Predicate<String> keep = claim -> kept.stream().anyMatch(scope -> releases(scope, claim))
+                || granted.stream().noneMatch(scope -> releases(scope, claim));
+        return new ClaimsRequest(requested.userInfo().stream().filter(keep).collect(Collectors.toSet()),
+                requested.idToken().stream().filter(keep).collect(Collectors.toSet()));
+    }
+
     /**
      * {@code scopes} plus those the {@code requested} claims belong to. The user consents to scopes, not to single
-     * claims.
+     * claims. Where several scopes release a claim, one the user has {@code allowed} already comes first, then the
+     * one that releases the least.
      */
-    public Set<String> withScopesOf(ClaimsRequest requested, Set<String> scopes, RegisteredClient client) {
+    public Set<String> withScopesOf(ClaimsRequest requested, Set<String> scopes, Set<String> allowed,
+                                    RegisteredClient client) {
+        Comparator<String> preference = Comparator.<String, Boolean>comparing(scope -> !allowed.contains(scope))
+                .thenComparing(scope -> claimsByScope.get(scope).size()).thenComparing(Comparator.naturalOrder());
         Set<String> all = new TreeSet<>(scopes);
         Stream.concat(requested.userInfo().stream(), requested.idToken().stream()).sorted()
                 .filter(claim -> all.stream().noneMatch(scope -> releases(scope, claim)))
-                .forEach(claim -> client.allowedScopes().stream().sorted().filter(scope -> releases(scope, claim))
-                        .findFirst().ifPresent(all::add));
+                .forEach(claim -> client.allowedScopes().stream().filter(scope -> releases(scope, claim))
+                        .min(preference).ifPresent(all::add));
         return all;
     }
 

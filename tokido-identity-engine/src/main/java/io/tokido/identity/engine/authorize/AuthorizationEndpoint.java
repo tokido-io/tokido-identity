@@ -192,6 +192,7 @@ public final class AuthorizationEndpoint {
         Map<String, Map<String, String>> states = new HashMap<>(interaction.stepState());
         Map<String, String> remaining = input;
         String failure = null;
+        String last = completed.stream().findFirst().orElse(null);
 
         List<AuthnStep> queue = new ArrayList<>(
                 inOrder(external ? interaction.pendingStep() : input.get(LoginOption.FIELD), external));
@@ -219,17 +220,18 @@ public final class AuthorizationEndpoint {
                     skipped.clear();
                     authentication = success.authentication();
                     completed.add(step.id());
+                    last = step.id();
                     states.remove(step.id());
                     remaining = Map.of();
                 }
                 case AuthnResult.Failed failed -> {
-                    loginFailed(request, step, authentication, failed.error());
+                    loginFailed(request, step.id(), authentication, failed.error());
                     failure = failed.error();
                     states.remove(step.id());
                     remaining = Map.of();
                 }
                 case AuthnResult.Deny deny -> {
-                    loginFailed(request, step, authentication, deny.reason());
+                    loginFailed(request, step.id(), authentication, deny.reason());
                     throw new AuthorizeException(OAuthError.ACCESS_DENIED, deny.reason(), request.redirectUri(),
                             request.state());
                 }
@@ -240,7 +242,7 @@ public final class AuthorizationEndpoint {
                 }
                 case AuthnResult.Prompt prompt -> {
                     if (prompt.error() != null) {
-                        loginFailed(request, step, authentication, prompt.error());
+                        loginFailed(request, step.id(), authentication, prompt.error());
                     }
                     states.put(step.id(), prompt.state());
                     BrowserState browser = new BrowserState(session,
@@ -270,10 +272,12 @@ public final class AuthorizationEndpoint {
         String expected = parsed.subject() != null || hint == null ? parsed.subject()
                 : config.hints().subject(hint).orElse(null);
         if (expected != null && !expected.equals(authentication.subject())) {
+            loginFailed(request, last, authentication, "different_user");
             throw new AuthorizeException(OAuthError.LOGIN_REQUIRED, "a different user logged in than the client expects",
                     request.redirectUri(), request.state());
         }
         if (!reachesAcr(authentication, request)) {
+            loginFailed(request, last, authentication, "unmet_acr");
             throw new AuthorizeException(OAuthError.UNMET_AUTHENTICATION_REQUIREMENTS,
                     "the login does not reach the required acr", request.redirectUri(), request.state());
         }
@@ -296,8 +300,8 @@ public final class AuthorizationEndpoint {
         return steps;
     }
 
-    private void loginFailed(AuthorizationRequest request, AuthnStep step, Authentication known, String reason) {
-        config.events().publish(new IdentityEvent.LoginFailed(config.clock().instant(), request.clientId(), step.id(),
+    private void loginFailed(AuthorizationRequest request, String step, Authentication known, String reason) {
+        config.events().publish(new IdentityEvent.LoginFailed(config.clock().instant(), request.clientId(), step,
                 known == null ? null : known.subject(), reason));
     }
 
@@ -310,12 +314,13 @@ public final class AuthorizationEndpoint {
     private AuthorizeResult finish(Interaction interaction, RequestParser.Parsed parsed, Authentication authentication,
                                    String session, String answer, boolean onLoginPage) {
         AuthorizationRequest request = parsed.request();
-        Set<String> scopes = config.scopeClaims().withScopesOf(request.claims(), request.scopes(), parsed.client());
         User user = config.users().findBySubject(authentication.subject()).filter(User::enabled)
                 .orElseThrow(() -> new AuthorizeException(OAuthError.ACCESS_DENIED, "the user account is not available",
                         request.redirectUri(), request.state()));
         Set<String> allowed = config.consents() == null ? Set.of()
                 : config.consents().find(user.subject(), request.clientId()).map(Consent::scopes).orElse(Set.of());
+        Set<String> scopes = config.scopeClaims()
+                .withScopesOf(request.claims(), request.scopes(), allowed, parsed.client());
         boolean ask = request.prompts().contains("consent")
                 || parsed.client().requireConsent() && !allowed.containsAll(scopes);
         if (ask && ("deny".equals(answer) || "allow".equals(answer))) {

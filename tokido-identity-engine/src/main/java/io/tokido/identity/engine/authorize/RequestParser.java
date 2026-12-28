@@ -109,13 +109,13 @@ final class RequestParser {
         Map<String, Object> idToken = object(claims.get("id_token"), check);
         Set<String> acrValues = new LinkedHashSet<>(words(params.get("acr_values")));
         Map<String, Object> acr = object(idToken.get("acr"), check);
-        List<String> acrRequested = values(acr);
+        List<String> acrRequested = values(acr, check);
         boolean acrRequired = Boolean.TRUE.equals(acr.get("essential")) && !acrRequested.isEmpty();
         if (acrRequired) {
             acrValues.clear(); // the login must reach one of these; mere wishes do not count
         }
         acrValues.addAll(acrRequested);
-        List<String> subject = values(object(idToken.get("sub"), check));
+        List<String> subject = values(object(idToken.get("sub"), check), check);
         check.that(subject.size() <= 1, OAuthError.INVALID_REQUEST, "sub must be requested with a single value");
         ClaimsRequest requested = scopeClaims.allowed(
                 new ClaimsRequest(object(claims.get("userinfo"), check).keySet(), idToken.keySet()), client);
@@ -144,13 +144,22 @@ final class RequestParser {
         return value == null ? Map.of() : (Map<String, Object>) value;
     }
 
-    /** The {@code value} or {@code values} member of an individual claim request (OpenID Connect Core §5.5.1). */
-    private static List<String> values(Map<String, Object> claim) {
-        if (claim.get("value") instanceof String value) {
-            return List.of(value);
+    /**
+     * The {@code value} or {@code values} member of an individual claim request (OpenID Connect Core §5.5.1). A
+     * malformed demand is an error: ignoring it would let the client believe that it was met.
+     */
+    private static List<String> values(Map<String, Object> claim, Checks check) {
+        Object value = claim.get("value");
+        Object values = claim.get("values");
+        Object essential = claim.get("essential");
+        check.that((value == null || value instanceof String) && (essential == null || essential instanceof Boolean)
+                && (values == null || value == null && values instanceof List<?> list && !list.isEmpty()
+                        && list.stream().allMatch(String.class::isInstance)),
+                OAuthError.INVALID_REQUEST, "claims is malformed");
+        if (value != null) {
+            return List.of((String) value);
         }
-        return claim.get("values") instanceof List<?> list
-                ? list.stream().filter(String.class::isInstance).map(String.class::cast).distinct().toList() : List.of();
+        return values == null ? List.of() : ((List<?>) values).stream().map(String.class::cast).distinct().toList();
     }
 
     private static Duration maxAge(String value, Checks check) {

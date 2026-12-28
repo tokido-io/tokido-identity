@@ -7,6 +7,8 @@ Plugins are ordinary objects. In Spring Boot, declare them as beans (`@Order` se
 
 Adds claims to a token while it is minted. The context tells you which token, grant, client, subject and
 scopes are involved. Protocol claims (`iss`, `sub`, `aud`, `nonce`, `scope`, ...) cannot be set or overridden.
+Your value wins over one a client requested with the `claims` parameter, so you can mask or reformat a user claim in ID
+tokens; `/userinfo` returns what the `UserStore` holds.
 
 ```java
 @Bean
@@ -25,7 +27,7 @@ To drop built-in grants, use the engine builder's `grantHandlers(...)`, which re
 
 ## EventListener
 
-Receives logins, failed logins, consent answers, issued, refused and revoked tokens, and detected token theft. Use it for audit
+Receives logins, failed logins, logouts, consent answers, issued, refused and revoked tokens, and detected token theft. Use it for audit
 logs, metrics and alerts. Events never contain tokens or passwords.
 
 ```java

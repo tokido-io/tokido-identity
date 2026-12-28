@@ -118,10 +118,11 @@ may have expired:
 /end_session?id_token_hint=eyJ...&post_logout_redirect_uri=https://app.example.com/bye&state=xyz
 ```
 
-- Register each `post_logout_redirect_uri` with `.postLogoutRedirectUris(...)`; it is compared exactly. Without one, or
-  with an unknown one, the user stays on a "signed out" page.
-- Without a valid ID token of the signed-in user, the user is asked first. Otherwise any site could sign users out. A
-  plain link to `/end_session` therefore works too.
+- Register each `post_logout_redirect_uri` with `.postLogoutRedirectUris(...)`; it is compared exactly. Without one, the
+  user stays on a "signed out" page.
+- The user is asked first if the request has no valid ID token of the signed-in user; otherwise any site could sign users
+  out. A plain link to `/end_session` therefore works too.
+- The user is also asked if the `post_logout_redirect_uri` is not registered. It is not followed.
 - This ends the session in this browser. Refresh tokens keep working until the client revokes them, other applications
   keep their own sessions, and so does an upstream provider the user logged in with.
 
@@ -167,13 +168,14 @@ discovery then lists them in `acr_values_supported`.
 
 A client asks for a level in two ways:
 
-- `acr_values=2` is a wish. The login succeeds at any level, and the client must check `acr`.
+- `acr_values=2` is a wish. The login succeeds at any level, an existing session is used as it is, and the client must
+  check `acr`.
 - `claims={"id_token":{"acr":{"essential":true,"values":["2"]}}}` is a demand. A session of another level is not
   enough: the user logs in again. If the login does not reach the level either, the client gets the error
   `unmet_authentication_requirements`.
 
 A step sees both in `context.request().acrValues()`, so the one-time code above could return `Skip` unless `"2"` is asked
-for.
+for. The `acr` of an upstream provider is not taken over, so a federated login alone never meets a demand.
 
 ## Your own pages
 
