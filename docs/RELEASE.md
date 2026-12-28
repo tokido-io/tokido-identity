@@ -8,6 +8,9 @@ One version for the whole reactor. Every roadmap increment is one minor release.
 2. Approve and merge it. `release.yml` sees a version without a tag, tests and signs it, **publishes it to Maven Central**,
    then creates the tag and the GitHub release with the changelog section as notes.
 
+Tags are named `tokido-identity-<version>`. Up to 0.11.0 they were `v<version>`; `v1.0.0` to `v1.1.0` belong to the
+retired `tokido-core`, so never use that form again.
+
 Maven coordinates are immutable, so approving such a PR is the release decision. To merge work without releasing it, keep
 the version or use `1.x.0-SNAPSHOT`.
 

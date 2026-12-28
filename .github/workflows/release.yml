@@ -30,7 +30,8 @@ jobs:
           test -n "$version"
           release=true
           case "$version" in *-SNAPSHOT) release=false ;; esac
-          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then release=false; fi
+          # Not "v$version": v1.0.0 to v1.1.0 are releases of the retired tokido-core.
+          if git ls-remote --exit-code --tags origin "refs/tags/tokido-identity-$version" >/dev/null; then release=false; fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "release=$release" >> "$GITHUB_OUTPUT"
           echo "$version: release=$release"
@@ -112,4 +113,4 @@ jobs:
           set -euo pipefail
           awk -v v="$VERSION" '/^## /{f=($2==v);next} f' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           test -s "$RUNNER_TEMP/notes.md" || { echo "::error::no changelog section for $VERSION"; exit 1; }
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "tokido-identity-$VERSION" --target "$GITHUB_SHA" --title "Tokido Identity $VERSION" --latest --notes-file "$RUNNER_TEMP/notes.md"
