@@ -314,7 +314,7 @@ class LoginFlowTest {
         assertThat(flow.engine.discoveryJson()).contains("\"code_challenge_methods_supported\":[\"S256\"]",
                 "\"authorization_code\"", "\"authorization_response_iss_parameter_supported\":true", "\"none\"");
         assertThat(flow.engine.discovery().scopesSupported())
-                .containsExactly("openid", "address", "email", "phone", "profile");
+                .containsExactly("openid", "offline_access", "address", "email", "phone", "profile");
     }
 
     @Test

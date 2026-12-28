@@ -27,6 +27,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -34,7 +36,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** Code flow with PKCE over real HTTP, with a real cookie jar and defaults from the auto-configuration. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "tokido.identity.issuer=http://localhost", "tokido.identity.dev-keys=true"})
+        "tokido.identity.issuer=http://localhost", "tokido.identity.dev-keys=true",
+        "tokido.identity.id-token-ttl=PT7M", "tokido.identity.refresh-token-ttl=P2D", "tokido.identity.code-ttl=PT30S",
+        "tokido.identity.interaction-ttl=PT10M", "tokido.identity.session-ttl=PT1H",
+        "tokido.identity.password-login=true", "tokido.identity.scope-claims.roles=groups,department"})
 class AuthorizationCodeE2ETest {
 
     private static final String VERIFIER = "v".repeat(43);
@@ -45,14 +50,14 @@ class AuthorizationCodeE2ETest {
         ClientStore clientStore(SecretHasher hasher) {
             InMemoryClientStore store = new InMemoryClientStore(hasher);
             store.registerHashed(RegisteredClient.builder("spa").redirectUris("https://app.example.com/cb")
-                    .grantTypes("authorization_code").scopes("openid").build());
+                    .grantTypes("authorization_code", "refresh_token").scopes("openid", "offline_access", "roles").build());
             return store;
         }
 
         @Bean
         UserStore userStore(PasswordHasher hasher) {
             InMemoryUserStore users = new InMemoryUserStore(hasher);
-            users.register("sub-1", "zoë", "pässword", Map.of());
+            users.register("sub-1", "zoë", "pässword", Map.of("groups", List.of("admin")));
             return users;
         }
     }
@@ -81,7 +86,7 @@ class AuthorizationCodeE2ETest {
     @Test
     void user_logs_in_and_the_client_gets_an_id_token() throws Exception {
         String authorize = "/authorize?" + encode(Map.of("client_id", "spa", "response_type", "code",
-                "redirect_uri", "https://app.example.com/cb", "scope", "openid", "nonce", "n", "state", "a b",
+                "redirect_uri", "https://app.example.com/cb", "scope", "openid offline_access roles", "nonce", "n", "state", "a b",
                 "code_challenge", Hashes.sha256(VERIFIER), "code_challenge_method", "S256"));
         assertThat(get(authorize).headers().firstValue("Location")).contains("http://localhost/login");
 
@@ -100,11 +105,15 @@ class AuthorizationCodeE2ETest {
         assertThat(tokens.statusCode()).isEqualTo(200);
         SignedJWT idToken = SignedJWT.parse(JsonPath.read(tokens.body(), "$.id_token"));
         assertThat(idToken.getJWTClaimsSet().getSubject()).isEqualTo("sub-1");
+        assertThat(Duration.between(idToken.getJWTClaimsSet().getIssueTime().toInstant(),
+                idToken.getJWTClaimsSet().getExpirationTime().toInstant())).isEqualTo(Duration.ofMinutes(7));
 
         HttpResponse<String> userInfo = browser.send(HttpRequest.newBuilder(
                 URI.create("http://localhost:" + port + "/userinfo")).header("Authorization",
                 "Bearer " + JsonPath.read(tokens.body(), "$.access_token")).build(), HttpResponse.BodyHandlers.ofString());
-        assertThat(userInfo.body()).isEqualTo("{\"sub\":\"sub-1\"}");
+        assertThat(userInfo.body()).isEqualTo("{\"sub\":\"sub-1\",\"groups\":[\"admin\"]}");
+        assertThat(post("/token", Map.of("grant_type", "refresh_token", "client_id", "spa",
+                "refresh_token", JsonPath.read(tokens.body(), "$.refresh_token"))).statusCode()).isEqualTo(200);
 
         // Single sign-on: the second request needs no login page.
         assertThat(get(authorize + "&prompt=none").headers().firstValue("Location").orElseThrow())

@@ -208,6 +208,7 @@ public class TokidoIdentityAutoConfiguration {
                             "add tokido-identity-dev and set tokido.identity.dev-keys=true (dev only)"))
                     .authnSteps(authnSteps.orderedStream().toList())
                     .idTokenTtl(props.getIdTokenTtl())
+                    .refreshTokenTtl(props.getRefreshTokenTtl())
                     .codeTtl(props.getCodeTtl())
                     .interactionTtl(props.getInteractionTtl())
                     .sessionTtl(props.getSessionTtl())

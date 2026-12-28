@@ -3,6 +3,15 @@
 All notable changes to `tokido-identity-*`. The project follows a single SemVer line; during `0.x`,
 minor versions may contain breaking changes, which are listed under **Breaking**.
 
+## 0.4.0 — 2026-12-28
+
+### Added
+- `refresh_token` grant with rotation, reuse detection that revokes the whole login, and an absolute lifetime (`tokido.identity.refresh-token-ttl`, default 30 days). Issued for the `offline_access` scope.
+
+### Breaking
+- `GrantStore` has two new methods, `saveRefreshToken` and `redeemRefreshToken`.
+- `AuthorizationCodeGrantHandler` takes a `UserTokens`.
+
 ## 0.3.0 — 2026-12-28
 
 ### Added

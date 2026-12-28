@@ -9,6 +9,7 @@
 | `tokido.identity.access-token-ttl` | `PT1H` | Access-token lifetime. |
 | `tokido.identity.token-audience` | the issuer | `aud` of access tokens. With the `openid` scope the issuer is always included. |
 | `tokido.identity.id-token-ttl` | `PT5M` | ID-token lifetime. |
+| `tokido.identity.refresh-token-ttl` | `P30D` | How long after a login its refresh tokens work, however often they are used. |
 | `tokido.identity.code-ttl` | `PT1M` | Authorization-code lifetime. |
 | `tokido.identity.interaction-ttl` | `PT15M` | Time a user has to log in. |
 | `tokido.identity.session-ttl` | `PT8H` | Absolute session lifetime. |

@@ -25,9 +25,10 @@ configure-and-run product like Keycloak.
 | Authorization code flow with PKCE, ID tokens, login page, single sign-on | 0.3 |
 | UserInfo, scope-to-claims mapping, CORS for browser apps | 0.3 |
 | Pluggable login steps (`AuthnStep`) and pages (`InteractionRenderer`) | 0.3 |
+| Refresh tokens with rotation and reuse detection | 0.4 |
 
 Every module of the OpenID Foundation's Basic OP test plan completes without a failure
-([results](docs/conformance.md)). The project is not certified yet. Next: refresh tokens; see the
+([results](docs/conformance.md)). The project is not certified yet. Next: user consent; see the
 [roadmap](docs/ROADMAP.md).
 
 ## Modules

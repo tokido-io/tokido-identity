@@ -58,7 +58,7 @@ class DiscoveryConformanceTest {
     @Test
     void advertises_exactly_what_is_wired() {
         Map<String, Object> d = discovery();
-        assertThat(d).containsEntry("grant_types_supported", List.of("authorization_code", "client_credentials"))
+        assertThat(d).containsEntry("grant_types_supported", List.of("authorization_code", "client_credentials", "refresh_token"))
                 .containsEntry("response_types_supported", List.of("code"))
                 .containsEntry("code_challenge_methods_supported", List.of("S256"))
                 .containsEntry("authorization_response_iss_parameter_supported", true);

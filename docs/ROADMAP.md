@@ -2,7 +2,7 @@
 
 > A framework/SDK for building your own OIDC/OAuth 2.x identity provider in Java — pluggable, conformant, native-ready.
 
-> **Status (2026-12-28): v0.3 complete (`0.3.0`).** Authorization code flow with PKCE, ID tokens, UserInfo and a login page; all 35 modules of the OIDF Basic OP plan complete without a failure ([results](conformance.md)). **Next: v0.4 — refresh tokens.**
+> **Status (2026-12-28): v0.4 complete (`0.4.0`).** Authorization code flow with PKCE, ID tokens, UserInfo, refresh tokens and a login page; all 35 modules of the OIDF Basic OP plan complete without a failure ([results](conformance.md)). **Next: v0.5 — consent.**
 
 This is the canonical roadmap for the project. It captures the direction, the locked decisions, the architecture, and the increment-by-increment plan from the first foundation through v1.0. Each `0.x` is an independently valuable, fully-tested slice; we build them in order, no skipping.
 
@@ -80,7 +80,7 @@ Each increment below delivers working, tested software and runs OIDF conformance
 - **Accept:** full OIDC login end-to-end with a real client; OIDF Basic OP plan runs against the example IdP as a hard gate.
 - *Changed 2026-12-28:* UserInfo moved here from v0.4, because nearly every module of the Basic OP plan calls it. Code replay already revokes the grant (planned for v0.7).
 
-### v0.4 — refresh_token
+### v0.4 — refresh_token ✅
 - **Deliver:** `refresh_token` (rotation + family reuse-detection; `scope ⊆ original`; absolute expiry), issued for `offline_access`.
 - **Accept:** complete user token lifecycle; refresh conformance green.
 

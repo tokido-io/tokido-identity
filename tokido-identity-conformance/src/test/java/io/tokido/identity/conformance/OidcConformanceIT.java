@@ -111,7 +111,7 @@ class OidcConformanceIT {
             // The Basic OP plan predates PKCE and does not send a challenge.
             clients.registerHashed(RegisteredClient.builder(id).requirePkce(false)
                     .secretHash(hasher.hash(id + "-secret-0123456789abcdef0123")).redirectUris(redirects)
-                    .grantTypes("authorization_code")
+                    .grantTypes("authorization_code", "refresh_token")
                     .scopes("openid", "profile", "email", "address", "phone", "offline_access").build());
         }
         Map<String, Object> claims = Map.ofEntries(Map.entry("name", "Alice Example"),

@@ -14,8 +14,10 @@ import io.tokido.identity.engine.grant.AuthorizationCodeGrantHandler;
 import io.tokido.identity.engine.grant.JwtTokenMinter;
 import io.tokido.identity.engine.grant.ClientCredentialsGrantHandler;
 import io.tokido.identity.engine.grant.GrantRegistry;
+import io.tokido.identity.engine.grant.RefreshTokenGrantHandler;
 import io.tokido.identity.engine.grant.TokenEndpoint;
 import io.tokido.identity.engine.grant.TokenResult;
+import io.tokido.identity.engine.grant.UserTokens;
 import io.tokido.identity.engine.signing.OwnTokens;
 import io.tokido.identity.engine.userinfo.ScopeClaims;
 import io.tokido.identity.engine.userinfo.UserInfoEndpoint;
@@ -180,6 +182,7 @@ public final class IdentityEngine {
         private Duration idTokenTtl = Duration.ofMinutes(5);
         private Duration codeTtl = Duration.ofMinutes(1);
         private Duration interactionTtl = Duration.ofMinutes(15);
+        private Duration refreshTokenTtl = Duration.ofDays(30);
         private Duration sessionTtl = Duration.ofHours(8);
 
         private Map<String, Set<String>> scopeClaims = Map.of();
@@ -276,7 +279,7 @@ public final class IdentityEngine {
             return this;
         }
 
-        /** Source of codes and CSRF tokens; must be unguessable. Replace only in tests. */
+        /** Source of codes, refresh tokens and CSRF tokens; must be unguessable. Replace only in tests. */
         public Builder secretSource(Supplier<String> secretSource) {
             this.secretSource = Objects.requireNonNull(secretSource, "secretSource");
             return this;
@@ -291,6 +294,12 @@ public final class IdentityEngine {
         /** Authorization-code lifetime; default one minute. */
         public Builder codeTtl(Duration codeTtl) {
             this.codeTtl = codeTtl;
+            return this;
+        }
+
+        /** How long after a login its refresh tokens work, however often they are used; default 30 days. */
+        public Builder refreshTokenTtl(Duration refreshTokenTtl) {
+            this.refreshTokenTtl = refreshTokenTtl;
             return this;
         }
 
@@ -332,7 +341,9 @@ public final class IdentityEngine {
             } else {
                 handlers.add(new ClientCredentialsGrantHandler());
                 if (interactive) {
-                    handlers.add(new AuthorizationCodeGrantHandler(grantStore, userStore, clock));
+                    UserTokens userTokens = new UserTokens(grantStore, secretSource, refreshTokenTtl);
+                    handlers.add(new AuthorizationCodeGrantHandler(grantStore, userStore, userTokens, clock));
+                    handlers.add(new RefreshTokenGrantHandler(grantStore, userStore, userTokens, clock));
                 }
             }
             Set<String> audiences = tokenAudiences == null

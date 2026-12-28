@@ -4,6 +4,7 @@ import io.tokido.identity.authn.Authentication;
 import io.tokido.identity.grant.AuthorizationCode;
 import io.tokido.identity.grant.GrantStore;
 import io.tokido.identity.grant.Redemption;
+import io.tokido.identity.grant.RefreshToken;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -68,6 +69,32 @@ public abstract class GrantStoreContract {
     protected void concurrent_redemption_has_exactly_one_winner() throws Exception {
         store.saveCode(code("h4"));
         assertThat(winners(() -> store.redeemCode("h4"))).isEqualTo(1);
+    }
+
+    private static RefreshToken refreshToken(String hash) {
+        return new RefreshToken(hash, "grant-" + hash, "c1", Set.of("openid", "offline_access"),
+                new Authentication("user-1", NOW.minusSeconds(5), "acr-1", Set.of("pwd")), NOW, NOW.plusSeconds(86400));
+    }
+
+    @Test
+    protected void refresh_token_round_trips_once() {
+        store.saveRefreshToken(refreshToken("r1"));
+        assertThat(store.redeemRefreshToken("r1")).isEqualTo(new Redemption.Redeemed<>(refreshToken("r1")));
+        assertThat(store.redeemRefreshToken("r1")).isEqualTo(new Redemption.Replayed<>(refreshToken("r1")));
+    }
+
+    @Test
+    protected void codes_and_refresh_tokens_are_separate() {
+        store.saveRefreshToken(refreshToken("r2"));
+        assertThat(store.redeemCode("r2")).isEqualTo(new Redemption.Unknown<>());
+        store.saveCode(code("h5"));
+        assertThat(store.redeemRefreshToken("h5")).isEqualTo(new Redemption.Unknown<>());
+    }
+
+    @Test
+    protected void concurrent_refresh_has_exactly_one_winner() throws Exception {
+        store.saveRefreshToken(refreshToken("r3"));
+        assertThat(winners(() -> store.redeemRefreshToken("r3"))).isEqualTo(1);
     }
 
     @Test

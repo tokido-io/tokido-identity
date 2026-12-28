@@ -56,7 +56,7 @@ public final class Discovery {
                 List.of("query"),
                 List.of("public"),
                 algs,
-                interactive ? concat(List.of("openid"), userClaims.scopes()) : SCOPES_BASELINE,
+                interactive ? concat(List.of("openid", "offline_access"), userClaims.scopes()) : SCOPES_BASELINE,
                 interactive ? concat(TOKEN_CLAIMS, userClaims.claims()) : CLAIMS_BASELINE,
                 // Feature-derived: advertise exactly the grants and auth methods that are
                 // wired. RFC 8414 §2 gives omitted grant_types_supported the default

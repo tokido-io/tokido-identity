@@ -16,9 +16,10 @@ register: clients, keys, grant types, claims.
 | Authorization code flow with PKCE, ID tokens, login page, single sign-on | 0.3 |
 | UserInfo, scope-to-claims mapping, CORS for browser apps | 0.3 |
 | Pluggable login steps (`AuthnStep`) and pages (`InteractionRenderer`) | 0.3 |
+| Refresh tokens with rotation and reuse detection | 0.4 |
 
 Every module of the OpenID Foundation's Basic OP test plan completes without a failure; see
-[Conformance](conformance.md). Next: refresh tokens; see the [roadmap](ROADMAP.md).
+[Conformance](conformance.md). Next: user consent; see the [roadmap](ROADMAP.md).
 
 ## Design in one picture
 

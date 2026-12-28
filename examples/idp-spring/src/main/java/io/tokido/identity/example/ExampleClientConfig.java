@@ -31,14 +31,14 @@ public class ExampleClientConfig {
                 .clientName("Demo web app")
                 .secretHash(hasher.hash("demo-web-secret"))
                 .redirectUris("http://localhost:9000/callback")
-                .grantTypes("authorization_code")
-                .scopes("openid", "profile", "email")
+                .grantTypes("authorization_code", "refresh_token")
+                .scopes("openid", "profile", "email", "offline_access")
                 .build());
         store.registerHashed(RegisteredClient.builder("demo-spa")
                 .clientName("Demo single-page app")
                 .redirectUris("http://localhost:9000/callback")
-                .grantTypes("authorization_code")
-                .scopes("openid", "profile", "email")
+                .grantTypes("authorization_code", "refresh_token")
+                .scopes("openid", "profile", "email", "offline_access")
                 .build());
         return store;
     }

@@ -10,7 +10,7 @@ import java.time.Instant;
  * <p>Redemption must be <strong>atomic</strong>: when several callers redeem the same hash at once, exactly one
  * gets {@link Redemption.Redeemed}. In SQL, use a conditional update and check the row count.
  *
- * <p>Redeemed codes and revocations must stay readable for as long as tokens derived from them can be
+ * <p>Redeemed codes and refresh tokens and revocations must stay readable for as long as tokens derived from them can be
  * valid. The engine checks expiry itself, so a store may return expired entries.
  */
 @API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
@@ -26,6 +26,17 @@ public interface GrantStore {
      * @return the outcome; never null
      */
     Redemption<AuthorizationCode> redeemCode(String codeHash);
+
+    /** Store a new refresh token. */
+    void saveRefreshToken(RefreshToken token);
+
+    /**
+     * Atomically mark a refresh token as used.
+     *
+     * @param tokenHash base64url SHA-256 of the presented token; non-null
+     * @return the outcome; never null
+     */
+    Redemption<RefreshToken> redeemRefreshToken(String tokenHash);
 
     /**
      * Revoke a user authorization, and with it every token that carries its id. Idempotent; must also work

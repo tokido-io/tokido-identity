@@ -78,7 +78,8 @@ final class Flow {
     Flow(Consumer<IdentityEngine.Builder> customizer) {
         users.register("sub-alice", "alice", "wonderland", Map.of("name", "Alice"));
         clients.registerHashed(RegisteredClient.builder("spa").redirectUris(CB, "http://127.0.0.1/native")
-                .grantTypes("authorization_code").scopes("openid", "email", "read").build());
+                .grantTypes("authorization_code", "refresh_token")
+                .scopes("openid", "email", "read", "offline_access").build());
         clients.registerHashed(RegisteredClient.builder("web").secretHash("stub:s3cret").requirePkce(false)
                 .redirectUris(CB, CB + "?x=1").grantTypes("authorization_code").scopes("openid", "read").build());
         clients.registerHashed(RegisteredClient.builder("machine").secretHash("stub:s3cret")
@@ -162,6 +163,15 @@ final class Flow {
             } else {
                 form.put(overrides[i], overrides[i + 1]);
             }
+        }
+        return engine.token(null, form);
+    }
+
+    TokenResult refresh(String token, String... extra) {
+        Map<String, String> form = new HashMap<>(Map.of("grant_type", "refresh_token", "client_id", "spa",
+                "refresh_token", token));
+        for (int i = 0; i < extra.length; i += 2) {
+            form.put(extra[i], extra[i + 1]);
         }
         return engine.token(null, form);
     }

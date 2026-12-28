@@ -57,6 +57,17 @@ public class TokidoIdentityProperties {
         this.idTokenTtl = idTokenTtl;
     }
 
+    /** How long after a login its refresh tokens work, however often they are used. */
+    private Duration refreshTokenTtl = Duration.ofDays(30);
+
+    public Duration getRefreshTokenTtl() {
+        return refreshTokenTtl;
+    }
+
+    public void setRefreshTokenTtl(Duration refreshTokenTtl) {
+        this.refreshTokenTtl = refreshTokenTtl;
+    }
+
     public Duration getCodeTtl() {
         return codeTtl;
     }

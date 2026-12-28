@@ -8,11 +8,11 @@ authorization code flow with PKCE. Without one, those endpoints stay off.
 | Bean | Purpose | In development |
 |---|---|---|
 | `UserStore` | Finds users by subject and by user name | `InMemoryUserStore` |
-| `GrantStore` | Authorization codes and revoked grants | in-memory with `tokido-identity-dev` |
+| `GrantStore` | Authorization codes, refresh tokens and revoked grants | in-memory with `tokido-identity-dev` |
 | `EncryptionKeyStore` | AES-256 keys for the login and session cookies | generated when `dev-keys=true` |
 
-`tokido-identity-test` has a contract test for each. The important one is `GrantStoreContract`: redeeming a code must be
-atomic, or a stolen code could be used twice.
+`tokido-identity-test` has a contract test for each. The important one is `GrantStoreContract`: redeeming a code or
+refresh token must be atomic, or a stolen one could be used twice.
 
 ```java
 @Bean
@@ -51,6 +51,21 @@ tokido.identity.scope-claims:
 ```
 
 ID tokens carry only protocol claims. To put more into them, use a [`ClaimsEnricher`](extending.md#claimsenricher).
+
+## Refresh tokens
+
+A client gets a refresh token when it may use the `refresh_token` grant and the user logged in with the
+`offline_access` scope:
+
+```java
+.grantTypes("authorization_code", "refresh_token")
+.scopes("openid", "offline_access")
+```
+
+Each refresh token works once and the response contains the next one. If an old one is used again, someone copied it:
+every token of that login is revoked and the user must log in again. A client must therefore store the new token before
+using it, and must not refresh from two threads at once. Access tokens are signed JWTs; an API that only checks the
+signature accepts a revoked one until it expires, so keep `access-token-ttl` short.
 
 ## Sessions
 

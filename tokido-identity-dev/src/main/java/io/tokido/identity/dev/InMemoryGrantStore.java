@@ -3,6 +3,7 @@ package io.tokido.identity.dev;
 import io.tokido.identity.grant.AuthorizationCode;
 import io.tokido.identity.grant.GrantStore;
 import io.tokido.identity.grant.Redemption;
+import io.tokido.identity.grant.RefreshToken;
 
 import java.time.Instant;
 import java.util.Map;
@@ -19,6 +20,7 @@ public final class InMemoryGrantStore implements GrantStore {
     }
 
     private final Map<String, Entry<AuthorizationCode>> codes = new ConcurrentHashMap<>();
+    private final Map<String, Entry<RefreshToken>> refreshTokens = new ConcurrentHashMap<>();
     private final Map<String, Instant> revokedGrants = new ConcurrentHashMap<>();
 
     @Override
@@ -29,6 +31,17 @@ public final class InMemoryGrantStore implements GrantStore {
     @Override
     public Redemption<AuthorizationCode> redeemCode(String codeHash) {
         Entry<AuthorizationCode> entry = codes.get(codeHash);
+        return entry == null ? new Redemption.Unknown<>() : entry.redeem();
+    }
+
+    @Override
+    public void saveRefreshToken(RefreshToken token) {
+        refreshTokens.put(token.tokenHash(), new Entry<>(token, new AtomicBoolean()));
+    }
+
+    @Override
+    public Redemption<RefreshToken> redeemRefreshToken(String tokenHash) {
+        Entry<RefreshToken> entry = refreshTokens.get(tokenHash);
         return entry == null ? new Redemption.Unknown<>() : entry.redeem();
     }
 

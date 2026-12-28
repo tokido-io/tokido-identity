@@ -2,13 +2,10 @@ package io.tokido.identity.engine.grant;
 
 import io.tokido.identity.client.RegisteredClient;
 import io.tokido.identity.engine.util.Hashes;
-import io.tokido.identity.grant.AccessTokenRequest;
 import io.tokido.identity.grant.AuthorizationCode;
 import io.tokido.identity.grant.GrantContext;
 import io.tokido.identity.grant.GrantHandler;
 import io.tokido.identity.grant.GrantStore;
-import io.tokido.identity.grant.IdTokenRequest;
-import io.tokido.identity.grant.MintedToken;
 import io.tokido.identity.grant.OAuthError;
 import io.tokido.identity.grant.OAuthException;
 import io.tokido.identity.grant.Redemption;
@@ -17,11 +14,9 @@ import io.tokido.identity.user.User;
 import io.tokido.identity.user.UserStore;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -37,9 +32,11 @@ public final class AuthorizationCodeGrantHandler implements GrantHandler {
 
     private final GrantStore grants;
     private final UserStore users;
+    private final UserTokens tokens;
     private final Clock clock;
 
-    public AuthorizationCodeGrantHandler(GrantStore grants, UserStore users, Clock clock) {
+    public AuthorizationCodeGrantHandler(GrantStore grants, UserStore users, UserTokens tokens, Clock clock) {
+        this.tokens = Objects.requireNonNull(tokens, "tokens");
         this.grants = Objects.requireNonNull(grants, "grants");
         this.users = Objects.requireNonNull(users, "users");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -77,13 +74,11 @@ public final class AuthorizationCodeGrantHandler implements GrantHandler {
             throw invalidGrant();
         }
 
-        MintedToken accessToken = context.minter().mintAccessToken(new AccessTokenRequest(GRANT_TYPE, client, subject,
-                code.scopes(), Set.of(), Map.of(), code.grantId()));
-        String idToken = !code.scopes().contains("openid") ? null
-                : context.minter().mintIdToken(new IdTokenRequest(GRANT_TYPE, client, code.authentication(),
-                        code.scopes(), code.nonce(), accessToken.value())).value();
-        return new TokenResponse(accessToken.value(), "Bearer",
-                Duration.between(accessToken.issuedAt(), accessToken.expiresAt()), code.scopes(), idToken, null);
+        // offline_access is how a client asks for a refresh token (OpenID Connect Core §11).
+        boolean refreshable = code.scopes().contains("offline_access")
+                && client.allowedGrantTypes().contains(RefreshTokenGrantHandler.GRANT_TYPE);
+        return tokens.issue(context.minter(), GRANT_TYPE, client, code.grantId(), code.authentication(), code.scopes(),
+                code.nonce(), refreshable ? code.scopes() : null, now, tokens.refreshExpiry(now));
     }
 
     private AuthorizationCode redeem(String presented, RegisteredClient client, Instant now) {

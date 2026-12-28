@@ -3,6 +3,7 @@ package io.tokido.identity.test;
 import io.tokido.identity.grant.AuthorizationCode;
 import io.tokido.identity.grant.GrantStore;
 import io.tokido.identity.grant.Redemption;
+import io.tokido.identity.grant.RefreshToken;
 
 import java.time.Instant;
 import java.util.HashMap;
@@ -16,6 +17,7 @@ class GrantStoreContractSelfTest extends GrantStoreContract {
     @Override
     protected GrantStore createGrantStore() {
         Map<String, AuthorizationCode> codes = new HashMap<>();
+        Map<String, RefreshToken> refreshTokens = new HashMap<>();
         Set<String> used = new HashSet<>();
         Set<String> revoked = new HashSet<>();
         return new GrantStore() {
@@ -29,6 +31,18 @@ class GrantStoreContractSelfTest extends GrantStoreContract {
                     return new Redemption.Unknown<>();
                 }
                 return used.add(codeHash) ? new Redemption.Redeemed<>(code) : new Redemption.Replayed<>(code);
+            }
+
+            @Override public synchronized void saveRefreshToken(RefreshToken token) {
+                refreshTokens.put(token.tokenHash(), token);
+            }
+
+            @Override public synchronized Redemption<RefreshToken> redeemRefreshToken(String tokenHash) {
+                RefreshToken token = refreshTokens.get(tokenHash);
+                if (token == null) {
+                    return new Redemption.Unknown<>();
+                }
+                return used.add(tokenHash) ? new Redemption.Redeemed<>(token) : new Redemption.Replayed<>(token);
             }
 
             @Override public synchronized void revokeGrant(String grantId, Instant revokedAt) {

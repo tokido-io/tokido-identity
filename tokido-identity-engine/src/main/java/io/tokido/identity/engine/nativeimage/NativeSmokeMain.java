@@ -18,6 +18,7 @@ import io.tokido.identity.engine.util.Hashes;
 import io.tokido.identity.grant.AuthorizationCode;
 import io.tokido.identity.grant.GrantStore;
 import io.tokido.identity.grant.Redemption;
+import io.tokido.identity.grant.RefreshToken;
 import io.tokido.identity.key.EncryptionKey;
 import io.tokido.identity.key.EncryptionKeyStore;
 import io.tokido.identity.key.KeyStore;
@@ -158,6 +159,13 @@ public final class NativeSmokeMain {
 
             @Override public Redemption<AuthorizationCode> redeemCode(String codeHash) {
                 return new Redemption.Redeemed<>(saved.get());
+            }
+
+            @Override public void saveRefreshToken(RefreshToken token) {
+            }
+
+            @Override public Redemption<RefreshToken> redeemRefreshToken(String tokenHash) {
+                return new Redemption.Unknown<>();
             }
 
             @Override public void revokeGrant(String grantId, Instant revokedAt) {
