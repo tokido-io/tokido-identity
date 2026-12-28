@@ -20,7 +20,7 @@ import java.util.Set;
  * @param nonce          {@code nonce} of the request, or null
  * @param codeChallenge  PKCE S256 challenge, or null
  * @param authentication who logged in, and when; non-null
- * @param issuedAt       when the request that led to the code began, compared with {@code User.loginsValidFrom}; non-null
+ * @param issuedAt       when the login behind the code began, which can be long ago; compared with {@code User.loginsValidFrom}; non-null
  * @param expiresAt      non-null
  * @param claims         user claims requested in addition to the scopes; non-null
  */

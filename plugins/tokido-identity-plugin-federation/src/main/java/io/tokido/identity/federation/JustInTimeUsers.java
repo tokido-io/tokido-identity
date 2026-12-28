@@ -5,6 +5,7 @@ import io.tokido.identity.user.UserStore;
 import org.apiguardian.api.API;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -24,6 +25,8 @@ public final class JustInTimeUsers implements FederatedAccounts {
     private static final Set<String> COPIED = Set.of("name", "given_name", "family_name", "middle_name", "nickname",
             "preferred_username", "profile", "picture", "website", "gender", "birthdate", "zoneinfo", "locale",
             "email", "email_verified");
+
+    private static final Duration PARALLEL_LOGINS = Duration.ofMinutes(1);
 
     private final UserStore users;
     private final Consumer<User> create;
@@ -48,8 +51,9 @@ public final class JustInTimeUsers implements FederatedAccounts {
         claims.keySet().retainAll(COPIED);
         Optional<User> known = users.findBySubject(subject);
         if (known.isEmpty()) {
-            // If the user existed before and was deleted, logins of that time must not come back to life.
-            create.accept(new User(subject, subject, null, true, identity.loginAt(), claims));
+            // If the user existed before and was deleted, logins of that time must not come back to life. The margin is
+            // for two first logins at once: whichever saves the user last must not end the other.
+            create.accept(new User(subject, subject, null, true, identity.loginAt().minus(PARALLEL_LOGINS), claims));
         } else if (!known.get().claims().equals(claims)) {
             updateClaims.accept(subject, claims);
         }

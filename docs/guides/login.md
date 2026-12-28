@@ -109,6 +109,9 @@ with** `users.save(user.disabled(Instant.now()))`, or they work again once the u
 sets `loginsValidFrom`; sessions and tokens from before that instant stop working. To end them without a new password,
 set `loginsValidFrom` yourself. Your own `UserStore` must store this field for it to work.
 
+A login with the old password can slip through in the moment before the new row is committed. If the account was
+compromised, save the user a second time after the commit, with a new `Instant.now()`.
+
 ## Signing out
 
 To sign a user out, a client sends the browser to `/end_session`
@@ -199,7 +202,7 @@ and returns HTML. Extend `DefaultInteractionRenderer` to change only some pages.
 
 - Serve over `https`; the cookies then get the `Secure` flag and the `__Host-` prefix.
 - **Throttle `/login`.** The library does not: do it at your proxy, or in the `UserStore` or your own step. This limits
-  password guessing, and logins through a slow external provider, which occupy a thread for up to 10 seconds. Limit
-  `/token`, `/introspect` and `/revoke` too: checking a client secret is deliberately slow.
+  password guessing, and logins through a slow external provider, which occupy a thread for up to 10 seconds per
+  call, with up to four calls per login. Limit `/token`, `/introspect` and `/revoke` too: checking a client secret is deliberately slow.
 - Use a `GrantStore` and key stores shared by all instances. The in-memory ones are for development.
 - If you use Spring Security in the same application, permit the endpoints above and disable its CSRF check for them.

@@ -42,7 +42,7 @@ class JustInTimeUsersTest {
         Map<String, Object> claims = Map.of("email", "a@example.com", "roles", "admin", "nonce", "n");
         String subject = login("https://a", "1", claims);
         assertThat(users.get(subject)).isEqualTo(
-                new User(subject, subject, null, true, NOW, Map.of("email", "a@example.com")));
+                new User(subject, subject, null, true, NOW.minusSeconds(60), Map.of("email", "a@example.com")));
         assertThat(login("https://a", "1", claims)).isEqualTo(subject);
         assertThat(saves).isEqualTo(1);
         login("https://a", "1", Map.of("email", "b@example.com"));

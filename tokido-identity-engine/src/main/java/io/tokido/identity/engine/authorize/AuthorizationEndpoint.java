@@ -89,7 +89,8 @@ public final class AuthorizationEndpoint {
         this.config = Objects.requireNonNull(config, "config");
         this.parser = new RequestParser(config.clients(), config.scopeClaims());
         this.sealer = new StateSealer(config.encryptionKeys());
-        this.logout = new LogoutEndpoint(config, sealer, this::openSession);
+        this.logout = new LogoutEndpoint(config, sealer,
+                sealed -> openSession(sealed).map(Login::authentication));
         Set<String> ids = new HashSet<>();
         for (AuthnStep step : config.steps()) {
             if (!step.id().matches("[A-Za-z0-9_-]+")) {
@@ -122,12 +123,11 @@ public final class AuthorizationEndpoint {
         return guarded(browser, () -> {
             RequestParser.Parsed parsed = parser.parse(params, duplicates);
             AuthorizationRequest request = parsed.request();
-            Instant started = now();
-            Optional<Authentication> session = openSession(browser.session());
+            Optional<Login> session = openSession(browser.session());
             Interaction interaction = new Interaction(config.secrets().get(),
                     config.clock().instant().plus(config.interactionTtl()), params, Set.of(), Map.of(), null, null, null);
-            if (session.isPresent() && satisfies(session.get(), parsed, params.get("id_token_hint"))) {
-                return finish(interaction, parsed, session.get(), started, browser.session(), null, false);
+            if (session.isPresent() && satisfies(session.get().authentication(), parsed, params.get("id_token_hint"))) {
+                return finish(interaction, parsed, session.get(), browser.session(), null, false);
             }
             if (request.prompts().contains("none")) {
                 throw new AuthorizeException(OAuthError.LOGIN_REQUIRED, "the user is not logged in",
@@ -185,17 +185,19 @@ public final class AuthorizationEndpoint {
                                 RequestParser.Parsed parsed, String session, boolean onLoginPage) {
         AuthorizationRequest request = parsed.request();
         // Taken before anything is checked: if the user is disabled or gets a new password meanwhile, this login is over.
-        // Every request checks the login so far and then dates it anew, so that a step can change the password.
         Instant started = now();
         Authentication authentication = interaction.authentication();
-        if (authentication != null && !accepts(authentication, interaction.authenticatedAt())) {
+        // The login keeps the date of its first step. A newer one could be later than a password reset that is not
+        // committed yet.
+        Instant at = authentication == null ? started : interaction.authenticatedAt();
+        if (authentication != null && !accepts(authentication, at)) {
             // Disabled or password reset since the first step: start over.
             return run(new Interaction(interaction.csrf(), interaction.expiresAt(), interaction.params(), Set.of(),
                     Map.of(), null, null, null), Map.of(), false, parsed, session, onLoginPage);
         }
         Set<String> completed = new HashSet<>(interaction.completed());
         if (completed.containsAll(stepIds)) {
-            return finish(interaction, parsed, authentication, started, session,
+            return finish(interaction, parsed, new Login(authentication, at), session,
                     external ? null : input.get(InteractionView.CONSENT_FIELD), onLoginPage);
         }
         Map<String, Map<String, String>> states = new HashMap<>(interaction.stepState());
@@ -229,6 +231,9 @@ public final class AuthorizationEndpoint {
                     queue.addAll(skipped);
                     skipped.clear();
                     authentication = success.authentication();
+                    if (changedPassword(authentication, started)) {
+                        at = started;
+                    }
                     completed.add(step.id());
                     last = step.id();
                     states.remove(step.id());
@@ -248,7 +253,7 @@ public final class AuthorizationEndpoint {
                 case AuthnResult.Redirect redirect -> {
                     states.put(step.id(), redirect.state());
                     return new AuthorizeResult.Redirect(redirect.location().toString(), new BrowserState(session,
-                            seal(interaction, completed, states, step.id(), authentication, started, request)));
+                            seal(interaction, completed, states, step.id(), authentication, at, request)));
                 }
                 case AuthnResult.Prompt prompt -> {
                     if (prompt.error() != null) {
@@ -256,7 +261,7 @@ public final class AuthorizationEndpoint {
                     }
                     states.put(step.id(), prompt.state());
                     BrowserState browser = new BrowserState(session,
-                            seal(interaction, completed, states, null, authentication, started, request));
+                            seal(interaction, completed, states, null, authentication, at, request));
                     if (!onLoginPage) {
                         return new AuthorizeResult.Redirect(config.loginUri().toString(), browser);
                     }
@@ -291,14 +296,15 @@ public final class AuthorizationEndpoint {
             throw new AuthorizeException(OAuthError.UNMET_AUTHENTICATION_REQUIREMENTS,
                     "the login does not reach the required acr", request.redirectUri(), request.state());
         }
-        if (!accepts(authentication, started)) {
+        if (!accepts(authentication, at)) {
             loginFailed(request, last, authentication, "user_unavailable");
             throw new AuthorizeException(OAuthError.ACCESS_DENIED, "the user account is not available",
                     request.redirectUri(), request.state());
         }
         config.events().publish(new IdentityEvent.LoginSucceeded(config.clock().instant(), request.clientId(),
                 authentication.subject(), authentication.amr()));
-        return finish(interaction, parsed, authentication, started, sealSession(authentication, started), null, onLoginPage);
+        return finish(interaction, parsed, new Login(authentication, at), sealSession(authentication, at), null,
+                onLoginPage);
     }
 
     /**
@@ -324,11 +330,11 @@ public final class AuthorizationEndpoint {
      * The user is known; ask for consent if needed, then issue the code. A pending consent is an interaction in which
      * every step is completed.
      *
-     * @param started when handling of this request began, before the user was checked
-     * @param answer  the submitted consent field, or null
+     * @param answer the submitted consent field, or null
      */
-    private AuthorizeResult finish(Interaction interaction, RequestParser.Parsed parsed, Authentication authentication,
-                                   Instant started, String session, String answer, boolean onLoginPage) {
+    private AuthorizeResult finish(Interaction interaction, RequestParser.Parsed parsed, Login login,
+                                   String session, String answer, boolean onLoginPage) {
+        Authentication authentication = login.authentication();
         AuthorizationRequest request = parsed.request();
         User user = config.users().findBySubject(authentication.subject()).filter(User::enabled)
                 .orElseThrow(() -> new AuthorizeException(OAuthError.ACCESS_DENIED, "the user account is not available",
@@ -353,7 +359,7 @@ public final class AuthorizationEndpoint {
                         request.redirectUri(), request.state());
             }
             BrowserState browser = new BrowserState(session,
-                    seal(interaction, stepIds, Map.of(), null, authentication, started, request));
+                    seal(interaction, stepIds, Map.of(), null, authentication, login.at(), request));
             if (!onLoginPage) {
                 return new AuthorizeResult.Redirect(config.loginUri().toString(), browser);
             }
@@ -367,15 +373,14 @@ public final class AuthorizationEndpoint {
             remembered.addAll(scopes);
             config.consents().save(new Consent(user.subject(), request.clientId(), remembered, config.clock().instant()));
         }
-        return issueCode(request, authentication, started, new BrowserState(session, null));
+        return issueCode(request, login, new BrowserState(session, null));
     }
 
-    private AuthorizeResult issueCode(AuthorizationRequest request, Authentication authentication, Instant started,
-                                      BrowserState browser) {
+    private AuthorizeResult issueCode(AuthorizationRequest request, Login login, BrowserState browser) {
         String code = config.secrets().get();
         config.grants().saveCode(new AuthorizationCode(Hashes.sha256(code), config.secrets().get(),
                 request.clientId(), request.redirectUri(), request.scopes(), request.nonce(),
-                request.codeChallenge(), authentication, started,
+                request.codeChallenge(), login.authentication(), login.at(),
                 config.clock().instant().plus(config.codeTtl()),
                 request.claims()));
         Map<String, String> response = new LinkedHashMap<>();
@@ -415,11 +420,11 @@ public final class AuthorizationEndpoint {
                 || config.hints().subject(idTokenHint).filter(session.subject()::equals).isPresent();
     }
 
-    private Optional<Authentication> openSession(String sealed) {
+    private Optional<Login> openSession(String sealed) {
         return sealer.open(SESSION_PURPOSE, sealed)
                 .filter(m -> Interaction.epoch(m.get("exp")).isAfter(config.clock().instant()))
-                .filter(m -> accepts(Interaction.authFromMap(m), Interaction.loginAt(m)))
-                .map(Interaction::authFromMap);
+                .map(m -> new Login(Interaction.authFromMap(m), Interaction.loginAt(m)))
+                .filter(login -> accepts(login.authentication(), login.at()));
     }
 
     /** Whole milliseconds, which is what cookies and tokens keep. */
@@ -429,6 +434,18 @@ public final class AuthorizationEndpoint {
 
     private boolean accepts(Authentication authentication, Instant at) {
         return config.users().findBySubject(authentication.subject()).filter(u -> u.acceptsLoginFrom(at)).isPresent();
+    }
+
+    /** Whether a step of the current request ended the user's logins, as one that sets a new password does. */
+    private boolean changedPassword(Authentication authentication, Instant started) {
+        return config.users().findBySubject(authentication.subject())
+                .filter(u -> started.equals(u.loginsValidFrom())).isPresent();
+    }
+
+    /**
+     * @param at when the request began in which the user logged in; compared with {@link User#loginsValidFrom()}
+     */
+    private record Login(Authentication authentication, Instant at) {
     }
 
     private String sealSession(Authentication authentication, Instant at) {

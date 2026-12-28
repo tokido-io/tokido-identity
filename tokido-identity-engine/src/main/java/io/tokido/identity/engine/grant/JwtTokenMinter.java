@@ -5,6 +5,7 @@ import io.tokido.identity.claims.ClaimsContext;
 import io.tokido.identity.claims.ClaimsEnricher;
 import io.tokido.identity.config.DiscoveryConfig;
 import io.tokido.identity.engine.Json;
+import io.tokido.identity.engine.management.ActiveTokens;
 import io.tokido.identity.engine.util.Hashes;
 import io.tokido.identity.grant.AccessTokenRequest;
 import io.tokido.identity.grant.IdTokenRequest;
@@ -137,6 +138,7 @@ public final class JwtTokenMinter implements TokenMinter {
             Map<String, Object> extra = enricher.enrich(context);
             if (extra != null) {
                 extra.forEach((k, v) -> putUnlessReserved(claims, k, v));
+                claims.remove(ActiveTokens.LOGIN_AT);
             }
         }
         return claims;

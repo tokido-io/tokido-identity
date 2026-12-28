@@ -65,7 +65,6 @@ class LoginLifetimeTest {
     @Test
     void a_reset_while_the_old_password_is_being_checked_ends_that_login() {
         Flow[] flow = new Flow[1];
-        List<IdentityEvent> events = new ArrayList<>();
         PasswordHasher slow = new PasswordHasher() {
             @Override public String hash(String password) {
                 return FAST.hash(password);
@@ -79,9 +78,38 @@ class LoginLifetimeTest {
                 return matches;
             }
         };
-        flow[0] = new Flow(b -> b.passwordHasher(slow).register((EventListener) events::add));
-        assertThat(flow[0].login(Flow.request())).containsEntry("error", "access_denied");
+        flow[0] = new Flow(b -> b.passwordHasher(slow));
+        flow[0].authorize(Flow.request());
+        assertThat(((AuthorizeResult.Page) flow[0].submit("username", "alice", "password", "wonderland")).view().error())
+                .isEqualTo("invalid_credentials");
         assertThat(silent(flow[0])).containsEntry("error", "login_required");
+    }
+
+    @Test
+    void a_session_used_just_before_a_reset_is_committed_ends_with_it() {
+        Flow flow = new Flow();
+        flow.login(OFFLINE);
+        flow.clock.advance(Duration.ofMinutes(1));
+        User reset = alice(flow).withPassword(alice(flow).passwordHash(), flow.clock.now);
+        flow.clock.advance(Duration.ofMillis(5));
+        String code = Flow.redirectParams(flow.authorize(OFFLINE)).get("code"); // still sees the old row
+        flow.authorize(Flow.request("client_id", "partner", "scope", "openid"));
+        flow.users.save(reset);
+        assertThat(flow.exchange(code)).isInstanceOf(TokenResult.Error.class);
+        assertThat(flow.submit("consent", "allow")).isInstanceOfSatisfying(AuthorizeResult.Page.class,
+                page -> assertThat(page.view().name()).isEqualTo("login"));
+    }
+
+    @Test
+    void a_user_disabled_during_the_login_is_reported() {
+        List<IdentityEvent> events = new ArrayList<>();
+        Flow[] flow = new Flow[1];
+        AuthnStep blocking = new Otp(ctx -> {
+            flow[0].users.save(alice(flow[0]).disabled(flow[0].clock.now));
+            return false;
+        });
+        flow[0] = new Flow(b -> b.register(blocking).register((EventListener) events::add));
+        assertThat(flow[0].login(Flow.request())).containsEntry("error", "access_denied");
         assertThat(events).hasSize(1).first().isInstanceOfSatisfying(IdentityEvent.LoginFailed.class,
                 e -> assertThat(e.reason()).isEqualTo("user_unavailable"));
     }

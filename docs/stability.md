@@ -43,6 +43,8 @@ upgrade. Use new features only once every instance runs the new version. See [Da
 
 Sessions, codes and tokens survive an upgrade. A login that is in progress may have to start again.
 
+Access tokens also contain `login_at_ms` and `userinfo_claims`. These are internal: do not rely on them.
+
 ## Supported platforms
 
 | | Versions |

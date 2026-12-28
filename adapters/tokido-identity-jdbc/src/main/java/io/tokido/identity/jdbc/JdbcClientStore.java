@@ -50,7 +50,8 @@ public final class JdbcClientStore implements ClientStore {
 
     /**
      * Delete the client with its codes, refresh tokens and remembered consent, so that a later client with the same id
-     * does not inherit them. Its access tokens stop passing introspection and UserInfo.
+     * does not inherit them. A token request that is running at that moment can still leave one behind, so better not reuse
+     * the id. Its access tokens stop passing introspection and UserInfo.
      */
     public void delete(String clientId) {
         jdbc.update("delete from tokido_client where client_id = ?", clientId);

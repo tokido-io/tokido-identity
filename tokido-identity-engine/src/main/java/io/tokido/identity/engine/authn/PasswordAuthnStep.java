@@ -78,6 +78,11 @@ public final class PasswordAuthnStep implements AuthnStep {
         if (!matches || hash == null || !user.get().enabled()) {
             return invalid(username);
         }
+        // Checking takes long enough for a password reset to overtake it.
+        if (users.findBySubject(user.get().subject()).filter(u -> hash.equals(u.passwordHash())
+                && Objects.equals(u.loginsValidFrom(), user.get().loginsValidFrom())).isEmpty()) {
+            return invalid(username);
+        }
         return new AuthnResult.Success(new Authentication(user.get().subject(), context.now(), acr, Set.of("pwd")));
     }
 

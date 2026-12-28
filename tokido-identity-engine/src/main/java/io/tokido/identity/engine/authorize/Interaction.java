@@ -22,7 +22,7 @@ import java.util.Set;
  * @param stepState      state per step id
  * @param pendingStep    step waiting for an external callback, or null
  * @param authentication result so far, or null
- * @param authenticatedAt when {@code authentication} was last confirmed here, or null
+ * @param authenticatedAt when {@code authentication} began here, or null
  */
 record Interaction(String csrf, Instant expiresAt, Map<String, String> params, Set<String> completed,
                    Map<String, Map<String, String>> stepState, String pendingStep, Authentication authentication,

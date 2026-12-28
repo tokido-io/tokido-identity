@@ -32,4 +32,10 @@ public record FederatedIdentity(String providerId, URI issuer, String subject, M
     public FederatedIdentity(String providerId, URI issuer, String subject, Map<String, Object> claims) {
         this(providerId, issuer, subject, claims, Instant.now());
     }
+
+    /** Omits the claims, which are personal data. */
+    @Override
+    public String toString() {
+        return "FederatedIdentity[providerId=" + providerId + ", issuer=" + issuer + ", subject=" + subject + "]";
+    }
 }
