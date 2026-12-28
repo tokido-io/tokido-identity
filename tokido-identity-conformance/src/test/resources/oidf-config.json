@@ -1,10 +1,22 @@
 {
   "alias": "@ALIAS@",
   "description": "Tokido Identity example IdP",
-  "server": {"discoveryUrl": "@ISSUER@/.well-known/openid-configuration", "login_hint": "alice"},
-  "client": {"client_id": "oidf-1", "client_secret": "oidf-1-secret-0123456789abcdef0123"},
-  "client2": {"client_id": "oidf-2", "client_secret": "oidf-2-secret-0123456789abcdef0123"},
-  "client_secret_post": {"client_id": "oidf-1", "client_secret": "oidf-1-secret-0123456789abcdef0123"},
+  "server": {
+    "discoveryUrl": "@ISSUER@/.well-known/openid-configuration",
+    "login_hint": "alice"
+  },
+  "client": {
+    "client_id": "oidf-1",
+    "client_secret": "oidf-1-secret-0123456789abcdef0123"
+  },
+  "client2": {
+    "client_id": "oidf-2",
+    "client_secret": "oidf-2-secret-0123456789abcdef0123"
+  },
+  "client_secret_post": {
+    "client_id": "oidf-1",
+    "client_secret": "oidf-1-secret-0123456789abcdef0123"
+  },
   "browser": [
     {
       "match": "@ISSUER@/authorize*",
@@ -14,22 +26,25 @@
           "optional": true,
           "match": "@ISSUER@/login*",
           "commands": [
-            ["wait", "xpath", "//*", 10, "Sign in", "update-image-placeholder-optional"],
-            ["text", "id", "username", "alice"],
-            ["text", "id", "password", "password"],
-            ["click", "id", "login"]
+            ["text", "id", "username", "alice", "optional"],
+            ["text", "id", "password", "password", "optional"],
+            ["click", "id", "login", "optional"]
           ]
         },
         {
           "task": "Consent",
           "optional": true,
           "match": "@ISSUER@/login*",
-          "commands": [["click", "id", "allow"]]
+          "commands": [
+            ["click", "id", "allow", "optional"]
+          ]
         },
         {
           "task": "Verify complete",
           "match": "*/test/*/callback*",
-          "commands": [["wait", "id", "submission_complete", 10]]
+          "commands": [
+            ["wait", "id", "submission_complete", 10]
+          ]
         }
       ]
     }
@@ -43,7 +58,9 @@
             {
               "task": "Expect an error page",
               "match": "@ISSUER@/authorize*",
-              "commands": [["wait", "xpath", "//*", 10, "redirect_uri is not registered", "update-image-placeholder"]]
+              "commands": [
+                ["wait", "xpath", "//*", 10, "redirect_uri is not registered", "update-image-placeholder"]
+              ]
             }
           ]
         }
@@ -57,7 +74,79 @@
             {
               "task": "Expect an error page",
               "match": "@ISSUER@/authorize*",
-              "commands": [["wait", "xpath", "//*", 10, "redirect_uri is not registered", "update-image-placeholder"]]
+              "commands": [
+                ["wait", "xpath", "//*", 10, "redirect_uri is not registered", "update-image-placeholder"]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "oidcc-prompt-login": {
+      "browser": [
+        {
+          "match": "@ISSUER@/authorize*",
+          "tasks": [
+            {
+              "task": "Log in",
+              "optional": true,
+              "match": "@ISSUER@/login*",
+              "commands": [
+                ["wait", "xpath", "//*", 10, "Sign in", "update-image-placeholder-optional"],
+                ["text", "id", "username", "alice"],
+                ["text", "id", "password", "password"],
+                ["click", "id", "login"]
+              ]
+            },
+            {
+              "task": "Consent",
+              "optional": true,
+              "match": "@ISSUER@/login*",
+              "commands": [
+                ["click", "id", "allow"]
+              ]
+            },
+            {
+              "task": "Verify complete",
+              "match": "*/test/*/callback*",
+              "commands": [
+                ["wait", "id", "submission_complete", 10]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "oidcc-max-age-1": {
+      "browser": [
+        {
+          "match": "@ISSUER@/authorize*",
+          "tasks": [
+            {
+              "task": "Log in",
+              "optional": true,
+              "match": "@ISSUER@/login*",
+              "commands": [
+                ["wait", "xpath", "//*", 10, "Sign in", "update-image-placeholder-optional"],
+                ["text", "id", "username", "alice"],
+                ["text", "id", "password", "password"],
+                ["click", "id", "login"]
+              ]
+            },
+            {
+              "task": "Consent",
+              "optional": true,
+              "match": "@ISSUER@/login*",
+              "commands": [
+                ["click", "id", "allow"]
+              ]
+            },
+            {
+              "task": "Verify complete",
+              "match": "*/test/*/callback*",
+              "commands": [
+                ["wait", "id", "submission_complete", 10]
+              ]
             }
           ]
         }

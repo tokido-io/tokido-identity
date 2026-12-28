@@ -23,6 +23,7 @@ curl http://localhost:8080/jwks
 | Client | Type | Redirect URI |
 |---|---|---|
 | `demo-spa` | public, PKCE | `http://localhost:9000/callback` |
+| `demo-partner` | public, PKCE, asks for consent | `http://localhost:9000/callback` |
 | `demo-web` / `demo-web-secret` | confidential, PKCE | `http://localhost:9000/callback` |
 
 The user is `alice` / `password` (DEV ONLY). Open this URL; the challenge belongs to the RFC 7636 example verifier:

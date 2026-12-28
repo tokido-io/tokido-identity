@@ -9,6 +9,8 @@ import io.tokido.identity.authn.InteractionView;
 import io.tokido.identity.authn.LoginOption;
 import io.tokido.identity.client.ClientStore;
 import io.tokido.identity.client.RegisteredClient;
+import io.tokido.identity.consent.Consent;
+import io.tokido.identity.consent.ConsentStore;
 import io.tokido.identity.engine.IdTokenHints;
 import io.tokido.identity.engine.util.Hashes;
 import io.tokido.identity.grant.AuthorizationCode;
@@ -53,13 +55,14 @@ public final class AuthorizationEndpoint {
      * @param issuer         issuer identifier, returned as {@code iss} (RFC 9207)
      * @param loginUri       page that renders and accepts the login form
      * @param callbackUri    where external identity providers return to
+     * @param consents       remembered consent, or null to ask every time
      * @param secrets        source of unguessable values
      * @param codeTtl        lifetime of an authorization code
      * @param interactionTtl time the user has to log in
      * @param sessionTtl     absolute lifetime of a login session
      */
     public record Config(URI issuer, URI loginUri, URI callbackUri, ClientStore clients, UserStore users,
-                         GrantStore grants, EncryptionKeyStore encryptionKeys, List<AuthnStep> steps,
+                         GrantStore grants, ConsentStore consents, EncryptionKeyStore encryptionKeys, List<AuthnStep> steps,
                          IdTokenHints hints, Clock clock, Supplier<String> secrets,
                          Duration codeTtl, Duration interactionTtl, Duration sessionTtl) {
     }
@@ -67,6 +70,7 @@ public final class AuthorizationEndpoint {
     private final Config config;
     private final RequestParser parser;
     private final StateSealer sealer;
+    private final Set<String> stepIds;
     private final List<LoginOption> loginOptions;
 
     public AuthorizationEndpoint(Config config) {
@@ -82,6 +86,7 @@ public final class AuthorizationEndpoint {
         if (ids.isEmpty()) {
             throw new IllegalArgumentException("at least one AuthnStep is required");
         }
+        this.stepIds = Set.copyOf(ids);
         this.loginOptions = config.steps().stream().map(AuthnStep::loginOption).flatMap(Optional::stream).toList();
     }
 
@@ -91,15 +96,15 @@ public final class AuthorizationEndpoint {
             RequestParser.Parsed parsed = parser.parse(params, duplicates);
             AuthorizationRequest request = parsed.request();
             Optional<Authentication> session = openSession(browser.session());
+            Interaction interaction = new Interaction(config.secrets().get(),
+                    config.clock().instant().plus(config.interactionTtl()), params, Set.of(), Map.of(), null, null);
             if (session.isPresent() && satisfies(session.get(), request, params.get("id_token_hint"))) {
-                return issueCode(parsed, session.get(), new BrowserState(browser.session(), null));
+                return finish(interaction, parsed, session.get(), browser.session(), null, false);
             }
             if (request.prompts().contains("none")) {
                 throw new AuthorizeException(OAuthError.LOGIN_REQUIRED, "the user is not logged in",
                         request.redirectUri(), request.state());
             }
-            Interaction interaction = new Interaction(config.secrets().get(),
-                    config.clock().instant().plus(config.interactionTtl()), params, Set.of(), Map.of(), null, null);
             return run(interaction, Map.of(), false, parsed, browser.session(), false);
         });
     }
@@ -138,6 +143,10 @@ public final class AuthorizationEndpoint {
         AuthorizationRequest request = parsed.request();
         Authentication authentication = interaction.authentication();
         Set<String> completed = new HashSet<>(interaction.completed());
+        if (completed.containsAll(stepIds)) {
+            return finish(interaction, parsed, authentication, session,
+                    external ? null : input.get(InteractionView.CONSENT_FIELD), onLoginPage);
+        }
         Map<String, Map<String, String>> states = new HashMap<>(interaction.stepState());
         Map<String, String> remaining = input;
 
@@ -187,16 +196,54 @@ public final class AuthorizationEndpoint {
             throw new AuthorizeException(OAuthError.LOGIN_REQUIRED, "a different user logged in than the client expects",
                     request.redirectUri(), request.state());
         }
-        return issueCode(parsed, authentication, new BrowserState(sealSession(authentication), null));
+        return finish(interaction, parsed, authentication, sealSession(authentication), null, onLoginPage);
     }
 
-    private AuthorizeResult issueCode(RequestParser.Parsed parsed, Authentication authentication,
-                                      BrowserState browser) {
+    /**
+     * The user is known; ask for consent if needed, then issue the code. A pending consent is an interaction in which
+     * every step is completed.
+     *
+     * @param answer the submitted consent field, or null
+     */
+    private AuthorizeResult finish(Interaction interaction, RequestParser.Parsed parsed, Authentication authentication,
+                                   String session, String answer, boolean onLoginPage) {
         AuthorizationRequest request = parsed.request();
-        if (config.users().findBySubject(authentication.subject()).filter(User::enabled).isEmpty()) {
-            throw new AuthorizeException(OAuthError.ACCESS_DENIED, "the user account is not available",
+        User user = config.users().findBySubject(authentication.subject()).filter(User::enabled)
+                .orElseThrow(() -> new AuthorizeException(OAuthError.ACCESS_DENIED, "the user account is not available",
+                        request.redirectUri(), request.state()));
+        Set<String> allowed = config.consents() == null ? Set.of()
+                : config.consents().find(user.subject(), request.clientId()).map(Consent::scopes).orElse(Set.of());
+        boolean ask = request.prompts().contains("consent")
+                || parsed.client().requireConsent() && !allowed.containsAll(request.scopes());
+        if (ask && "deny".equals(answer)) {
+            throw new AuthorizeException(OAuthError.ACCESS_DENIED, "the user denied the request",
                     request.redirectUri(), request.state());
         }
+        if (ask && !"allow".equals(answer)) {
+            if (request.prompts().contains("none")) {
+                throw new AuthorizeException(OAuthError.CONSENT_REQUIRED, "the user has not consented",
+                        request.redirectUri(), request.state());
+            }
+            BrowserState browser = new BrowserState(session,
+                    seal(interaction, stepIds, Map.of(), null, authentication, request));
+            if (!onLoginPage) {
+                return new AuthorizeResult.Redirect(config.loginUri().toString(), browser);
+            }
+            return new AuthorizeResult.Page(new InteractionView("consent", config.loginUri().toString(),
+                    interaction.csrf(), parsed.client(), request, Map.of("scopes",
+                    request.scopes().stream().sorted().toList(), "username", user.username()), null, List.of()),
+                    browser);
+        }
+        if (ask && config.consents() != null) {
+            Set<String> scopes = new HashSet<>(allowed);
+            scopes.addAll(request.scopes());
+            config.consents().save(new Consent(user.subject(), request.clientId(), scopes, config.clock().instant()));
+        }
+        return issueCode(request, authentication, new BrowserState(session, null));
+    }
+
+    private AuthorizeResult issueCode(AuthorizationRequest request, Authentication authentication,
+                                      BrowserState browser) {
         String code = config.secrets().get();
         Instant now = config.clock().instant();
         config.grants().saveCode(new AuthorizationCode(Hashes.sha256(code), config.secrets().get(),

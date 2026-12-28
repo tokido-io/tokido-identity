@@ -3,13 +3,25 @@ package io.tokido.identity.http;
 import io.tokido.identity.authn.InteractionView;
 import io.tokido.identity.authn.LoginOption;
 
+import java.util.List;
+import java.util.Map;
+
 /** Plain, accessible, script-free pages for the built-in views. Meant as a starting point. */
 public class DefaultInteractionRenderer implements InteractionRenderer {
+
+    private static final Map<String, String> SCOPE_TEXT = Map.of(
+            "openid", "Know who you are",
+            "profile", "See your name and profile",
+            "email", "See your email address",
+            "address", "See your postal address",
+            "phone", "See your phone number",
+            "offline_access", "Stay connected when you are not using it");
 
     @Override
     public String render(InteractionView view) {
         return switch (view.name()) {
             case "login" -> page("Sign in", login(view));
+            case "consent" -> page("Allow access", consent(view));
             case "error" -> page("Something went wrong", error(view));
             default -> throw new IllegalArgumentException("no page for view '" + view.name()
                     + "'; provide an InteractionRenderer that supports it");
@@ -39,6 +51,21 @@ public class DefaultInteractionRenderer implements InteractionRenderer {
                     .append(escape(option.label())).append("</button></form>");
         }
         return html.toString();
+    }
+
+    private static String consent(InteractionView view) {
+        StringBuilder html = new StringBuilder();
+        html.append("<h1>Allow access?</h1><p><strong>").append(escape(view.client().clientName()))
+                .append("</strong> asks to:</p><ul>");
+        for (Object scope : (List<?>) view.model().get("scopes")) {
+            html.append("<li>").append(escape(SCOPE_TEXT.getOrDefault(scope.toString(), scope.toString())))
+                    .append("</li>");
+        }
+        return html.append("</ul><p>You are signed in as <strong>").append(escape(view.model().get("username")))
+                .append("</strong>.</p>").append(formStart(view)).append("""
+                <button id="allow" type="submit" name="consent" value="allow">Allow</button>
+                <button id="deny" class="secondary" type="submit" name="consent" value="deny">Deny</button></form>
+                """).toString();
     }
 
     private static String error(InteractionView view) {

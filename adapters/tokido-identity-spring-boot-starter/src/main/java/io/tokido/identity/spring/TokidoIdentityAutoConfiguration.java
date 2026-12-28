@@ -5,7 +5,9 @@ import io.tokido.identity.claims.ClaimsEnricher;
 import io.tokido.identity.client.ClientStore;
 import io.tokido.identity.client.SecretHasher;
 import io.tokido.identity.config.DiscoveryConfig;
+import io.tokido.identity.consent.ConsentStore;
 import io.tokido.identity.dev.InMemoryClientStore;
+import io.tokido.identity.dev.InMemoryConsentStore;
 import io.tokido.identity.dev.InMemoryEncryptionKeyStore;
 import io.tokido.identity.dev.InMemoryGrantStore;
 import io.tokido.identity.dev.InMemoryKeyStore;
@@ -111,6 +113,12 @@ public class TokidoIdentityAutoConfiguration {
         GrantStore tokidoGrantStore() {
             return new InMemoryGrantStore();
         }
+
+        @Bean
+        @ConditionalOnMissingBean
+        ConsentStore tokidoConsentStore() {
+            return new InMemoryConsentStore();
+        }
     }
 
     /**
@@ -167,6 +175,7 @@ public class TokidoIdentityAutoConfiguration {
                                                ObjectProvider<ClaimsEnricher> claimsEnrichers,
                                                ObjectProvider<UserStore> userStore,
                                                ObjectProvider<GrantStore> grantStore,
+                                               ObjectProvider<ConsentStore> consentStore,
                                                ObjectProvider<EncryptionKeyStore> encryptionKeyStore,
                                                ObjectProvider<AuthnStep> authnSteps,
                                                Clock clock) {
@@ -204,6 +213,7 @@ public class TokidoIdentityAutoConfiguration {
             builder.userStore(users)
                     .grantStore(required(grantStore.getIfAvailable(), "GrantStore", "add tokido-identity-dev "
                             + "(dev only)"))
+                    .consentStore(consentStore.getIfAvailable())
                     .encryptionKeyStore(required(encryptionKeyStore.getIfAvailable(), "EncryptionKeyStore",
                             "add tokido-identity-dev and set tokido.identity.dev-keys=true (dev only)"))
                     .authnSteps(authnSteps.orderedStream().toList())

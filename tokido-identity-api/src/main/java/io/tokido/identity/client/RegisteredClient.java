@@ -27,6 +27,7 @@ import java.util.Set;
  * @param allowedScopes             scopes this client may request; non-null, immutable
  * @param tokenEndpointAuthMethods  auth methods this client may use at the token endpoint; non-null, immutable
  * @param requirePkce               whether an authorization request without PKCE is rejected
+ * @param requireConsent            whether users must allow the requested scopes; meant for third-party clients
  */
 @API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
 public record RegisteredClient(
@@ -37,7 +38,8 @@ public record RegisteredClient(
         Set<String> allowedGrantTypes,
         Set<String> allowedScopes,
         Set<ClientAuthenticationMethod> tokenEndpointAuthMethods,
-        boolean requirePkce) {
+        boolean requirePkce,
+        boolean requireConsent) {
 
     private static final Set<String> FORBIDDEN_SCHEMES = Set.of("javascript", "data", "vbscript", "file", "blob");
 
@@ -69,6 +71,14 @@ public record RegisteredClient(
         } else if (tokenEndpointAuthMethods.contains(ClientAuthenticationMethod.NONE)) {
             throw new IllegalArgumentException("a client with a secret must not use the 'none' auth method");
         }
+    }
+
+    /** A client that needs no consent. */
+    public RegisteredClient(String clientId, String secretHash, String clientName, Set<String> redirectUris,
+                            Set<String> allowedGrantTypes, Set<String> allowedScopes,
+                            Set<ClientAuthenticationMethod> tokenEndpointAuthMethods, boolean requirePkce) {
+        this(clientId, secretHash, clientName, redirectUris, allowedGrantTypes, allowedScopes,
+                tokenEndpointAuthMethods, requirePkce, false);
     }
 
     /** A confidential client without redirect URIs, e.g. for {@code client_credentials}. */
@@ -123,6 +133,7 @@ public record RegisteredClient(
         private Set<String> scopes = Set.of();
         private Set<ClientAuthenticationMethod> authMethods;
         private boolean requirePkce = true;
+        private boolean requireConsent;
 
         private Builder(String clientId) {
             this.clientId = clientId;
@@ -159,6 +170,12 @@ public record RegisteredClient(
             return this;
         }
 
+        /** Ask users before this client may act for them. Set it for clients you do not run yourself. */
+        public Builder requireConsent(boolean requireConsent) {
+            this.requireConsent = requireConsent;
+            return this;
+        }
+
         /** Set to false only for confidential clients that cannot send a {@code code_challenge}. */
         public Builder requirePkce(boolean requirePkce) {
             this.requirePkce = requirePkce;
@@ -174,7 +191,7 @@ public record RegisteredClient(
                                 ClientAuthenticationMethod.CLIENT_SECRET_POST);
             }
             return new RegisteredClient(clientId, secretHash, clientName, redirectUris, grantTypes, scopes,
-                    methods, requirePkce);
+                    methods, requirePkce, requireConsent);
         }
     }
 }

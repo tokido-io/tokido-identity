@@ -28,6 +28,7 @@ Every default backs off when you define your own bean of the same type.
 | `TokenSigner` | `NimbusTokenSigner` (RS256) |
 | `UserStore` | none; defining one enables [user login](login.md) |
 | `GrantStore` | in-memory if `tokido-identity-dev` is present |
+| `ConsentStore` | in-memory if `tokido-identity-dev` is present; without one, users are asked every time |
 | `EncryptionKeyStore` | ephemeral if `tokido-identity-dev` is present and `dev-keys=true` |
 | `PasswordHasher` | `Pbkdf2PasswordHasher` (600,000 iterations) |
 | `AuthnStep` | the password step; all beans run in `@Order` |

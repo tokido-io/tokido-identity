@@ -6,6 +6,7 @@ import io.tokido.identity.client.ClientAuthenticationMethod;
 import io.tokido.identity.client.ClientStore;
 import io.tokido.identity.client.SecretHasher;
 import io.tokido.identity.config.DiscoveryConfig;
+import io.tokido.identity.consent.ConsentStore;
 import io.tokido.identity.engine.authn.PasswordAuthnStep;
 import io.tokido.identity.engine.authn.Pbkdf2PasswordHasher;
 import io.tokido.identity.engine.authorize.AuthorizationEndpoint;
@@ -187,6 +188,8 @@ public final class IdentityEngine {
 
         private Map<String, Set<String>> scopeClaims = Map.of();
 
+        private ConsentStore consentStore;
+
         private Builder() {
         }
 
@@ -258,6 +261,12 @@ public final class IdentityEngine {
 
         public Builder grantStore(GrantStore grantStore) {
             this.grantStore = grantStore;
+            return this;
+        }
+
+        /** Remembers consent for clients that require it. Without one, their users are asked every time. */
+        public Builder consentStore(ConsentStore consentStore) {
+            this.consentStore = consentStore;
             return this;
         }
 
@@ -380,7 +389,7 @@ public final class IdentityEngine {
             return new AuthorizationEndpoint(new AuthorizationEndpoint.Config(config.issuer(),
                     Discovery.endpoint(config.issuer(), "login"),
                     Discovery.endpoint(config.issuer(), "login/callback"),
-                    clientStore, userStore, grantStore, encryptionKeyStore, steps,
+                    clientStore, userStore, grantStore, consentStore, encryptionKeyStore, steps,
                     new IdTokenHints(config.issuer(), keyStore), clock, secretSource,
                     codeTtl, interactionTtl, sessionTtl));
         }

@@ -40,6 +40,13 @@ public class ExampleClientConfig {
                 .grantTypes("authorization_code", "refresh_token")
                 .scopes("openid", "profile", "email", "offline_access")
                 .build());
+        store.registerHashed(RegisteredClient.builder("demo-partner")
+                .clientName("Demo partner app")
+                .redirectUris("http://localhost:9000/callback")
+                .grantTypes("authorization_code", "refresh_token")
+                .scopes("openid", "profile", "email", "offline_access")
+                .requireConsent(true)
+                .build());
         return store;
     }
 }

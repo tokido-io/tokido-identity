@@ -227,6 +227,15 @@ class RouterLoginTest {
     }
 
     @Test
+    void consent_page_explains_the_scopes() {
+        InteractionView view = new InteractionView("consent", "https://idp/login", "token",
+                RegisteredClient.builder("c").clientName("<i>Partner").build(), null,
+                Map.of("scopes", List.of("email", "x<y"), "username", "al&ice"), null, null);
+        assertThat(new DefaultInteractionRenderer().render(view)).contains("See your email address", "x&lt;y",
+                "&lt;i&gt;Partner", "al&amp;ice", "value=\"allow\"", "value=\"deny\"", "name=\"_csrf\"");
+    }
+
+    @Test
     void request_does_not_print_values() {
         assertThat(new HttpRequest("POST", "/login", Map.of(), Map.of("password", "hunter2"), Map.of(),
                 Map.of("c", "cookievalue"), Set.of()).toString()).contains("password")

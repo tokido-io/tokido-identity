@@ -3,6 +3,18 @@
 All notable changes to `tokido-identity-*`. The project follows a single SemVer line; during `0.x`,
 minor versions may contain breaking changes, which are listed under **Breaking**.
 
+## 0.5.0 — 2026-12-28
+
+### Added
+- Consent page for clients registered with `requireConsent(true)`, remembered in a `ConsentStore`; `prompt=consent` and `consent_required`.
+
+### Changed
+- `prompt=consent` now shows the consent page for every client; it was ignored before.
+
+### Breaking
+- `RegisteredClient` and `AuthorizationEndpoint.Config` have a new component. The old `RegisteredClient` constructors remain.
+- A custom `InteractionRenderer` that does not extend the default must handle the view `consent`.
+
 ## 0.4.0 — 2026-12-28
 
 ### Added

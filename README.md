@@ -26,9 +26,10 @@ configure-and-run product like Keycloak.
 | UserInfo, scope-to-claims mapping, CORS for browser apps | 0.3 |
 | Pluggable login steps (`AuthnStep`) and pages (`InteractionRenderer`) | 0.3 |
 | Refresh tokens with rotation and reuse detection | 0.4 |
+| Consent for third-party clients | 0.5 |
 
 Every module of the OpenID Foundation's Basic OP test plan completes without a failure
-([results](docs/conformance.md)). The project is not certified yet. Next: user consent; see the
+([results](docs/conformance.md)). The project is not certified yet. Next: events and plugin registration; see the
 [roadmap](docs/ROADMAP.md).
 
 ## Modules

@@ -67,6 +67,12 @@ every token of that login is revoked and the user must log in again. A client mu
 using it, and must not refresh from two threads at once. Access tokens are signed JWTs; an API that only checks the
 signature accepts a revoked one until it expires, so keep `access-token-ttl` short.
 
+## Consent
+
+Register clients you do not run yourself with `.requireConsent(true)`. The user then sees which scopes the client asks
+for and can allow or deny them. The answer is remembered in the `ConsentStore`; the user is asked again only for new
+scopes. Any client can force the page with `prompt=consent`.
+
 ## Sessions
 
 Login state and the session live in two encrypted cookies (`__Host-tokido-login`, `__Host-tokido-session`), so any
@@ -101,7 +107,7 @@ Set `tokido.identity.password-login=false` to remove the built-in password step.
 
 ## Your own pages
 
-Define an `InteractionRenderer` bean. It receives the view name (`login`, `error`, or whatever your step prompts for)
+Define an `InteractionRenderer` bean. It receives the view name (`login`, `consent`, `error`, or whatever your step prompts for)
 and returns HTML. Extend `DefaultInteractionRenderer` to change only some pages. Escape every value.
 
 ## Before production

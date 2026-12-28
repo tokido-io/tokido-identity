@@ -12,12 +12,12 @@ import java.util.Objects;
  * Everything needed to render a page during an authorization request. All text that originates from the
  * request or the client registration is untrusted and must be HTML-escaped.
  *
- * @param name         page name: {@code login}, {@code error}, or one chosen by an {@link AuthnStep}; non-null
+ * @param name         page name: {@code login}, {@code consent}, {@code error}, or one chosen by an {@link AuthnStep}; non-null
  * @param action       URL the form must POST to; null for {@code error}
  * @param csrfToken    value to submit in the {@link #CSRF_FIELD} field; null for {@code error}
  * @param client       the requesting client, or null if unknown
  * @param request      the authorization request, or null if it was invalid
- * @param model        page-specific data; non-null, immutable
+ * @param model        page-specific data; for {@code consent}: {@code scopes}, a sorted list, and {@code username}; non-null, immutable
  * @param error        machine-readable error to show, or null
  * @param loginOptions alternative ways to log in; non-null, immutable
  */
@@ -34,6 +34,9 @@ public record InteractionView(
 
     /** Name of the hidden form field that carries {@link #csrfToken()}. */
     public static final String CSRF_FIELD = "_csrf";
+
+    /** Form field answering the {@code consent} page: {@code allow} or {@code deny}. */
+    public static final String CONSENT_FIELD = "consent";
 
     public InteractionView {
         Objects.requireNonNull(name, "name");

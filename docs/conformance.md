@@ -4,7 +4,7 @@ Every pull request runs the OpenID Foundation
 [conformance suite](https://gitlab.com/openid/conformance-suite), plan `oidcc-basic-certification-test-plan`, against
 the example IdP.
 
-Result for 0.4.0 with suite 5.3.6, 35 modules, **no failures**:
+Result for 0.5.0 with suite 5.3.6, 35 modules, **no failures**:
 
 | Result | Modules | |
 |---|---|---|

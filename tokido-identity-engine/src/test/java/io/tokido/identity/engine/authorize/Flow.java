@@ -7,6 +7,7 @@ import io.tokido.identity.authn.InteractionView;
 import io.tokido.identity.client.RegisteredClient;
 import io.tokido.identity.config.DiscoveryConfig;
 import io.tokido.identity.dev.InMemoryClientStore;
+import io.tokido.identity.dev.InMemoryConsentStore;
 import io.tokido.identity.dev.InMemoryEncryptionKeyStore;
 import io.tokido.identity.dev.InMemoryGrantStore;
 import io.tokido.identity.dev.InMemoryUserStore;
@@ -63,6 +64,7 @@ final class Flow {
     final InMemoryUserStore users = new InMemoryUserStore(passwords);
     final InMemoryClientStore clients = new InMemoryClientStore(Fixtures.stubSecretHasher());
     final InMemoryGrantStore grants = new InMemoryGrantStore();
+    final InMemoryConsentStore consents = new InMemoryConsentStore();
     final InMemoryEncryptionKeyStore cookieKeys = new InMemoryEncryptionKeyStore(clock);
     final IdentityEngine engine;
     BrowserState browser = BrowserState.EMPTY;
@@ -80,6 +82,8 @@ final class Flow {
         clients.registerHashed(RegisteredClient.builder("spa").redirectUris(CB, "http://127.0.0.1/native")
                 .grantTypes("authorization_code", "refresh_token")
                 .scopes("openid", "email", "read", "offline_access").build());
+        clients.registerHashed(RegisteredClient.builder("partner").redirectUris(CB).requireConsent(true)
+                .grantTypes("authorization_code").scopes("openid", "email").build());
         clients.registerHashed(RegisteredClient.builder("web").secretHash("stub:s3cret").requirePkce(false)
                 .redirectUris(CB, CB + "?x=1").grantTypes("authorization_code").scopes("openid", "read").build());
         clients.registerHashed(RegisteredClient.builder("machine").secretHash("stub:s3cret")
@@ -88,7 +92,7 @@ final class Flow {
                 .discoveryConfig(new DiscoveryConfig(URI.create("https://idp.example.com")))
                 .keyStore(Fixtures.singleKeyStore(Fixtures.rsaSigningKey("k1"))).clock(clock)
                 .tokenSigner(new NimbusTokenSigner()).clientStore(clients).secretHasher(Fixtures.stubSecretHasher())
-                .userStore(users).grantStore(grants).encryptionKeyStore(cookieKeys).passwordHasher(passwords);
+                .userStore(users).grantStore(grants).consentStore(consents).encryptionKeyStore(cookieKeys).passwordHasher(passwords);
         customizer.accept(builder);
         engine = builder.build();
     }
