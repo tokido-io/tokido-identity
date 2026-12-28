@@ -27,7 +27,7 @@ import java.util.Set;
  * to the browser by {@code state}, to this login by {@code nonce}, and to the provider by the callback URI and, where
  * supported, the {@code iss} parameter (RFC 9207).
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public final class OidcFederationStep implements AuthnStep {
 
     /** The user or the provider ended the login there. */

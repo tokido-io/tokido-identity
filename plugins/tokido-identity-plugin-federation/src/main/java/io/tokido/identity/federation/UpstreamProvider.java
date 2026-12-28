@@ -18,7 +18,7 @@ import java.util.Set;
  * @param clientSecret your client secret there, or null for a public client
  * @param scopes       scopes to request; {@code openid} is always added; non-null, immutable
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public record UpstreamProvider(String id, String label, URI issuer, String clientId, String clientSecret,
                                Set<String> scopes) {
 

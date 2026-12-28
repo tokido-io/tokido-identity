@@ -9,7 +9,7 @@ import java.util.Objects;
  * What the transport must do next, plus the {@link BrowserState} the browser must hold afterwards: a null member
  * means the cookie must be removed if the browser has it.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public sealed interface AuthorizeResult {
 
     BrowserState browser();

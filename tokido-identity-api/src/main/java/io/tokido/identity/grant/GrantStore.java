@@ -14,7 +14,7 @@ import java.util.Optional;
  * <p>Redeemed codes and refresh tokens and revocations must stay readable for as long as tokens derived from them can be
  * valid. The engine checks expiry itself, so a store may return expired entries.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
+@API(status = API.Status.STABLE, since = "0.3.0")
 public interface GrantStore {
 
     /** Store a new authorization code. */

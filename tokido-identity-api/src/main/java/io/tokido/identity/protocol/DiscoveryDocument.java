@@ -16,7 +16,7 @@ import java.util.Objects;
  * arrays, so a capability that is not wired is never advertised. {@code additionalMetadata} holds further
  * members by wire name; it cannot replace a typed one.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
+@API(status = API.Status.STABLE, since = "0.1.0")
 public record DiscoveryDocument(
         URI issuer,
         URI authorizationEndpoint,

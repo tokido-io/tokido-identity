@@ -49,8 +49,8 @@ Inherit the parent version, add it to the root `<modules>`, `tokido-identity-bom
 
 ## Versions and decisions
 
-All modules share one [SemVer](https://semver.org/) version. In `0.x`, a minor version may break the API; the changelog
-lists it under "Breaking". From 1.0, only major versions will. Mark every public type with `@API`
+All modules share one [SemVer](https://semver.org/) version. Only a major version may break the
+supported API; the changelog lists it under "Breaking". Mark every public type with `@API`
 ([what it means](docs/stability.md)). `mvn verify -P api-check -DskipTests` compares the supported types with the latest
 release before the version in the pom; explain an intended break in `api-changes.json`, and remove the explanations of
 the previous version when you raise the version. Maintainers ([CODEOWNERS](.github/CODEOWNERS)) decide by

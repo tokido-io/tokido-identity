@@ -22,7 +22,7 @@ import javax.crypto.spec.PBEKeySpec;
  * <p>{@link #matches} recomputes with the stored parameters and compares in
  * constant time. A plaintext secret never appears in any exception or log.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public final class Pbkdf2SecretHasher implements SecretHasher {
 
     private static final String PREFIX = "pbkdf2-sha256";

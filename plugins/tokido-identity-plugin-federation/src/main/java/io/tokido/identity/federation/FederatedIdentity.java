@@ -17,7 +17,7 @@ import java.util.Objects;
  * @param claims     claims from the ID token and UserInfo; non-null, immutable
  * @param loginAt    when handling of this login began; a new user must not get a later {@code loginsValidFrom}; non-null
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public record FederatedIdentity(String providerId, URI issuer, String subject, Map<String, Object> claims,
                                 Instant loginAt) {
     public FederatedIdentity {

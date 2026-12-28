@@ -30,7 +30,7 @@ import java.util.Set;
  * @param requireConsent            whether users must allow the requested scopes; meant for third-party clients
  * @param postLogoutRedirectUris    where users may be sent after a logout, compared by exact string match; non-null, immutable
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
+@API(status = API.Status.STABLE, since = "0.2.0")
 public record RegisteredClient(
         String clientId,
         String secretHash,

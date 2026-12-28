@@ -14,7 +14,7 @@ import java.util.Set;
  * @param acr      authentication context class reached ({@code acr}), or null
  * @param amr      methods used ({@code amr}, RFC 8176), e.g. {@code pwd}; non-null, immutable
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
+@API(status = API.Status.STABLE, since = "0.3.0")
 public record Authentication(String subject, Instant authTime, String acr, Set<String> amr) {
     public Authentication {
         Objects.requireNonNull(subject, "subject");

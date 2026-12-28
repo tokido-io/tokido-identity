@@ -9,7 +9,7 @@ import org.apiguardian.api.API;
  * new algorithms are additive. The default Nimbus implementation lives in the
  * engine module; custom (KMS/HSM) signers depend only on this API module.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
+@API(status = API.Status.STABLE, since = "0.1.0")
 public interface TokenSigner {
 
     /**

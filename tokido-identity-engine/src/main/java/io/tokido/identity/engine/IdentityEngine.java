@@ -61,7 +61,7 @@ import java.util.function.Supplier;
  * {@link #token} method is unavailable and discovery advertises no grant types or
  * token-endpoint auth methods (feature-derived: nothing is wired).
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
+@API(status = API.Status.STABLE, since = "0.1.0")
 public final class IdentityEngine {
 
     private final DiscoveryConfig config;

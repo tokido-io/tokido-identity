@@ -10,7 +10,7 @@ import java.util.Objects;
  *
  * @param keys the keys; non-null
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
+@API(status = API.Status.STABLE, since = "0.1.0")
 public record JsonWebKeySet(List<JsonWebKey> keys) {
     public JsonWebKeySet {
         keys = List.copyOf(Objects.requireNonNull(keys, "keys"));

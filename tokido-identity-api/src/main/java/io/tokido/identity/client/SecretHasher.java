@@ -11,7 +11,7 @@ import org.apiguardian.api.API;
  * <p>Implementations must compare in <strong>constant time</strong> and must never
  * include the plaintext secret in log output or exception messages.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
+@API(status = API.Status.STABLE, since = "0.2.0")
 public interface SecretHasher {
 
     /**

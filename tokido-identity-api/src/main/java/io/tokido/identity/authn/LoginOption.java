@@ -10,7 +10,7 @@ import java.util.Objects;
  * @param stepId id of the {@link AuthnStep} it selects; non-null
  * @param label  text to show; non-null
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
+@API(status = API.Status.STABLE, since = "0.3.0")
 public record LoginOption(String stepId, String label) {
 
     /** Name of the form field that carries the chosen {@code stepId}. */

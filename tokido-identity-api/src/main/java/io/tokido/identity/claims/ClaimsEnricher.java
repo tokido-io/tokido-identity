@@ -16,7 +16,7 @@ import java.util.Map;
  * {@code EventListener} concern arriving in a later increment; v0.2 runs enrichers
  * in registration order.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
+@API(status = API.Status.STABLE, since = "0.2.0")
 public interface ClaimsEnricher {
 
     /**

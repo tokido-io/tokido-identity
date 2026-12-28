@@ -29,7 +29,7 @@ import java.util.function.Supplier;
  * place routes are defined, so every runtime adapter (Spring now, FaaS later)
  * stays a thin binding shim.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
+@API(status = API.Status.STABLE, since = "0.1.0")
 public final class Router {
 
     private static final String DISCOVERY = "/.well-known/openid-configuration";

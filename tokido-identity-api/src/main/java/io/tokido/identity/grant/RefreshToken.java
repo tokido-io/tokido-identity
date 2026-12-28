@@ -20,7 +20,7 @@ import java.util.Set;
  * @param expiresAt      end of the user authorization; successors inherit it; non-null
  * @param claims         user claims requested in addition to the scopes; successors inherit it; non-null
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.4.0")
+@API(status = API.Status.STABLE, since = "0.4.0")
 public record RefreshToken(
         String tokenHash,
         String grantId,

@@ -10,7 +10,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** DEV-ONLY in-memory {@link ConsentStore}. */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public final class InMemoryConsentStore implements ConsentStore {
 
     private final Map<List<String>, Consent> consents = new ConcurrentHashMap<>();

@@ -125,6 +125,6 @@ Back-channel logout + session management; MFA plugin; `private_key_jwt`/mTLS cli
 
 - Every increment ships **fully tested**; no increment is "done" without tests. TDD throughout.
 - Single SemVer line; BOM grows per increment; never publish empty modules.
-- During `0.x`: no API-stability promise; revapi compares the supported types with the latest release, and intended breaks are explained in `api-changes.json`.
+- Supported types change incompatibly only in a major version ([stability](stability.md)); revapi compares the supported types with the latest release, and intended breaks are explained in `api-changes.json`.
 - Strict standards: standard endpoints only; secure-by-default (S256 PKCE, exact `redirect_uri`, refresh rotation + reuse-detection, asymmetric signing + rotation, hashed secrets, CSRF/anti-clickjacking on sample UI).
 - Core stays framework-free (ArchUnit) and native-friendly (native-smoke in CI from v0.1).

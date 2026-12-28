@@ -15,7 +15,7 @@ import java.util.Objects;
  *
  * @param issuer issuer base URL; non-null
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
+@API(status = API.Status.STABLE, since = "0.1.0")
 public record DiscoveryConfig(URI issuer) {
     public DiscoveryConfig {
         Objects.requireNonNull(issuer, "issuer");

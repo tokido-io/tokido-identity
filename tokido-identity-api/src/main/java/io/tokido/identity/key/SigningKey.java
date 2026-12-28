@@ -18,7 +18,7 @@ import java.util.Objects;
  * @param createdAt  creation instant; non-null
  * @param notAfter   end of validity (exclusive), after which the engine neither signs with nor accepts it; null means no expiry; if set, must be after createdAt
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
+@API(status = API.Status.STABLE, since = "0.1.0")
 public record SigningKey(String kid, SignatureAlgorithm alg, PrivateKey privateKey,
                          PublicKey publicKey, Instant createdAt, Instant notAfter) {
     public SigningKey {

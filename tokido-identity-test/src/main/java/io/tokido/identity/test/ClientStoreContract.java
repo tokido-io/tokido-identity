@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Reusable contract any {@link ClientStore} must satisfy. Subclass and implement
  * {@link #storeWith(RegisteredClient...)} to seed a store with the given clients.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public abstract class ClientStoreContract {
 
     protected abstract ClientStore storeWith(RegisteredClient... clients);

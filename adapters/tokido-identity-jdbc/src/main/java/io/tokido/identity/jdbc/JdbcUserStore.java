@@ -15,7 +15,7 @@ import java.util.Optional;
  * {@link UserStore} in the table {@code tokido_user}, for applications without a user table of their own. Usernames
  * are matched exactly.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.8.0")
+@API(status = API.Status.STABLE, since = "0.8.0")
 public final class JdbcUserStore implements UserStore {
 
     private final Jdbc jdbc;

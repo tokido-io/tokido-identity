@@ -8,7 +8,7 @@ import org.apiguardian.api.API;
  * the engine and assembles the protocol claims, runs the registered
  * {@link io.tokido.identity.claims.ClaimsEnricher}s, and signs the token.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
+@API(status = API.Status.STABLE, since = "0.2.0")
 public interface TokenMinter {
 
     /**

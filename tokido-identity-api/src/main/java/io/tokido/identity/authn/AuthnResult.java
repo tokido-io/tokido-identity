@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /** The outcome of running one {@link AuthnStep}. */
-@API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
+@API(status = API.Status.STABLE, since = "0.3.0")
 public sealed interface AuthnResult {
 
     /** This step does not apply now; the next step runs. */

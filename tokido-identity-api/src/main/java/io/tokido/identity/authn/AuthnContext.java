@@ -25,7 +25,7 @@ import java.util.Objects;
  *                       changes the password must use it, and not a later time, for {@code User.loginsValidFrom}, or
  *                       it ends the login it is part of; non-null
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
+@API(status = API.Status.STABLE, since = "0.3.0")
 public record AuthnContext(
         AuthorizationRequest request,
         RegisteredClient client,

@@ -11,7 +11,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Contract any {@link UserStore} must satisfy. */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public abstract class UserStoreContract {
 
     private static final User ALICE = new User("sub-1", "alice", "hash", true, Instant.parse("2026-01-02T03:04:05.678Z"),

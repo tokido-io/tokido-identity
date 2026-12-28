@@ -19,7 +19,7 @@ import java.security.interfaces.RSAPrivateKey;
  * assembly, no key loading, no wall-clock — the engine supplies the key and the
  * claims JSON.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
+@API(status = API.Status.STABLE, since = "0.1.0")
 public final class NimbusTokenSigner implements TokenSigner {
 
     @Override

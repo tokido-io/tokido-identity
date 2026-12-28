@@ -25,7 +25,7 @@ import java.util.Set;
  * @param acrRequired   whether the login must reach one of {@code acrValues}; otherwise they are a wish
  * @param claims        user claims requested in addition to the scopes; non-null
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
+@API(status = API.Status.STABLE, since = "0.3.0")
 public record AuthorizationRequest(
         String clientId,
         String redirectUri,

@@ -18,7 +18,7 @@ import java.util.Set;
  * @param idToken     the OpenID Connect ID token, or null
  * @param refreshToken the refresh token, or null
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
+@API(status = API.Status.STABLE, since = "0.2.0")
 public record TokenResponse(String accessToken, String tokenType, Duration expiresIn, Set<String> scope,
                             String idToken, String refreshToken) {
 

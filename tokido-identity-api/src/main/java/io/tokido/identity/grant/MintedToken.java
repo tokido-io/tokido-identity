@@ -13,7 +13,7 @@ import java.util.Objects;
  * @param issuedAt  the {@code iat} instant; non-null
  * @param expiresAt the {@code exp} instant; non-null, strictly after {@code issuedAt}
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
+@API(status = API.Status.STABLE, since = "0.2.0")
 public record MintedToken(String value, Instant issuedAt, Instant expiresAt) {
 
     public MintedToken {

@@ -9,6 +9,6 @@ impact assessment. We respond within 48 hours and aim to fix critical issues wit
 
 | Version | Supported |
 |---------|-----------|
-| Latest `tokido-identity` 0.x minor | Yes |
-| Older 0.x | No |
+| Latest `tokido-identity` 1.x minor | Yes |
+| Older 1.x, 0.x | No |
 | `tokido-core-*` 1.x (retired MFA library) | No |

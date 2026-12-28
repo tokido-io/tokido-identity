@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /** {@link ClientStore} in the table {@code tokido_client}. */
-@API(status = API.Status.EXPERIMENTAL, since = "0.8.0")
+@API(status = API.Status.STABLE, since = "0.8.0")
 public final class JdbcClientStore implements ClientStore {
 
     private final Jdbc jdbc;

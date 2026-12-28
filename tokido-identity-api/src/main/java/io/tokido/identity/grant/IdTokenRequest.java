@@ -20,7 +20,7 @@ import java.util.Set;
  * @param accessToken    access token issued alongside, for {@code at_hash}, or null
  * @param additionalClaims user claims to include; they never override a protocol claim; non-null, immutable
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
+@API(status = API.Status.STABLE, since = "0.3.0")
 public record IdTokenRequest(String grantType, RegisteredClient client, Authentication authentication,
                              Set<String> scopes, String nonce, String accessToken,
                              Map<String, Object> additionalClaims) {
