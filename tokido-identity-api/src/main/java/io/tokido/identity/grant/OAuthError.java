@@ -5,7 +5,8 @@ import org.apiguardian.api.API;
 import java.util.Locale;
 
 /**
- * OAuth 2.0 token-endpoint error codes (RFC 6749 §5.2). {@link #code()} is the
+ * OAuth 2.0 / OpenID Connect error codes: token endpoint (RFC 6749 §5.2) and authorization
+ * endpoint (RFC 6749 §4.1.2.1, OpenID Connect Core §3.1.2.6). {@link #code()} is the
  * wire value emitted in the {@code error} field of an error response.
  */
 @API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
@@ -30,7 +31,34 @@ public enum OAuthError {
     INVALID_SCOPE,
 
     /** An unexpected server-side condition prevented fulfilling the request. */
-    SERVER_ERROR;
+    SERVER_ERROR,
+
+    /** The user or the server denied the request. */
+    ACCESS_DENIED,
+
+    /** The {@code response_type} is not supported. */
+    UNSUPPORTED_RESPONSE_TYPE,
+
+    /** {@code prompt=none} was requested but the user must log in. */
+    LOGIN_REQUIRED,
+
+    /** {@code prompt=none} was requested but the user must give consent. */
+    CONSENT_REQUIRED,
+
+    /** The {@code request} parameter is not supported. */
+    REQUEST_NOT_SUPPORTED,
+
+    /** The {@code request_uri} parameter is not supported. */
+    REQUEST_URI_NOT_SUPPORTED,
+
+    /** The {@code registration} parameter is not supported. */
+    REGISTRATION_NOT_SUPPORTED,
+
+    /** The access token is invalid, expired or revoked (RFC 6750). */
+    INVALID_TOKEN,
+
+    /** The access token lacks a scope the resource needs (RFC 6750). */
+    INSUFFICIENT_SCOPE;
 
     /** The RFC 6749 wire value, e.g. {@code "invalid_client"}. */
     public String code() {

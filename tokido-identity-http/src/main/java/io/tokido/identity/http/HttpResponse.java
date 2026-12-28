@@ -1,21 +1,29 @@
 package io.tokido.identity.http;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
 /**
- * A buffered, immutable response: status, body, headers.
+ * A buffered, immutable response.
  *
- * @param status  status; non-null
- * @param body    body string; non-null
- * @param headers response headers; non-null, immutable
+ * @param status     status; non-null
+ * @param body       body string; non-null
+ * @param headers    response headers; non-null, immutable
+ * @param setCookies {@code Set-Cookie} header values, each to be sent as its own header; non-null, immutable
  */
-public record HttpResponse(HttpStatus status, String body, Map<String, String> headers) {
+public record HttpResponse(HttpStatus status, String body, Map<String, String> headers, List<String> setCookies) {
     public HttpResponse {
         Objects.requireNonNull(status, "status");
         Objects.requireNonNull(body, "body");
         headers = Map.copyOf(Objects.requireNonNull(headers, "headers"));
+        setCookies = List.copyOf(Objects.requireNonNull(setCookies, "setCookies"));
+    }
+
+    /** A response that sets no cookies. */
+    public HttpResponse(HttpStatus status, String body, Map<String, String> headers) {
+        this(status, body, headers, List.of());
     }
 
     /** JSON response with Content-Type and Cache-Control set. */

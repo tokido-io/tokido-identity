@@ -2,6 +2,8 @@ package io.tokido.identity.protocol;
 
 import org.apiguardian.api.API;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -28,6 +30,7 @@ public record JsonWebKey(Map<String, Object> members) {
                 throw new IllegalArgumentException("JWK must not contain private parameter '" + p + "'");
             }
         }
-        members = Map.copyOf(members);
+        // Keeps the order, so that every instance serves the same bytes.
+        members = Collections.unmodifiableMap(new LinkedHashMap<>(members));
     }
 }

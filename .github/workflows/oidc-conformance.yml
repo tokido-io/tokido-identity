@@ -1,74 +1,43 @@
 name: oidc-conformance
 
+# Runs the OpenID Foundation conformance suite (Basic OP certification plan) against the example IdP.
+# A regression fails the build; accepted gaps are listed in the module's known-gaps.json.
+
 on:
   pull_request:
     branches: [main]
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   conformance:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    continue-on-error: true   # informational during 0.x (see docs/ROADMAP.md)
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
+      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
         with:
           java-version: '21'
           distribution: 'temurin'
           cache: maven
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
-
-      - name: Cache OIDF conformance suite image
-        uses: ScribeMD/docker-cache@fb28c93772363301b8d0a6072ce850224b73f74e # 0.5.0
-        with:
-          key: oidf-conformance-suite-${{ hashFiles('tokido-identity-conformance/src/test/resources/docker-compose.yml') }}
-
-      # v0.1: Start the example IdP (SUT) before the OIDF suite so the
-      # discovery/JWKS endpoints are live when the suite probes them.
-      # Port 8081 avoids conflict with the OIDF suite container mapped on host
-      # port 8080 (see docker-compose.yml).  The issuer is set to a loopback URL
-      # so the discovery doc's issuer field is self-consistent.
-      #
-      # TODO v0.3: wire OidcConformanceIT to use this running SUT instead of
-      # StubAdapter, then promote this job to a hard gate (remove continue-on-error).
-      - name: Start example IdP (SUT)
-        run: |
-          mvn -q -pl examples/idp-spring -am -DskipTests package
-          nohup java -jar examples/idp-spring/target/tokido-identity-example-idp-spring-*-exec.jar \
-            --tokido.identity.issuer=http://localhost:8081 \
-            --server.port=8081 \
-            > sut.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://localhost:8081/.well-known/openid-configuration && break || sleep 2; done
-          curl -sf http://localhost:8081/.well-known/openid-configuration > /dev/null \
-            || { echo "::error::example IdP (SUT) failed to start"; cat sut.log; exit 1; }
-
-      # NOTE: this workflow does NOT upload JaCoCo data to Codecov.
-      # Conformance is informational during 0.x (see docs/ROADMAP.md).
-      # When real engine code lands, add a Codecov upload step mirroring ci.yml.
       - name: Run OIDF conformance suite
-        env:
-          CONFORMANCE_FLOOR: ${{ vars.CONFORMANCE_FLOOR || '0' }}
-        run: mvn -pl tokido-identity-conformance -am verify -Poidf-conformance -B
+        run: |
+          mvn -B -q -T1C -DskipTests -Djacoco.skip install
+          mvn -B -pl tokido-identity-conformance -Poidf-conformance verify
 
-      - name: Upload OIDF results JSON
+      - name: Suite log
+        if: failure()
+        run: docker compose -f tokido-identity-conformance/src/test/resources/docker-compose.yml logs --tail 200 || true
+
+      - name: Upload results
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: conformance-results
           path: tokido-identity-conformance/target/conformance-results.json
           retention-days: 90
-
-      - name: Upload OIDF HTML report (if any)
-        if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: conformance-html
-          path: tokido-identity-conformance/target/oidf-html/
-          retention-days: 30
-          if-no-files-found: ignore

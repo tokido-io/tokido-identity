@@ -90,9 +90,6 @@ class DiscoveryTest {
 
     @Test
     void grant_capabilities_are_feature_derived() throws Exception {
-        // v0.2: advertise exactly what is wired — after client_credentials lands that
-        // is ["client_credentials"] plus the two secret-based auth methods. authorization_code
-        // is intentionally absent until it is implemented in v0.3.
         DiscoveryDocument d = Discovery.build(CONFIG, singleKeyStore(),
                 List.of("client_credentials"), List.of("client_secret_basic", "client_secret_post"));
         assertThat(d.grantTypesSupported()).containsExactly("client_credentials");

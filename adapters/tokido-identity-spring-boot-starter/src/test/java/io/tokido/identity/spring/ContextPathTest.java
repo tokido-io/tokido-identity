@@ -1,10 +1,12 @@
 package io.tokido.identity.spring;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -13,10 +15,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "tokido.identity.issuer=https://idp.example.com",
         "tokido.identity.dev-keys=true"
 })
-@AutoConfigureMockMvc
 class ContextPathTest {
 
-    @Autowired MockMvc mvc;
+    private MockMvc mvc;
+
+    @BeforeEach
+    void setUp(@Autowired WebApplicationContext context) {
+        mvc = MockMvcBuilders.webAppContextSetup(context).build();
+    }
 
     @Test
     void placeholder_endpoints_resolve_behind_servlet_context_path() throws Exception {

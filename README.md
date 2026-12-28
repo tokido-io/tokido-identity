@@ -1,115 +1,68 @@
 # Tokido Identity
 
-A framework/SDK for building your own OIDC/OAuth 2.x identity provider in Java — pluggable, conformant, native-ready.
+A framework for building your own OIDC/OAuth 2.x identity provider in Java — pluggable, conformant, native-ready.
 
-**Status: 0.x, pre-release.** See [docs/ROADMAP.md](docs/ROADMAP.md) for the full architecture, locked decisions, and increment-by-increment delivery plan.
-
-[![CI](https://github.com/tokido-io/tokido-core/actions/workflows/ci.yml/badge.svg)](https://github.com/tokido-io/tokido-core/actions/workflows/ci.yml)
-[![OIDC conformance](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/tokido-io/tokido-core/gh-pages/badges/conformance.json)](https://github.com/tokido-io/tokido-core/actions/workflows/oidc-conformance.yml)
+[![CI](https://github.com/tokido-io/tokido-identity/actions/workflows/ci.yml/badge.svg)](https://github.com/tokido-io/tokido-identity/actions/workflows/ci.yml)
+[![Coverage](https://codecov.io/gh/tokido-io/tokido-identity/graph/badge.svg)](https://codecov.io/gh/tokido-io/tokido-identity)
+[![OIDC conformance](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/tokido-io/tokido-identity/gh-pages/badges/conformance.json)](https://github.com/tokido-io/tokido-identity/actions/workflows/oidc-conformance.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
----
+You supply storage and authentication; the framework owns the protocol. It is a library, not a
+configure-and-run product like Keycloak.
 
-## What it is
+**Status: 0.x.** APIs may change between minor versions; changes are listed in the [changelog](CHANGELOG.md).
 
-Tokido Identity lets you build your own OIDC/OAuth 2.x provider **in code** — the way Duende IdentityServer does for .NET, for the Java ecosystem. You supply storage and authentication; the framework owns the protocol.
+**[Documentation](https://tokido-io.github.io/tokido-identity/)** ·
+[Quickstart](docs/quickstart.md) · [Roadmap](docs/ROADMAP.md) · [Example app](examples/idp-spring/README.md)
 
-It is a **library/framework**, not a configure-and-run product like Keycloak. Its core value is an extensible pipeline: authentication, grant handling, claims, and events are plugin extension points on a framework-free, deterministic protocol engine.
+## What works
+
+| Capability | Since |
+|---|---|
+| Discovery and JWKS, RS256 signing, key rotation | 0.1 |
+| `client_credentials` grant; Basic and POST client authentication | 0.2 |
+| Pluggable grants (`GrantHandler`) and claims (`ClaimsEnricher`) | 0.2 |
+| Authorization code flow with PKCE, ID tokens, login page, single sign-on | 0.3 |
+| UserInfo, scope-to-claims mapping, CORS for browser apps | 0.3 |
+| Pluggable login steps (`AuthnStep`) and pages (`InteractionRenderer`) | 0.3 |
+| Refresh tokens with rotation and reuse detection | 0.4 |
+| Consent for third-party clients | 0.5 |
+| Security events (`EventListener`) and custom grants as beans | 0.6 |
+| Token introspection and revocation | 0.7 |
+| Database storage with encrypted, self-rotating keys | 0.8 |
+| Login through other OpenID Connect providers | 0.9 |
+
+Every module of the OpenID Foundation's Basic OP test plan completes without a failure
+([results](docs/conformance.md)). The project is not certified yet. Next: OpenID certification and the stable 1.0 API; see the
+[roadmap](docs/ROADMAP.md).
 
 ## Modules
 
-### Published (current reactor)
-
-| Artifact | Description |
+| Artifact (`io.tokido`) | Description |
 |---|---|
-| `tokido-identity-bom` | Bill of materials — import to align all artifact versions |
-| `tokido-identity-api` | Contracts: SPIs, protocol value types, plugin interfaces. Zero runtime deps. |
-| `tokido-identity-engine` | Framework-free, deterministic OIDC protocol engine + pipelines + default Nimbus signer |
-| `tokido-identity-http` | Transport-neutral HTTP protocol layer: HttpRequest → engine → HttpResponse |
-| `tokido-identity-dev` | In-memory store implementations. **DEV ONLY — not for production.** |
-| `tokido-identity-test` | Test fixtures for framework and plugin authors |
+| `tokido-identity-bom` | Bill of materials |
+| `tokido-identity-api` | SPIs and protocol value types; no runtime dependencies |
+| `tokido-identity-engine` | Framework-free protocol engine and default Nimbus signer |
+| `tokido-identity-http` | Transport-neutral HTTP layer |
+| `tokido-identity-spring-boot-starter` | Spring Boot endpoints and auto-configuration |
+| `tokido-identity-jdbc` | Stores for PostgreSQL |
+| `tokido-identity-plugin-federation` | Login through other OpenID Connect providers |
+| `tokido-identity-dev` | In-memory stores. **Development only.** |
+| `tokido-identity-test` | Fixtures and store contract tests |
 
-`tokido-identity-conformance` is also in the reactor but is test-only and is never published.
-
-### Planned (roadmap)
-
-| Artifact | Description |
-|---|---|
-| `tokido-identity-spring-boot-starter` | Spring Boot adapter: endpoints, DI discovery, sample login/consent UI |
-| `tokido-identity-jpa` | JPA persistence adapter for all storage SPIs |
-| `tokido-identity-plugin-federation` | Upstream OIDC federation plugin (AuthnStep, v0.9) |
-
-See [docs/ROADMAP.md](docs/ROADMAP.md) for the full increment plan.
-
-## Quick start (BOM)
-
-```xml
-<dependencyManagement>
-    <dependencies>
-        <dependency>
-            <groupId>io.tokido</groupId>
-            <artifactId>tokido-identity-bom</artifactId>
-            <version>0.1.0-SNAPSHOT</version>
-            <type>pom</type>
-            <scope>import</scope>
-        </dependency>
-    </dependencies>
-</dependencyManagement>
-
-<dependencies>
-    <dependency>
-        <groupId>io.tokido</groupId>
-        <artifactId>tokido-identity-api</artifactId>
-    </dependency>
-    <dependency>
-        <groupId>io.tokido</groupId>
-        <artifactId>tokido-identity-engine</artifactId>
-    </dependency>
-</dependencies>
-```
-
-- `groupId`: `io.tokido`
-- License: Apache 2.0
-- Java: 21+
-
-## Architecture
-
-Three layers; core is framework-free and deterministic (no HTTP/DI/framework imports — ArchUnit-enforced; no `ServiceLoader`/reflection):
-
-```
-adapters/  spring-boot-starter (endpoints + DI + sample UI), jpa (storage)
-   │
-tokido-identity-http   transport-neutral: HttpRequest → engine → HttpResponse
-   │
-tokido-identity-engine framework-free engine + pipelines (authn/grant/claims/events) + Nimbus signer
-   │  SPIs
-tokido-identity-api    Storage: ClientStore · UserStore · GrantStore · KeyStore · ConsentStore
-                       Plugin:  AuthnStep · GrantHandler · ClaimsEnricher · EventListener
-                       Signing: TokenSigner + protocol value types
-```
-
-## Building
+## Try it
 
 ```bash
-git clone https://github.com/tokido-io/tokido-core.git
-cd tokido-core
-mvn verify
+git clone https://github.com/tokido-io/tokido-identity.git && cd tokido-identity
+mvn -q install -DskipTests && mvn -f examples/idp-spring/pom.xml spring-boot:run
+
+curl -u demo-client:demo-secret -d grant_type=client_credentials -d scope=read http://localhost:8080/token
 ```
 
-Requires Java 21+ and Maven 3.9+.
+Building needs Java 21+ and Maven 3.9+: `mvn verify`.
 
-## Parked modules
+The former TOTP/recovery MFA library is kept under [`parked/`](parked/README.md), outside the build.
 
-The original TOTP/recovery MFA library source is preserved under [`parked/`](parked/README.md) and will be reworked into `tokido-identity-plugin-mfa` post-v1. It is not part of the current build.
+## Contributing and security
 
-## Roadmap
-
-See [docs/ROADMAP.md](docs/ROADMAP.md) — the canonical architecture, locked decisions, and per-increment delivery plan (v0.1 through v1.0).
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## License
-
-Apache 2.0 — see [LICENSE](LICENSE).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Apache 2.0, see [LICENSE](LICENSE).

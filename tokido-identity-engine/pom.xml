@@ -6,7 +6,7 @@
     <parent>
         <groupId>io.tokido</groupId>
         <artifactId>tokido-identity-parent</artifactId>
-        <version>0.2.0-SNAPSHOT</version>
+        <version>0.9.0</version>
     </parent>
     <artifactId>tokido-identity-engine</artifactId>
     <name>Tokido Identity Engine</name>
@@ -15,6 +15,7 @@
         <dependency><groupId>io.tokido</groupId><artifactId>tokido-identity-api</artifactId></dependency>
         <dependency><groupId>io.tokido</groupId><artifactId>tokido-identity-test</artifactId><scope>test</scope></dependency>
         <dependency><groupId>com.nimbusds</groupId><artifactId>nimbus-jose-jwt</artifactId></dependency>
+        <dependency><groupId>io.tokido</groupId><artifactId>tokido-identity-dev</artifactId><scope>test</scope></dependency>
         <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId></dependency>
         <dependency><groupId>org.assertj</groupId><artifactId>assertj-core</artifactId></dependency>
         <dependency><groupId>com.tngtech.archunit</groupId><artifactId>archunit-junit5</artifactId></dependency>
@@ -28,11 +29,13 @@
                     <plugin>
                         <groupId>org.graalvm.buildtools</groupId>
                         <artifactId>native-maven-plugin</artifactId>
-                        <version>0.10.3</version>
+                        <version>1.1.21</version>
                         <extensions>true</extensions>
                         <configuration>
                             <imageName>tokido-native-smoke</imageName>
                             <mainClass>io.tokido.identity.engine.nativeimage.NativeSmokeMain</mainClass>
+                            <!-- No dependency needs it, and it demands a newer GraalVM than 21. -->
+                            <metadataRepository><enabled>false</enabled></metadataRepository>
                             <buildArgs>
                                 <buildArg>--no-fallback</buildArg>
                             </buildArgs>

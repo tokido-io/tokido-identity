@@ -1,17 +1,32 @@
 package io.tokido.identity.engine.nativeimage;
 
+import io.tokido.identity.authn.InteractionView;
 import io.tokido.identity.client.ClientAuthenticationMethod;
 import io.tokido.identity.client.ClientStore;
 import io.tokido.identity.client.RegisteredClient;
 import io.tokido.identity.config.DiscoveryConfig;
 import io.tokido.identity.engine.IdentityEngine;
+import io.tokido.identity.engine.authn.Pbkdf2PasswordHasher;
+import io.tokido.identity.engine.authorize.AuthorizationEndpoint;
+import io.tokido.identity.engine.authorize.AuthorizeResult;
+import io.tokido.identity.engine.authorize.BrowserState;
 import io.tokido.identity.engine.client.Pbkdf2SecretHasher;
 import io.tokido.identity.engine.grant.TokenResult;
 import io.tokido.identity.engine.signing.NimbusTokenSigner;
+import io.tokido.identity.engine.userinfo.UserInfoResult;
+import io.tokido.identity.engine.util.Hashes;
+import io.tokido.identity.grant.AuthorizationCode;
+import io.tokido.identity.grant.GrantStore;
+import io.tokido.identity.grant.Redemption;
+import io.tokido.identity.grant.RefreshToken;
+import io.tokido.identity.key.EncryptionKey;
+import io.tokido.identity.key.EncryptionKeyStore;
 import io.tokido.identity.key.KeyStore;
 import io.tokido.identity.key.SignatureAlgorithm;
 import io.tokido.identity.key.SigningKey;
 import io.tokido.identity.key.VerificationKey;
+import io.tokido.identity.user.User;
+import io.tokido.identity.user.UserStore;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -24,6 +39,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
+import javax.crypto.spec.SecretKeySpec;
 
 /**
  * Native-image smoke entry point: exercises discovery(), jwks(), and a
@@ -115,6 +132,99 @@ public final class NativeSmokeMain {
                 || claims.getJWTID() == null || claims.getJWTID().isBlank()
                 || claims.getAudience().isEmpty()) {
             throw new IllegalStateException("client_credentials token claims invalid");
+        }
+
+        codeFlow(store, hasher);
+    }
+
+    /** Password login, sealed cookies, authorization code, ID token and UserInfo. */
+    private static void codeFlow(KeyStore keys, Pbkdf2SecretHasher hasher) {
+        String verifier = "v".repeat(43);
+        Pbkdf2PasswordHasher passwords = new Pbkdf2PasswordHasher(10_000);
+        User user = new User("smoke-user", "smoke", passwords.hash("pw"), true, Map.of("email", "smoke@example.com"));
+        UserStore users = new UserStore() {
+            @Override public Optional<User> findBySubject(String subject) {
+                return Optional.of(user);
+            }
+
+            @Override public Optional<User> findByUsername(String username) {
+                return Optional.of(user);
+            }
+        };
+        AtomicReference<AuthorizationCode> saved = new AtomicReference<>();
+        GrantStore grants = new GrantStore() {
+            @Override public void saveCode(AuthorizationCode code) {
+                saved.set(code);
+            }
+
+            @Override public Redemption<AuthorizationCode> redeemCode(String codeHash) {
+                return new Redemption.Redeemed<>(saved.get());
+            }
+
+            @Override public void saveRefreshToken(RefreshToken token) {
+            }
+
+            @Override public Optional<RefreshToken> findRefreshToken(String tokenHash) {
+                return Optional.empty();
+            }
+
+            @Override public void revokeAccessToken(String jti, Instant expiresAt) {
+            }
+
+            @Override public boolean isAccessTokenRevoked(String jti) {
+                return false;
+            }
+
+            @Override public Redemption<RefreshToken> redeemRefreshToken(String tokenHash) {
+                return new Redemption.Unknown<>();
+            }
+
+            @Override public void revokeGrant(String grantId, Instant revokedAt) {
+            }
+
+            @Override public boolean isGrantRevoked(String grantId) {
+                return false;
+            }
+        };
+        EncryptionKey cookieKey = new EncryptionKey("cookie", new SecretKeySpec(new byte[32], "AES"), Instant.EPOCH);
+        EncryptionKeyStore cookieKeys = new EncryptionKeyStore() {
+            @Override public EncryptionKey currentEncryptionKey() {
+                return cookieKey;
+            }
+
+            @Override public List<EncryptionKey> decryptionKeys() {
+                return List.of(cookieKey);
+            }
+        };
+        RegisteredClient spa = RegisteredClient.builder("spa").redirectUris("https://app.example.com/cb")
+                .grantTypes("authorization_code").scopes("openid", "email").build();
+        IdentityEngine engine = IdentityEngine.builder()
+                .discoveryConfig(new DiscoveryConfig(URI.create("https://idp.example.com"))).keyStore(keys)
+                .tokenSigner(new NimbusTokenSigner()).clientStore(id -> Optional.of(spa)).secretHasher(hasher)
+                .userStore(users).grantStore(grants).encryptionKeyStore(cookieKeys).passwordHasher(passwords).build();
+
+        AuthorizationEndpoint authorization = engine.authorization().orElseThrow();
+        AuthorizeResult result = authorization.authorize(Map.of("client_id", "spa", "response_type", "code",
+                "redirect_uri", "https://app.example.com/cb", "scope", "openid email", "code_challenge",
+                Hashes.sha256(verifier), "code_challenge_method", "S256"), Set.of(), BrowserState.EMPTY);
+        result = authorization.resume(result.browser());
+        if (!(result instanceof AuthorizeResult.Page page)) {
+            throw new IllegalStateException("no login page: " + result);
+        }
+        result = authorization.submit(Map.of(InteractionView.CSRF_FIELD, page.view().csrfToken(), "username", "smoke",
+                "password", "pw"), page.browser());
+        if (!(result instanceof AuthorizeResult.Redirect redirect) || !redirect.location().contains("?code=")) {
+            throw new IllegalStateException("login failed: " + result);
+        }
+        String code = redirect.location().replaceAll(".*[?]code=([^&]+).*", "$1");
+        if (!(engine.token(null, Map.of("grant_type", "authorization_code", "client_id", "spa", "code", code,
+                "redirect_uri", "https://app.example.com/cb", "code_verifier", verifier))
+                instanceof TokenResult.Success tokens) || tokens.response().idToken() == null) {
+            throw new IllegalStateException("code exchange failed");
+        }
+        if (!(engine.userInfo(tokens.response().accessToken()) instanceof UserInfoResult.Success info)
+                || !"smoke@example.com".equals(info.claims().get("email"))) {
+            throw new IllegalStateException("userinfo failed");
         }
     }
 

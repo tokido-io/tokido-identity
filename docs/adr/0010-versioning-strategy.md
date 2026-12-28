@@ -1,6 +1,6 @@
 # ADR-0010: Versioning strategy for the OIDC extension module set
 
-**Status:** Accepted
+**Status:** Superseded by roadmap decision D10: one version line for all modules
 **Date:** 2026-04-27
 
 ## Context

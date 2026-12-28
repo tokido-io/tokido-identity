@@ -52,7 +52,8 @@ jobs:
           # Iterate the published modules (exclude bom/conformance/examples) and
           # confirm each produced jar + sources + javadoc.
           for m in tokido-identity-api tokido-identity-engine tokido-identity-http \
-                   tokido-identity-dev tokido-identity-test tokido-identity-spring-boot-starter; do
+                   tokido-identity-dev tokido-identity-test tokido-identity-spring-boot-starter tokido-identity-jdbc \
+                   tokido-identity-plugin-federation; do
             d=$(find . -type d -name "$m" -maxdepth 2 | head -1)
             v=$(mvn -pl "$d" -q help:evaluate -Dexpression=project.version -DforceStdout)
             test -f "$d/target/${m}-${v}.jar" || { echo "::error::missing jar $m@$v"; exit 1; }

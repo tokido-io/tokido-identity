@@ -1,6 +1,6 @@
 # ADR-0006: Split SPI lock — core at M1, broker at M3
 
-**Status:** Accepted
+**Status:** Superseded: no API lock during `0.x` ([ROADMAP](../ROADMAP.md), ground rules)
 **Date:** 2026-04-27
 
 ## Context

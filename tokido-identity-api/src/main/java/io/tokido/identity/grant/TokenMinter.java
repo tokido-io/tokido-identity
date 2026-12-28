@@ -18,4 +18,14 @@ public interface TokenMinter {
      * @return the minted token with its issuance/expiry instants
      */
     MintedToken mintAccessToken(AccessTokenRequest request);
+
+    /**
+     * Mint a signed OpenID Connect ID token.
+     *
+     * @param request the authentication and client the token describes; non-null
+     * @return the minted token with its issuance/expiry instants
+     */
+    default MintedToken mintIdToken(IdTokenRequest request) {
+        throw new UnsupportedOperationException("this TokenMinter does not mint ID tokens");
+    }
 }

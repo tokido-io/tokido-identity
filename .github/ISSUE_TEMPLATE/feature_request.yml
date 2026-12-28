@@ -1,5 +1,5 @@
 name: Feature Request
-description: Suggest a new feature or factor provider
+description: Suggest a new feature
 labels: [enhancement]
 body:
   - type: textarea

@@ -1,0 +1,41 @@
+package io.tokido.identity.engine.authorize;
+
+import io.tokido.identity.authn.InteractionView;
+
+import java.util.Objects;
+
+/**
+ * What the transport must do next, plus the {@link BrowserState} the browser must hold afterwards: a null member
+ * means the cookie must be removed if the browser has it.
+ */
+public sealed interface AuthorizeResult {
+
+    BrowserState browser();
+
+    /** Redirect the browser with {@code 303 See Other}, so a submitted form is never re-posted. */
+    record Redirect(String location, BrowserState browser) implements AuthorizeResult {
+        public Redirect {
+            Objects.requireNonNull(location, "location");
+            Objects.requireNonNull(browser, "browser");
+        }
+    }
+
+    /** Render a page. */
+    record Page(InteractionView view, BrowserState browser) implements AuthorizeResult {
+        public Page {
+            Objects.requireNonNull(view, "view");
+            Objects.requireNonNull(browser, "browser");
+        }
+    }
+
+    /**
+     * Render an error page. Used when redirecting is unsafe (unknown client, bad redirect URI) or impossible
+     * (the login expired).
+     */
+    record Failure(InteractionView view, BrowserState browser) implements AuthorizeResult {
+        public Failure {
+            Objects.requireNonNull(view, "view");
+            Objects.requireNonNull(browser, "browser");
+        }
+    }
+}

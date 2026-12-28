@@ -1,6 +1,6 @@
 # ADR-0004: Six-release cadence (one tag per milestone)
 
-**Status:** Accepted
+**Status:** Superseded by the increment plan in [ROADMAP](../ROADMAP.md): one minor release per increment
 **Date:** 2026-04-27
 
 ## Context

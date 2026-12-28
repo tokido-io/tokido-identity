@@ -1,12 +1,15 @@
 package io.tokido.identity.engine;
 
 import io.tokido.identity.config.DiscoveryConfig;
+import io.tokido.identity.engine.userinfo.ScopeClaims;
 import io.tokido.identity.key.KeyStore;
 import io.tokido.identity.key.VerificationKey;
 import io.tokido.identity.protocol.DiscoveryDocument;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 
 /** Builds the {@link DiscoveryDocument} from issuer config and the key store. */
 public final class Discovery {
@@ -16,16 +19,32 @@ public final class Discovery {
     private static final List<String> SCOPES_BASELINE =
             List.of("openid", "profile", "email");
 
+    private static final List<String> TOKEN_CLAIMS =
+            List.of("sub", "iss", "aud", "exp", "iat", "auth_time", "nonce", "acr", "amr", "at_hash");
+
     private Discovery() {
+    }
+
+    /** Metadata of an engine without an authorization endpoint. */
+    public static DiscoveryDocument build(DiscoveryConfig config, KeyStore store,
+                                          List<String> grantTypesSupported,
+                                          List<String> tokenEndpointAuthMethodsSupported) {
+        return build(config, store, grantTypesSupported, tokenEndpointAuthMethodsSupported, null, Map.of());
     }
 
     /**
      * @param grantTypesSupported             grant types actually wired (feature-derived); empty → omitted
      * @param tokenEndpointAuthMethodsSupported token-endpoint auth methods actually wired; empty → omitted
+     * @param userClaims user claims per scope if the authorization endpoint is wired, else null. That endpoint
+     *                   always supports PKCE
+     * @param additionalMetadata further members, for endpoints this document has no field for
      */
     public static DiscoveryDocument build(DiscoveryConfig config, KeyStore store,
                                           List<String> grantTypesSupported,
-                                          List<String> tokenEndpointAuthMethodsSupported) {
+                                          List<String> tokenEndpointAuthMethodsSupported,
+                                          ScopeClaims userClaims,
+                                          Map<String, Object> additionalMetadata) {
+        boolean interactive = userClaims != null;
         URI issuer = config.issuer();
         List<String> algs = store.verificationKeys().stream()
                 .map(VerificationKey::alg).map(Enum::name).distinct().toList();
@@ -39,18 +58,23 @@ public final class Discovery {
                 List.of("query"),
                 List.of("public"),
                 algs,
-                SCOPES_BASELINE,
-                CLAIMS_BASELINE,
+                interactive ? concat(List.of("openid", "offline_access"), userClaims.scopes()) : SCOPES_BASELINE,
+                interactive ? concat(TOKEN_CLAIMS, userClaims.claims()) : CLAIMS_BASELINE,
                 // Feature-derived: advertise exactly the grants and auth methods that are
                 // wired. RFC 8414 §2 gives omitted grant_types_supported the default
                 // ["authorization_code","implicit"], so we emit explicit values (or omit
                 // the key entirely when nothing is wired) rather than over-advertising.
                 grantTypesSupported,
-                List.of(),   // code_challenge_methods_supported — no spec default; arrives with PKCE in v0.3
-                tokenEndpointAuthMethodsSupported);
+                interactive ? List.of("S256") : List.of(),
+                tokenEndpointAuthMethodsSupported,
+                additionalMetadata);
     }
 
-    private static URI endpoint(URI issuer, String path) {
+    private static List<String> concat(List<String> a, List<String> b) {
+        return Stream.concat(a.stream(), b.stream()).distinct().toList();
+    }
+
+    static URI endpoint(URI issuer, String path) {
         String base = issuer.toString();
         String sep = base.endsWith("/") ? "" : "/";
         return URI.create(base + sep + path);

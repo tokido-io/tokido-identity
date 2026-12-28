@@ -3,18 +3,23 @@ package io.tokido.identity.http;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
- * A minimal, buffered, immutable request: method, normalized path, headers, and
- * (for {@code application/x-www-form-urlencoded} bodies) form parameters. Header
- * lookup via {@link #header(String)} is case-insensitive.
+ * A minimal, buffered, immutable request. Header lookup via {@link #header(String)} is case-insensitive.
  *
- * @param method     HTTP method; non-null
- * @param path       request path with no trailing slash (except root "/"); non-null
- * @param headers    request headers; non-null, immutable
- * @param formParams parsed form-body parameters; non-null, immutable
+ * @param method              HTTP method; non-null
+ * @param path                request path with no trailing slash (except root "/"); non-null
+ * @param headers             request headers; non-null, immutable
+ * @param formParams          parameters of an {@code application/x-www-form-urlencoded} body; non-null, immutable
+ * @param queryParams         query-string parameters; non-null, immutable
+ * @param cookies             cookies by name; non-null, immutable
+ * @param duplicateParameters names sent more than once in the query string or in the body. OAuth forbids this, and
+ *                            the maps can hold only one value, so adapters must report it here; non-null, immutable
  */
-public record HttpRequest(String method, String path, Map<String, String> headers, Map<String, String> formParams) {
+public record HttpRequest(String method, String path, Map<String, String> headers, Map<String, String> formParams,
+                          Map<String, String> queryParams, Map<String, String> cookies,
+                          Set<String> duplicateParameters) {
 
     public HttpRequest {
         Objects.requireNonNull(method, "method");
@@ -24,9 +29,17 @@ public record HttpRequest(String method, String path, Map<String, String> header
         }
         headers = Map.copyOf(Objects.requireNonNull(headers, "headers"));
         formParams = Map.copyOf(Objects.requireNonNull(formParams, "formParams"));
+        queryParams = Map.copyOf(Objects.requireNonNull(queryParams, "queryParams"));
+        cookies = Map.copyOf(Objects.requireNonNull(cookies, "cookies"));
+        duplicateParameters = Set.copyOf(Objects.requireNonNull(duplicateParameters, "duplicateParameters"));
     }
 
-    /** A request with no headers or form parameters (e.g. a GET). */
+    /** A request without query parameters or cookies. */
+    public HttpRequest(String method, String path, Map<String, String> headers, Map<String, String> formParams) {
+        this(method, path, headers, formParams, Map.of(), Map.of(), Set.of());
+    }
+
+    /** A request with no headers or parameters (e.g. a GET). */
     public HttpRequest(String method, String path) {
         this(method, path, Map.of(), Map.of());
     }
@@ -45,5 +58,11 @@ public record HttpRequest(String method, String path, Map<String, String> header
     /** A single form parameter value, or null if absent. */
     public String formParam(String name) {
         return formParams.get(Objects.requireNonNull(name, "name"));
+    }
+
+    /** Prints names only: header, parameter and cookie values may be credentials. */
+    @Override
+    public String toString() {
+        return method + " " + path + " query=" + queryParams.keySet() + " form=" + formParams.keySet();
     }
 }

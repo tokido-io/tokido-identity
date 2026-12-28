@@ -1,0 +1,56 @@
+name: site
+
+# Builds docs/ on every PR (strict: broken links fail) and publishes it to gh-pages from main.
+on:
+  pull_request:
+    branches: [main]
+    paths: ['docs/**', 'mkdocs.yml', 'CHANGELOG.md', '.github/workflows/site.yml']
+  push:
+    branches: [main]
+    paths: ['docs/**', 'mkdocs.yml', 'CHANGELOG.md', '.github/workflows/site.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: pip install -r docs/requirements.txt
+      - run: mkdocs build --strict
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: site
+          path: site/
+          retention-days: 7
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: gh-pages
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: site
+          path: ${{ runner.temp }}/site
+      - name: Replace the site, keep badges/
+        run: |
+          rsync -a --delete --exclude .git --exclude badges "$RUNNER_TEMP/site/" ./
+          touch .nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "docs: publish site from ${GITHUB_SHA::7}"
+          git push origin gh-pages

@@ -24,3 +24,8 @@ Concretely:
 - Every PR, from PR #1, is graded against the spec.
 - Pass-rate must not regress on any PR (strict gate). Refactor PRs that move tests must update fixtures within the same PR.
 - Pinning the OIDF Docker image to a specific digest in `docker-compose.yml` insulates against upstream drift, including changes to the module count for a given test plan.
+
+## Update 2026-12-28
+
+Since 0.3 the suite runs against the example IdP instead of the stub, and the pass-rate floor is replaced by an exact
+list of accepted gaps (`known-gaps.json`). See [Conformance](../conformance.md).

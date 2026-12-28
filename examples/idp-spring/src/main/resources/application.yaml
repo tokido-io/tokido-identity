@@ -1,5 +1,10 @@
+spring:
+  autoconfigure:
+    # In-memory stores by default; the "postgres" profile turns the database on.
+    exclude: org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
 tokido:
   identity:
     issuer: http://localhost:8080
+    dev-keys: true   # ephemeral cookie keys; the signing key is pinned in ExampleKeyConfig
 server:
   port: 8080

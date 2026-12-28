@@ -1,0 +1,15 @@
+# Everything is stored in PostgreSQL and survives a restart. See README.md.
+spring:
+  autoconfigure:
+    exclude: []
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/postgres}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+tokido:
+  identity:
+    dev-keys: false
+    jdbc:
+      create-schema: true
+      # DEV ONLY default. Create your own with: openssl rand -base64 32
+      master-key: ${TOKIDO_MASTER_KEY:ZGV2LW9ubHktbWFzdGVyLWtleS0zMi1ieXRlcy1sb24=}

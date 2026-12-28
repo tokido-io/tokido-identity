@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug in tokido-core
+description: Report a bug in tokido-identity
 labels: [bug]
 body:
   - type: textarea
@@ -26,8 +26,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: tokido-core version
-      placeholder: "1.0.0"
+      label: tokido-identity version
+      placeholder: "0.2.0"
     validations:
       required: true
   - type: input

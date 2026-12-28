@@ -1,19 +1,14 @@
 # Security Policy
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
-**Do NOT open a public issue.**
+**Do not open a public issue.** Email security@tokido.io with a description, steps to reproduce and an
+impact assessment. We respond within 48 hours and aim to fix critical issues within 7 days.
 
-Email security@tokido.io with:
-
-- Description of the vulnerability
-- Steps to reproduce
-- Impact assessment
-
-We will respond within 48 hours and aim to release a fix within 7 days for critical issues.
-
-## Supported Versions
+## Supported versions
 
 | Version | Supported |
 |---------|-----------|
-| 1.x     | Yes       |
+| Latest `tokido-identity` 0.x minor | Yes |
+| Older 0.x | No |
+| `tokido-core-*` 1.x (retired MFA library) | No |

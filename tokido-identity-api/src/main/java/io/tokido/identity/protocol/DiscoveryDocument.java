@@ -4,6 +4,7 @@ import org.apiguardian.api.API;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -12,7 +13,8 @@ import java.util.Objects;
  * OIDC discovery / OAuth 2.0 authorization-server metadata produced by the
  * engine. Required fields are typed; {@link #toOrderedMap()} renders the wire
  * form, emitting explicit negative-capability flags and omitting empty optional
- * arrays (so v0.1 never advertises a capability it does not yet implement).
+ * arrays, so a capability that is not wired is never advertised. {@code additionalMetadata} holds further
+ * members by wire name; it cannot replace a typed one.
  */
 @API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
 public record DiscoveryDocument(
@@ -29,7 +31,8 @@ public record DiscoveryDocument(
         List<String> claimsSupported,
         List<String> grantTypesSupported,
         List<String> codeChallengeMethodsSupported,
-        List<String> tokenEndpointAuthMethodsSupported) {
+        List<String> tokenEndpointAuthMethodsSupported,
+        Map<String, Object> additionalMetadata) {
 
     public DiscoveryDocument {
         Objects.requireNonNull(issuer, "issuer");
@@ -46,6 +49,21 @@ public record DiscoveryDocument(
         grantTypesSupported = List.copyOf(Objects.requireNonNull(grantTypesSupported, "grantTypesSupported"));
         codeChallengeMethodsSupported = List.copyOf(Objects.requireNonNull(codeChallengeMethodsSupported, "codeChallengeMethodsSupported"));
         tokenEndpointAuthMethodsSupported = List.copyOf(Objects.requireNonNull(tokenEndpointAuthMethodsSupported, "tokenEndpointAuthMethodsSupported"));
+        additionalMetadata = Collections.unmodifiableMap(
+                new LinkedHashMap<>(Objects.requireNonNull(additionalMetadata, "additionalMetadata")));
+    }
+
+    /** A document without additional metadata. */
+    public DiscoveryDocument(URI issuer, URI authorizationEndpoint, URI tokenEndpoint, URI userinfoEndpoint,
+                             URI jwksUri, List<String> responseTypesSupported, List<String> responseModesSupported,
+                             List<String> subjectTypesSupported, List<String> idTokenSigningAlgValuesSupported,
+                             List<String> scopesSupported, List<String> claimsSupported,
+                             List<String> grantTypesSupported, List<String> codeChallengeMethodsSupported,
+                             List<String> tokenEndpointAuthMethodsSupported) {
+        this(issuer, authorizationEndpoint, tokenEndpoint, userinfoEndpoint, jwksUri, responseTypesSupported,
+                responseModesSupported, subjectTypesSupported, idTokenSigningAlgValuesSupported, scopesSupported,
+                claimsSupported, grantTypesSupported, codeChallengeMethodsSupported,
+                tokenEndpointAuthMethodsSupported, Map.of());
     }
 
     /** Render the wire form: stable order, negative flags emitted, empty optional arrays omitted. */
@@ -68,6 +86,7 @@ public record DiscoveryDocument(
         m.put("request_uri_parameter_supported", false);
         m.put("request_parameter_supported", false);
         m.put("claims_parameter_supported", false);
+        additionalMetadata.forEach(m::putIfAbsent);
         return m;
     }
 

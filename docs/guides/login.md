@@ -1,0 +1,142 @@
+# User login
+
+Define a `UserStore` bean and the starter enables `/authorize`, `/login` and `/userinfo`: the OpenID Connect
+authorization code flow with PKCE. Without one, those endpoints stay off.
+
+## What you provide
+
+| Bean | Purpose | In development |
+|---|---|---|
+| `UserStore` | Finds users by subject and by user name | `InMemoryUserStore` |
+| `GrantStore` | Authorization codes, refresh tokens and revoked grants | in-memory with `tokido-identity-dev` |
+| `EncryptionKeyStore` | AES-256 keys for the login and session cookies | generated when `dev-keys=true` |
+
+`tokido-identity-test` has a contract test for each. The important one is `GrantStoreContract`: redeeming a code or
+refresh token must be atomic, or a stolen one could be used twice.
+
+```java
+@Bean
+UserStore userStore(PasswordHasher hasher) {
+    var users = new InMemoryUserStore(hasher);
+    users.register("alice-0001", "alice", "password", Map.of("name", "Alice", "email", "alice@example.com"));
+    return users;
+}
+```
+
+`subject` becomes the `sub` claim. It must never change or be reused, so do not use an e-mail address.
+
+## Clients
+
+```java
+RegisteredClient spa = RegisteredClient.builder("my-spa")     // no secret: a public client
+        .clientName("My app")
+        .redirectUris("https://app.example.com/callback")
+        .grantTypes("authorization_code")
+        .scopes("openid", "profile", "email")
+        .build();
+```
+
+- Redirect URIs are compared exactly. Native apps may vary the port of `http://127.0.0.1` and `http://[::1]` (RFC 8252).
+- PKCE with `S256` is required. A confidential client that cannot send it can be registered with `requirePkce(false)`.
+
+## Claims
+
+`/userinfo` releases the user's claims by scope, as defined in
+[OpenID Connect Core §5.4](https://openid.net/specs/openid-connect-core-1_0.html#ScopeClaims). Add your own scopes with
+`tokido.identity.scope-claims`:
+
+```yaml
+tokido.identity.scope-claims:
+  roles: groups, department
+```
+
+ID tokens carry only protocol claims. To put more into them, use a [`ClaimsEnricher`](extending.md#claimsenricher).
+
+## Refresh tokens
+
+A client gets a refresh token when it may use the `refresh_token` grant and the user logged in with the
+`offline_access` scope:
+
+```java
+.grantTypes("authorization_code", "refresh_token")
+.scopes("openid", "offline_access")
+```
+
+Each refresh token works once and the response contains the next one. If an old one is used again, someone copied it:
+every token of that login is revoked and the user must log in again. A client must therefore store the new token before
+using it, and must not refresh from two threads at once. Access tokens are signed JWTs; an API that only checks the
+signature accepts a revoked one until it expires, so keep `access-token-ttl` short or let the API ask `/introspect`.
+
+## Introspection and revocation
+
+`POST /introspect` ([RFC 7662](https://www.rfc-editor.org/rfc/rfc7662)) tells an API whether an access token is still
+good, taking revocation, disabled users and deleted clients into account. The API needs its own client with a secret:
+
+```bash
+curl -u my-api:secret -d token=$ACCESS_TOKEN https://idp.example.com/introspect
+```
+
+Any client with a secret may ask about any token it holds, so an API must check `aud` in the answer itself.
+
+`POST /revoke` ([RFC 7009](https://www.rfc-editor.org/rfc/rfc7009)) lets a client give up its own tokens, e.g. on
+logout. Revoking a refresh token ends every token of that login; revoking an access token ends only that one.
+
+## Consent
+
+Register clients you do not run yourself with `.requireConsent(true)`. The user then sees which scopes the client asks
+for and can allow or deny them. The answer is remembered in the `ConsentStore`; the user is asked again only for new
+scopes. Any client can force the page with `prompt=consent`.
+
+## Sessions
+
+Login state and the session live in two encrypted cookies (`__Host-tokido-login`, `__Host-tokido-session`), so any
+instance can continue a login and no session table is needed. A session lasts 8 hours by default. Disabling a user ends
+their session and refresh tokens, and invalidates their access tokens at `/userinfo` and `/introspect`.
+
+**When a password is reset, end the earlier logins too**: `users.save(user.withPassword(hash, Instant.now()))`. This
+sets `loginsValidFrom`; sessions and tokens from before that instant stop working. To end them without a new password,
+set `loginsValidFrom` yourself. Your own `UserStore` must store this field for it to work.
+
+## Your own login steps
+
+A login is a list of `AuthnStep`s. Each looks at the request and answers with `Skip`, `Success`, `Prompt` (show a
+page), `Redirect` (go to an external provider) or `Deny`. The first step must identify the user; later ones can demand
+more:
+
+```java
+@Component
+@Order(10)   // after the built-in password step, which has order 0
+class OneTimeCodeStep implements AuthnStep {
+    public String id() { return "otp"; }
+
+    public AuthnResult authenticate(AuthnContext ctx) {
+        String code = ctx.input().get("otp");
+        if (code == null) {
+            return new AuthnResult.Prompt("otp", null);
+        }
+        return verify(ctx.authentication().subject(), code)
+                ? new AuthnResult.Success(new Authentication(ctx.authentication().subject(), ctx.now(), "2", Set.of("pwd", "otp")))
+                : new AuthnResult.Prompt("otp", "invalid_code");
+    }
+}
+```
+
+A step that returns `Skip` because nobody is authenticated yet runs again once somebody is.
+
+**Count attempts on the server**, e.g. per user in your database. The `state` a step keeps between pages is encrypted in
+a cookie: users cannot read or change it, but can send an earlier one again, which resets a counter kept there.
+
+Set `tokido.identity.password-login=false` to remove the built-in password step.
+
+## Your own pages
+
+Define an `InteractionRenderer` bean. It receives the view name (`login`, `login_options`, `consent`, `error`, or whatever your step prompts for)
+and returns HTML. Extend `DefaultInteractionRenderer` to change only some pages. Escape every value.
+
+## Before production
+
+- Serve over `https`; the cookies then get the `Secure` flag and the `__Host-` prefix.
+- **Throttle password attempts.** The library does not: do it at your proxy, or in the `UserStore` or your own step. Limit
+  `/token`, `/introspect` and `/revoke` too: checking a client secret is deliberately slow.
+- Use a `GrantStore` and key stores shared by all instances. The in-memory ones are for development.
+- If you use Spring Security in the same application, permit the endpoints above and disable its CSRF check for them.

@@ -1,0 +1,55 @@
+site_name: Tokido Identity
+site_description: Build your own OIDC/OAuth 2.x identity provider in Java.
+site_url: https://tokido-io.github.io/tokido-identity/
+repo_url: https://github.com/tokido-io/tokido-identity
+repo_name: tokido-io/tokido-identity
+edit_uri: edit/main/docs/
+docs_dir: docs
+strict: true
+exclude_docs: |
+  harvest/
+theme:
+  name: material
+  # Self-contained: no third-party font requests from the docs site.
+  font: false
+  features: [navigation.sections, navigation.top, content.code.copy, search.suggest]
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      toggle: { icon: material/weather-night, name: Dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      toggle: { icon: material/weather-sunny, name: Light mode }
+markdown_extensions:
+  - admonition
+  - tables
+  - toc: { permalink: true }
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.snippets: { base_path: ["."], check_paths: true }
+nav:
+  - Home: index.md
+  - Quickstart: quickstart.md
+  - Guides:
+      - User login: guides/login.md
+      - Login through other providers: guides/federation.md
+      - Database storage: guides/storage.md
+      - Configuration: guides/configuration.md
+      - Extension points: guides/extending.md
+  - Project:
+      - Roadmap: ROADMAP.md
+      - Conformance: conformance.md
+      - Changelog: changelog.md
+      - Release runbook: RELEASE.md
+      - Decisions:
+          - Duende as reference: adr/0001-duende-reference.md
+          - Synchronous SPIs: adr/0002-sync-spis.md
+          - Pure-function engine: adr/0003-pure-function-engine.md
+          - Release cadence: adr/0004-release-cadence.md
+          - Conformance first: adr/0005-conformance-first.md
+          - Split SPI lock: adr/0006-split-spi-lock.md
+          - Versioning: adr/0010-versioning-strategy.md
+          - README discipline: adr/0013-readme-discipline.md
+          - JDBC instead of JPA: adr/0014-jdbc-instead-of-jpa.md

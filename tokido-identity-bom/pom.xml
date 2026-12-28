@@ -6,7 +6,7 @@
     <parent>
         <groupId>io.tokido</groupId>
         <artifactId>tokido-identity-parent</artifactId>
-        <version>0.2.0-SNAPSHOT</version>
+        <version>0.9.0</version>
     </parent>
     <artifactId>tokido-identity-bom</artifactId>
     <packaging>pom</packaging>
@@ -17,6 +17,8 @@
             <dependency><groupId>io.tokido</groupId><artifactId>tokido-identity-api</artifactId><version>${tokido.version}</version></dependency>
             <dependency><groupId>io.tokido</groupId><artifactId>tokido-identity-engine</artifactId><version>${tokido.version}</version></dependency>
             <dependency><groupId>io.tokido</groupId><artifactId>tokido-identity-http</artifactId><version>${tokido.version}</version></dependency>
+            <dependency><groupId>io.tokido</groupId><artifactId>tokido-identity-jdbc</artifactId><version>${tokido.version}</version></dependency>
+            <dependency><groupId>io.tokido</groupId><artifactId>tokido-identity-plugin-federation</artifactId><version>${tokido.version}</version></dependency>
             <dependency><groupId>io.tokido</groupId><artifactId>tokido-identity-dev</artifactId><version>${tokido.version}</version></dependency>
             <dependency><groupId>io.tokido</groupId><artifactId>tokido-identity-spring-boot-starter</artifactId><version>${tokido.version}</version></dependency>
             <dependency><groupId>io.tokido</groupId><artifactId>tokido-identity-test</artifactId><version>${tokido.version}</version></dependency>

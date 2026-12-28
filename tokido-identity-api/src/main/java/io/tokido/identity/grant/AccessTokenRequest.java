@@ -23,6 +23,8 @@ import java.util.Set;
  * @param scopes           the granted scopes; non-null, immutable
  * @param audiences        the {@code aud} values (empty → the minter's configured default); non-null, immutable
  * @param additionalClaims extra claims to include, subject to reserved-claim protection; non-null, immutable
+ * @param grantId          id of the user authorization this token belongs to, or null; emitted as the
+ *                         {@code grant_id} claim so revoking the authorization reaches the token
  */
 @API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
 public record AccessTokenRequest(
@@ -31,7 +33,8 @@ public record AccessTokenRequest(
         String subject,
         Set<String> scopes,
         Set<String> audiences,
-        Map<String, Object> additionalClaims) {
+        Map<String, Object> additionalClaims,
+        String grantId) {
 
     public AccessTokenRequest {
         Objects.requireNonNull(grantType, "grantType");
@@ -46,5 +49,11 @@ public record AccessTokenRequest(
         scopes = scopes == null ? Set.of() : Set.copyOf(scopes);
         audiences = audiences == null ? Set.of() : Set.copyOf(audiences);
         additionalClaims = additionalClaims == null ? Map.of() : Map.copyOf(additionalClaims);
+    }
+
+    /** A request for a token that belongs to no user authorization, e.g. {@code client_credentials}. */
+    public AccessTokenRequest(String grantType, RegisteredClient client, String subject, Set<String> scopes,
+                              Set<String> audiences, Map<String, Object> additionalClaims) {
+        this(grantType, client, subject, scopes, audiences, additionalClaims, null);
     }
 }
