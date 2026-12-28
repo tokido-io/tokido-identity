@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://tokido-io.github.io/tokido-identity/ROADMAP/">
       
       
-        <link rel="prev" href="../guides/extending/">
+        <link rel="prev" href="../stability/">
       
       
         <link rel="next" href="../conformance/">
@@ -560,6 +560,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../stability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stability and upgrades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -778,6 +806,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#v011-api-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.11 — API review
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#v10-api-freeze-certification" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -925,10 +964,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
         
           
-          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
             
   
   
@@ -946,8 +985,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_5">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1406,6 +1445,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#v011-api-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.11 — API review
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#v10-api-freeze-certification" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1466,7 +1516,7 @@
 <h1 id="tokido-identity-roadmap">Tokido Identity — Roadmap<a class="headerlink" href="#tokido-identity-roadmap" title="Permanent link">&para;</a></h1>
 <blockquote>
 <p>A framework/SDK for building your own OIDC/OAuth 2.x identity provider in Java — pluggable, conformant, native-ready.</p>
-<p><strong>Status (2026-12-28): v0.10 complete (<code>0.10.0</code>).</strong> The Basic OP, Config OP and RP-Initiated Logout OP plans of the OpenID Foundation complete without a failure or a warning (<a href="../conformance/">results</a>). <strong>Next: v1.0 — API freeze.</strong> Certification is the last step before 1.0.</p>
+<p><strong>Status (2026-12-28): v0.10 complete (<code>0.10.0</code>).</strong> The Basic OP, Config OP and RP-Initiated Logout OP plans of the OpenID Foundation complete without a failure or a warning (<a href="../conformance/">results</a>). <strong>Next: v0.11 — API review, then v1.0.</strong> Certification is the last step before 1.0.</p>
 </blockquote>
 <p>This is the canonical roadmap for the project. It captures the direction, the locked decisions, the architecture, and the increment-by-increment plan from the first foundation through v1.0. Each <code>0.x</code> is an independently valuable, fully-tested slice; we build them in order, no skipping.</p>
 <hr />
@@ -1631,9 +1681,14 @@ tokido-identity-api    Storage: ClientStore·UserStore·GrantStore·KeyStore·En
 <li><strong>Deliver:</strong> the <code>claims</code> request parameter; <code>acr</code> levels with <code>acr_values_supported</code> and essential <code>acr</code>; the Config OP plan in CI next to Basic OP; the mandatory features of OpenID Connect Core §15.1 checked one by one; <code>end_session_endpoint</code> (<a href="https://openid.net/specs/openid-connect-rpinitiated-1_0.html">RP-Initiated Logout 1.0</a>): <code>id_token_hint</code>, exact <code>post_logout_redirect_uri</code>, <code>state</code>, a confirmation page when the request does not prove who it is for.</li>
 <li><strong>Accept:</strong> these two plans and <code>oidcc-rp-initiated-logout-certification-test-plan</code> complete without a failure or a warning.</li>
 </ul>
+<h3 id="v011-api-review">v0.11 — API review<a class="headerlink" href="#v011-api-review" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Deliver:</strong> every public type marked as supported or internal, enforced by a test; the supported types compared with the latest release in CI; <a href="../stability/">stability and upgrade promises</a>.</li>
+<li><strong>Accept:</strong> an incompatible change to a supported type fails CI unless it is explained.</li>
+</ul>
 <h3 id="v10-api-freeze-certification">v1.0 — API freeze + certification<a class="headerlink" href="#v10-api-freeze-certification" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Deliver, in this order:</strong> a review of the public API and its annotations; a second security review covering everything since <code>0.9.0</code>; stability and upgrade promises in the docs; then, as the last step, <strong>OpenID certification</strong> for the plans that run in CI.</li>
+<li><strong>Deliver, in this order:</strong> a second security review covering everything since <code>0.9.0</code>; <code>@API(STABLE)</code> on the supported types; then, as the last step, <strong>OpenID certification</strong> for the plans that run in CI.</li>
 <li><strong>Accept:</strong> the whole v1 design, conformant, certified, documented.</li>
 </ul>
 <h2 id="deferred-post-v1">Deferred (post-v1)<a class="headerlink" href="#deferred-post-v1" title="Permanent link">&para;</a></h2>
@@ -1642,7 +1697,7 @@ tokido-identity-api    Storage: ClientStore·UserStore·GrantStore·KeyStore·En
 <ul>
 <li>Every increment ships <strong>fully tested</strong>; no increment is "done" without tests. TDD throughout.</li>
 <li>Single SemVer line; BOM grows per increment; never publish empty modules.</li>
-<li>During <code>0.x</code>: no API-stability promise (revapi report-only for a drift changelog); <code>-api</code> treated as soft-stable for plugin authors with breaks called out.</li>
+<li>During <code>0.x</code>: no API-stability promise; revapi compares the supported types with the latest release, and intended breaks are explained in <code>api-changes.json</code>.</li>
 <li>Strict standards: standard endpoints only; secure-by-default (S256 PKCE, exact <code>redirect_uri</code>, refresh rotation + reuse-detection, asymmetric signing + rotation, hashed secrets, CSRF/anti-clickjacking on sample UI).</li>
 <li>Core stays framework-free (ArchUnit) and native-friendly (native-smoke in CI from v0.1).</li>
 </ul>

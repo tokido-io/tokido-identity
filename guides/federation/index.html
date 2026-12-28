@@ -643,6 +643,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../stability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stability and upgrades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../ROADMAP/" class="md-nav__link">
         
   
@@ -765,10 +793,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
         
           
-          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
             
   
   
@@ -786,8 +814,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_5">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1176,6 +1204,8 @@ define a <code>FederatedAccounts</code> bean:</p>
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">identity</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"example.com"</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="n">identity</span><span class="p">.</span><span class="na">claims</span><span class="p">().</span><span class="na">get</span><span class="p">(</span><span class="s">"hd"</span><span class="p">))</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">create</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">identity</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Optional</span><span class="p">.</span><span class="na">empty</span><span class="p">();</span>
 <span class="p">}</span>
 </code></pre></div>
+<p>When you create users yourself, set <code>loginsValidFrom</code> to <code>identity.loginAt()</code> or null. A later time ends the very login
+that creates the user.</p>
 <p>To keep someone out, disable their user. A deleted one is created again at the next login.</p>
 <p>Existing users are never linked because the email address matches: whoever could set that address at the other provider
 would take over the account.</p>

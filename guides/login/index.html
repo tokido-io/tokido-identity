@@ -742,6 +742,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../stability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stability and upgrades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../ROADMAP/" class="md-nav__link">
         
   
@@ -864,10 +892,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
         
           
-          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
             
   
   
@@ -885,8 +913,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_5">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1432,11 +1460,15 @@ for and can allow or deny them. The answer is remembered in the <code>ConsentSto
 scopes. Any client can force the page with <code>prompt=consent</code>.</p>
 <h2 id="sessions">Sessions<a class="headerlink" href="#sessions" title="Permanent link">&para;</a></h2>
 <p>Login state and the session live in two encrypted cookies (<code>__Host-tokido-login</code>, <code>__Host-tokido-session</code>), so any
-instance can continue a login and no session table is needed. A session lasts 8 hours by default. Disabling a user ends
-their session and refresh tokens, and invalidates their access tokens at <code>/userinfo</code> and <code>/introspect</code>.</p>
+instance can continue a login and no session table is needed. A session lasts 8 hours by default. While a user is
+disabled, their session, refresh tokens and, at <code>/userinfo</code> and <code>/introspect</code>, access tokens do not work. <strong>Disable users
+with</strong> <code>users.save(user.disabled(Instant.now()))</code>, or they work again once the user is enabled.</p>
 <p><strong>When a password is reset, end the earlier logins too</strong>: <code>users.save(user.withPassword(hash, Instant.now()))</code>. This
 sets <code>loginsValidFrom</code>; sessions and tokens from before that instant stop working. To end them without a new password,
-set <code>loginsValidFrom</code> yourself. Your own <code>UserStore</code> must store this field for it to work.</p>
+set <code>loginsValidFrom</code> yourself. Your own <code>UserStore</code> must store this field, to the millisecond or finer, for it to work.</p>
+<p>A login with the old password can slip through in the moment before the new row is committed. If the account was
+compromised, call <code>users.save(user.withPassword(hash, Instant.now()))</code> a second time after the commit, with the same new
+<code>hash</code>.</p>
 <h2 id="signing-out">Signing out<a class="headerlink" href="#signing-out" title="Permanent link">&para;</a></h2>
 <p>To sign a user out, a client sends the browser to <code>/end_session</code>
 (<a href="https://openid.net/specs/openid-connect-rpinitiated-1_0.html">RP-Initiated Logout</a>) with the user's ID token, which
@@ -1475,6 +1507,15 @@ more:</p>
 <span class="p">}</span>
 </code></pre></div>
 <p>A step that returns <code>Skip</code> because nobody is authenticated yet runs again once somebody is.</p>
+<p><strong>With a session, no step runs.</strong> If a step depends on the client, e.g. a one-time code only for the admin console,
+override <code>acceptsSession</code>; otherwise a user who logged in to another client gets in without it:</p>
+<div class="highlight"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">acceptsSession</span><span class="p">(</span><span class="n">AuthnContext</span><span class="w"> </span><span class="n">ctx</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="o">!</span><span class="n">ctx</span><span class="p">.</span><span class="na">client</span><span class="p">().</span><span class="na">clientId</span><span class="p">().</span><span class="na">equals</span><span class="p">(</span><span class="s">"admin"</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">ctx</span><span class="p">.</span><span class="na">authentication</span><span class="p">().</span><span class="na">amr</span><span class="p">().</span><span class="na">contains</span><span class="p">(</span><span class="s">"otp"</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>Changing the password in a step:</strong> save <code>user.withPassword(hash, ctx.now())</code>. With a later time, the login it is part
+of ends, too. For a compromised account, reset the password outside the login instead, with the second save described
+above.</p>
 <p><strong>Count attempts on the server</strong>, e.g. per user in your database. The <code>state</code> a step keeps between pages is encrypted in
 a cookie: users cannot read or change it, but can send an earlier one again, which resets a counter kept there.</p>
 <p>Set <code>tokido.identity.password-login=false</code> to remove the built-in password step.</p>
@@ -1498,8 +1539,9 @@ and returns HTML. Extend <code>DefaultInteractionRenderer</code> to change only 
 <h2 id="before-production">Before production<a class="headerlink" href="#before-production" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Serve over <code>https</code>; the cookies then get the <code>Secure</code> flag and the <code>__Host-</code> prefix.</li>
-<li><strong>Throttle password attempts.</strong> The library does not: do it at your proxy, or in the <code>UserStore</code> or your own step. Limit
-  <code>/token</code>, <code>/introspect</code> and <code>/revoke</code> too: checking a client secret is deliberately slow.</li>
+<li><strong>Throttle <code>/login</code></strong>, including <code>/login/callback/*</code>. The library does not: do it at your proxy, or in the <code>UserStore</code> or your own step. This limits
+  password guessing, and logins through a slow external provider, which occupy a thread for up to 10 seconds per
+  call, with up to four calls per login. Limit <code>/token</code>, <code>/introspect</code> and <code>/revoke</code> too: checking a client secret is deliberately slow.</li>
 <li>Use a <code>GrantStore</code> and key stores shared by all instances. The in-memory ones are for development.</li>
 <li>If you use Spring Security in the same application, permit the endpoints above and disable its CSRF check for them.</li>
 </ul>

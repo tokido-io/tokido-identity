@@ -16,7 +16,7 @@
         <link rel="prev" href="../configuration/">
       
       
-        <link rel="next" href="../../ROADMAP/">
+        <link rel="next" href="../../stability/">
       
       
         
@@ -665,6 +665,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../stability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stability and upgrades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../ROADMAP/" class="md-nav__link">
         
   
@@ -787,10 +815,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
         
           
-          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
             
   
   
@@ -808,8 +836,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_5">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1202,9 +1230,10 @@ tokens; <code>/userinfo</code> returns what the <code>UserStore</code> holds.</p
 </code></pre></div>
 <h2 id="granthandler">GrantHandler<a class="headerlink" href="#granthandler" title="Permanent link">&para;</a></h2>
 <p>Adds a grant type to the built-in ones, which use the same interface. Signal protocol errors by throwing
-<code>OAuthException</code>, and check that the client may use the grant. The example application has a complete one:
+<code>OAuthException</code>. The handler runs only for clients that are registered for the grant. The example application has a complete one:
 <a href="https://github.com/tokido-io/tokido-identity/blob/main/examples/idp-spring/src/main/java/io/tokido/identity/example/ApiKeyGrantHandler.java"><code>ApiKeyGrantHandler</code></a>.</p>
-<p>To drop built-in grants, use the engine builder's <code>grantHandlers(...)</code>, which replaces the whole list.</p>
+<p>A client can use only the grants it is registered for, so there is no need to remove a built-in one. The engine builder's
+<code>grantHandlers(...)</code> replaces the whole list, for example with <code>ClientCredentialsGrantHandler</code> and your own.</p>
 <h2 id="eventlistener">EventListener<a class="headerlink" href="#eventlistener" title="Permanent link">&para;</a></h2>
 <p>Receives logins, failed logins, logouts, consent answers, issued, refused and revoked tokens, and detected token theft. Use it for audit
 logs, metrics and alerts. Events never contain tokens or passwords.</p>

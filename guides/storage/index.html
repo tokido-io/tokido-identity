@@ -665,6 +665,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../stability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stability and upgrades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../ROADMAP/" class="md-nav__link">
         
   
@@ -787,10 +815,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
         
           
-          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
             
   
   
@@ -808,8 +836,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_5">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1227,7 +1255,8 @@ other stores stay in place. For a provider without user login, set <code>tokido.
 <h2 id="keys">Keys<a class="headerlink" href="#keys" title="Permanent link">&para;</a></h2>
 <p>Keys are created on first use and replaced every 90 days (<code>tokido.identity.jdbc.rotate-keys-after</code>). A new key is
 published an hour before it is used, and the old one is accepted until everything made with it has expired.</p>
-<p>If the master key is lost or leaked, set a new one and delete all rows of <code>tokido_key</code>. New keys are created at the next
+<p>If the master key is lost or leaked, <strong>stop all instances first</strong>; one that still runs would write keys with the old master
+key again. Then set a new master key and delete all rows of <code>tokido_key</code>. New keys are created at the next
 start, so users must log in again and access tokens already issued stop working.</p>
 <h2 id="cleanup">Cleanup<a class="headerlink" href="#cleanup" title="Permanent link">&para;</a></h2>
 <p>Expired codes, tokens and revocations are deleted automatically about once an hour.</p>
