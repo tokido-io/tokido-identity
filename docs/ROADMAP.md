@@ -2,7 +2,7 @@
 
 > A framework/SDK for building your own OIDC/OAuth 2.x identity provider in Java — pluggable, conformant, native-ready.
 
-> **Status (2026-12-28): v0.7 complete (`0.7.0`).** Authorization code flow with PKCE, ID tokens, UserInfo, refresh tokens, login and consent pages; all 35 modules of the OIDF Basic OP plan complete without a failure ([results](conformance.md)). **Next: v0.8 — JPA persistence.**
+> **Status (2026-12-28): v0.8 complete (`0.8.0`).** Authorization code flow with PKCE, ID tokens, UserInfo, refresh tokens, login and consent pages; all 35 modules of the OIDF Basic OP plan complete without a failure ([results](conformance.md)). **Next: v0.9 — federation.**
 
 This is the canonical roadmap for the project. It captures the direction, the locked decisions, the architecture, and the increment-by-increment plan from the first foundation through v1.0. Each `0.x` is an independently valuable, fully-tested slice; we build them in order, no skipping.
 
@@ -23,7 +23,7 @@ It is a **library/framework**, not a configure-and-run product like Keycloak. It
 | D1 | Build-your-own OIDC/OAuth provider + basic broker **in code**. Core is **framework-free, dependency-injected, deterministic** (calls injected storage SPIs synchronously). |
 | D2 | v1 anchor = authorization server **+** one upstream-OIDC federation path. |
 | D3 | **Plugin system is the core value.** Four extension SPIs: `AuthnStep`, `GrantHandler`, `ClaimsEnricher`, `EventListener`. Built-in grants are themselves `GrantHandler`s with secure, non-trivially-overridable defaults. |
-| D4 | Persistence = storage SPIs + in-memory **dev module** + a **JPA** module. |
+| D4 | Persistence = storage SPIs + in-memory **dev module** + a **JDBC** module ([ADR-0014](adr/0014-jdbc-instead-of-jpa.md)). |
 | D5 | Login/consent = **sample, overridable** UI in the Spring adapter; engine stays headless. |
 | D6 | Strict OAuth 2.x/OIDC compliance; standard endpoints only; **OIDF conformance run continuously in CI from v0.1**; pursue **OpenID Basic OP certification** at/after v1.0. |
 | D7 | v1 protocol surface = core flows **+ introspection (RFC 7662) + revocation (RFC 7009)**. Logout/session-management deferred. |
@@ -39,7 +39,7 @@ It is a **library/framework**, not a configure-and-run product like Keycloak. It
 Three layers; core is framework-free and deterministic (no HTTP/DI/framework imports — ArchUnit-enforced; no `ServiceLoader`/reflection).
 
 ```
-adapters/  spring-boot-starter (endpoints + DI discovery + sample UI), jpa (storage)
+adapters/  spring-boot-starter (endpoints + DI discovery + sample UI), jdbc (storage)
    │
 tokido-identity-http   transport-neutral: HttpRequest → engine → HttpResponse
    │
@@ -55,7 +55,7 @@ tokido-identity-api    Storage: ClientStore·UserStore·GrantStore·KeyStore·En
 | Family | Artifacts |
 |--------|-----------|
 | core | `tokido-identity-api`, `tokido-identity-engine`, `tokido-identity-http`, `tokido-identity-dev` (in-memory, dev-only), `tokido-identity-test` (fixtures) |
-| adapters | `tokido-identity-spring-boot-starter`, `tokido-identity-jpa` |
+| adapters | `tokido-identity-spring-boot-starter`, `tokido-identity-jdbc` |
 | plugins | `tokido-identity-plugin-federation` (v1), `tokido-identity-plugin-mfa` (post-v1) |
 | meta | `tokido-identity-bom`, `tokido-identity-conformance` (test-only), `examples/idp-spring` |
 
@@ -96,8 +96,8 @@ Each increment below delivers working, tested software and runs OIDF conformance
 - **Deliver:** `/introspect` (RFC 7662) + `/revoke` (RFC 7009); revocation of single access tokens in `GrantStore`. Code-replay revocation shipped in v0.3.
 - **Accept:** a resource server introspects tokens; a client revokes. OIDF has no plan for either, so our own tests cover the RFCs.
 
-### v0.8 — JPA persistence
-- **Deliver:** `tokido-identity-jpa` implementing all stores against the final (post-revocation) contract; schema + optional migration scripts (Postgres); Testcontainers integration tests; private keys encrypted at rest.
+### v0.8 — Database persistence ✅
+- **Deliver:** `tokido-identity-jdbc` ([not JPA](adr/0014-jdbc-instead-of-jpa.md)) implementing all stores against the final (post-revocation) contract; schema + optional migration scripts (Postgres); Testcontainers integration tests; private keys encrypted at rest.
 - **Accept:** the example app runs on Postgres and survives restart.
 
 ### v0.9 — Federation plugin

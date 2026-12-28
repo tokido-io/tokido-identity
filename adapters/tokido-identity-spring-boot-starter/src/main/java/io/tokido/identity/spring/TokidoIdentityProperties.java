@@ -57,6 +57,61 @@ public class TokidoIdentityProperties {
         this.idTokenTtl = idTokenTtl;
     }
 
+    /** Stores in the application's database; needs {@code tokido-identity-jdbc}. */
+    private final Jdbc jdbc = new Jdbc();
+
+    public Jdbc getJdbc() {
+        return jdbc;
+    }
+
+    /** Settings of the database stores. */
+    public static class Jdbc {
+
+        /** 32 bytes in Base64; encrypts the signing and cookie keys in the database. */
+        private String masterKey;
+
+        /** Create missing tables at startup. For production, put the DDL into your migrations instead. */
+        private boolean createSchema;
+
+        /** Keep users in the database, which enables user login. */
+        private boolean users = true;
+
+        /** Age at which signing and cookie keys are replaced. */
+        private Duration rotateKeysAfter = Duration.ofDays(90);
+
+        public String getMasterKey() {
+            return masterKey;
+        }
+
+        public void setMasterKey(String masterKey) {
+            this.masterKey = masterKey;
+        }
+
+        public boolean isCreateSchema() {
+            return createSchema;
+        }
+
+        public void setCreateSchema(boolean createSchema) {
+            this.createSchema = createSchema;
+        }
+
+        public boolean isUsers() {
+            return users;
+        }
+
+        public void setUsers(boolean users) {
+            this.users = users;
+        }
+
+        public Duration getRotateKeysAfter() {
+            return rotateKeysAfter;
+        }
+
+        public void setRotateKeysAfter(Duration rotateKeysAfter) {
+            this.rotateKeysAfter = rotateKeysAfter;
+        }
+    }
+
     /** How long after a login its refresh tokens work, however often they are used. */
     private Duration refreshTokenTtl = Duration.ofDays(30);
 

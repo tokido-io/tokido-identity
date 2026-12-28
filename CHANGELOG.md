@@ -3,6 +3,15 @@
 All notable changes to `tokido-identity-*`. The project follows a single SemVer line; during `0.x`,
 minor versions may contain breaking changes, which are listed under **Breaking**.
 
+## 0.8.0 — 2026-12-28
+
+### Added
+- `tokido-identity-jdbc`: stores for clients, users, grants, consent and keys in PostgreSQL. Keys are encrypted with a master key and rotate by themselves; expired grants are deleted automatically.
+- Spring Boot picks the module up when there is a `DataSource`. The example app has a `postgres` profile.
+
+### Fixed
+- JWKS members keep a stable order, so all instances serve identical bytes.
+
 ## 0.7.0 — 2026-12-28
 
 ### Added

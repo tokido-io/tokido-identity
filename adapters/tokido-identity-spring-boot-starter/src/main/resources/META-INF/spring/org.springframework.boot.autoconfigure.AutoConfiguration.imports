@@ -1,1 +1,2 @@
 io.tokido.identity.spring.TokidoIdentityAutoConfiguration
+io.tokido.identity.spring.TokidoIdentityJdbcAutoConfiguration

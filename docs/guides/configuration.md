@@ -15,10 +15,15 @@
 | `tokido.identity.session-ttl` | `PT8H` | Absolute session lifetime. |
 | `tokido.identity.password-login` | `true` | Register the built-in password step. |
 | `tokido.identity.scope-claims.<scope>` | none | User claims released by a custom scope. |
+| `tokido.identity.jdbc.master-key` | required with `tokido-identity-jdbc` | 32 bytes in Base64; encrypts the keys in the [database](storage.md). |
+| `tokido.identity.jdbc.create-schema` | `false` | Create missing tables at startup. |
+| `tokido.identity.jdbc.users` | `true` | Keep users in the database, which enables user login. |
+| `tokido.identity.jdbc.rotate-keys-after` | `P90D` | Age at which signing and cookie keys are replaced. |
 
 ## Beans you can replace
 
-Every default backs off when you define your own bean of the same type.
+Every default backs off when you define your own bean of the same type. With [`tokido-identity-jdbc`](storage.md) and a
+`DataSource`, the stores default to the database instead of what is listed here.
 
 | Bean | Default |
 |---|---|

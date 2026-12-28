@@ -96,6 +96,18 @@ Bad credentials return `401` with `WWW-Authenticate: Basic` (Basic) or `400`
 (post), body `{"error":"invalid_client"}`. Requesting a scope the client is not
 allowed returns `{"error":"invalid_scope"}`.
 
+## On PostgreSQL
+
+By default everything is in memory. The `postgres` profile stores clients, users, keys and tokens in a database,
+so that logins survive a restart:
+
+```bash
+docker run -d -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:17-alpine
+mvn -pl examples/idp-spring -am spring-boot:run -Dspring-boot.run.profiles=postgres
+```
+
+`DB_URL`, `DB_USER`, `DB_PASSWORD` and `TOKIDO_MASTER_KEY` override the defaults.
+
 ## Configuration
 
 See the [configuration guide](../../docs/guides/configuration.md).

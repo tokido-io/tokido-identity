@@ -29,9 +29,10 @@ configure-and-run product like Keycloak.
 | Consent for third-party clients | 0.5 |
 | Security events (`EventListener`) and custom grants as beans | 0.6 |
 | Token introspection and revocation | 0.7 |
+| Database storage with encrypted, self-rotating keys | 0.8 |
 
 Every module of the OpenID Foundation's Basic OP test plan completes without a failure
-([results](docs/conformance.md)). The project is not certified yet. Next: JPA persistence; see the
+([results](docs/conformance.md)). The project is not certified yet. Next: login through other providers; see the
 [roadmap](docs/ROADMAP.md).
 
 ## Modules
@@ -43,6 +44,7 @@ Every module of the OpenID Foundation's Basic OP test plan completes without a f
 | `tokido-identity-engine` | Framework-free protocol engine and default Nimbus signer |
 | `tokido-identity-http` | Transport-neutral HTTP layer |
 | `tokido-identity-spring-boot-starter` | Spring Boot endpoints and auto-configuration |
+| `tokido-identity-jdbc` | Stores for PostgreSQL |
 | `tokido-identity-dev` | In-memory stores. **Development only.** |
 | `tokido-identity-test` | Fixtures and store contract tests |
 

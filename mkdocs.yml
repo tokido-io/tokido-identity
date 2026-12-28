@@ -34,6 +34,7 @@ nav:
   - Quickstart: quickstart.md
   - Guides:
       - User login: guides/login.md
+      - Database storage: guides/storage.md
       - Configuration: guides/configuration.md
       - Extension points: guides/extending.md
   - Project:
@@ -50,3 +51,4 @@ nav:
           - Split SPI lock: adr/0006-split-spi-lock.md
           - Versioning: adr/0010-versioning-strategy.md
           - README discipline: adr/0013-readme-discipline.md
+          - JDBC instead of JPA: adr/0014-jdbc-instead-of-jpa.md
