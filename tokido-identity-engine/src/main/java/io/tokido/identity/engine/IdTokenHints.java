@@ -16,6 +16,11 @@ public final class IdTokenHints {
         this.tokens = new OwnTokens(issuer, keys);
     }
 
+    /** The claims of an ID token this provider issued, expired or not. An access token does not count. */
+    public Optional<JWTClaimsSet> idToken(String idToken) {
+        return tokens.verifySignature(idToken).filter(claims -> claims.getClaim("scope") == null);
+    }
+
     public Optional<String> subject(String idToken) {
         return tokens.verifySignature(idToken).map(JWTClaimsSet::getSubject);
     }

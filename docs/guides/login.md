@@ -1,6 +1,6 @@
 # User login
 
-Define a `UserStore` bean and the starter enables `/authorize`, `/login` and `/userinfo`: the OpenID Connect
+Define a `UserStore` bean and the starter enables `/authorize`, `/login`, `/end_session` and `/userinfo`: the OpenID Connect
 authorization code flow with PKCE. Without one, those endpoints stay off.
 
 ## What you provide
@@ -108,6 +108,26 @@ their session and refresh tokens, and invalidates their access tokens at `/useri
 sets `loginsValidFrom`; sessions and tokens from before that instant stop working. To end them without a new password,
 set `loginsValidFrom` yourself. Your own `UserStore` must store this field for it to work.
 
+## Signing out
+
+To sign a user out, a client sends the browser to `/end_session`
+([RP-Initiated Logout](https://openid.net/specs/openid-connect-rpinitiated-1_0.html)) with the user's ID token, which
+may have expired:
+
+```
+/end_session?id_token_hint=eyJ...&post_logout_redirect_uri=https://app.example.com/bye&state=xyz
+```
+
+- Register each `post_logout_redirect_uri` with `.postLogoutRedirectUris(...)`; it is compared exactly. Without one, or
+  with an unknown one, the user stays on a "signed out" page.
+- Without a valid ID token of the signed-in user, the user is asked first. Otherwise any site could sign users out. A
+  plain link to `/end_session` therefore works too.
+- This ends the session in this browser. Refresh tokens keep working until the client revokes them, other applications
+  keep their own sessions, and so does an upstream provider the user logged in with.
+
+There is no session table, so a copy of the session cookie would stay valid until it expires. To end every session of a
+user, set `loginsValidFrom` as described above.
+
 ## Your own login steps
 
 A login is a list of `AuthnStep`s. Each looks at the request and answers with `Skip`, `Success`, `Prompt` (show a
@@ -157,7 +177,7 @@ for.
 
 ## Your own pages
 
-Define an `InteractionRenderer` bean. It receives the view name (`login`, `login_options`, `consent`, `error`, or whatever your step prompts for)
+Define an `InteractionRenderer` bean. It receives the view name (`login`, `login_options`, `consent`, `logout`, `logged_out`, `error`, or whatever your step prompts for)
 and returns HTML. Extend `DefaultInteractionRenderer` to change only some pages. Escape every value.
 
 ## Before production

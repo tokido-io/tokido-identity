@@ -209,6 +209,19 @@ class RouterLoginTest {
         assertThat(send("GET", "/login/callback/password", Map.of("code", "x")).status()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
+    @Test
+    void user_signs_out_after_confirming() {
+        accessToken("openid");
+        HttpResponse page = send("GET", "/end_session", Map.of("client_id", "spa"));
+        assertThat(page.body()).contains("Sign out?", "&lt;b&gt;App&lt;/b&gt;").doesNotContain("<b>App");
+        assertThat(jar).containsKey("__Host-tokido-session");
+        HttpResponse done = send("POST", "/end_session", Map.of("_csrf", csrf(page.body())));
+        assertThat(done.body()).contains("You are signed out");
+        assertThat(jar).isEmpty();
+        assertThat(send("PUT", "/end_session", Map.of()).status()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
+        assertThat(router.paths()).contains("/end_session");
+    }
+
     @ParameterizedTest
     @CsvSource({"/authorize,'GET, POST'", "/login,'GET, POST'", "/login/callback/password,GET"})
     void wrong_method_is_405(String path, String allow) {

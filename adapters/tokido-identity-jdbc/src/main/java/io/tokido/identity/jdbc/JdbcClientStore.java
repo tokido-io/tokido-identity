@@ -7,6 +7,7 @@ import org.apiguardian.api.API;
 
 import javax.sql.DataSource;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /** {@link ClientStore} in the table {@code tokido_client}. */
@@ -26,20 +27,25 @@ public final class JdbcClientStore implements ClientStore {
                 Jdbc.set(row, "redirect_uris"), Jdbc.set(row, "grant_types"), Jdbc.set(row, "scopes"),
                 Jdbc.set(row, "auth_methods").stream().map(ClientAuthenticationMethod::fromWire)
                         .collect(Collectors.toSet()),
-                row.getBoolean("require_pkce"), row.getBoolean("require_consent")), clientId);
+                row.getBoolean("require_pkce"), row.getBoolean("require_consent"),
+                row.getString("post_logout_redirect_uris") == null ? Set.of()
+                        : Jdbc.set(row, "post_logout_redirect_uris")), clientId);
     }
 
     /** Create the client, or replace the one with the same id. */
     public void save(RegisteredClient client) {
         jdbc.updateOrInsert("""
                         update tokido_client set secret_hash = ?, client_name = ?, redirect_uris = ?, grant_types = ?,
-                        scopes = ?, auth_methods = ?, require_pkce = ?, require_consent = ? where client_id = ?""", """
+                        scopes = ?, auth_methods = ?, require_pkce = ?, require_consent = ?,
+                        post_logout_redirect_uris = ? where client_id = ?""", """
                         insert into tokido_client (secret_hash, client_name, redirect_uris, grant_types, scopes,
-                        auth_methods, require_pkce, require_consent, client_id) values (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        auth_methods, require_pkce, require_consent, post_logout_redirect_uris, client_id)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 client.secretHash(), client.clientName(), Jdbc.list(client.redirectUris()),
                 Jdbc.list(client.allowedGrantTypes()), Jdbc.list(client.allowedScopes()),
                 Jdbc.list(client.tokenEndpointAuthMethods().stream().map(ClientAuthenticationMethod::wireValue).toList()),
-                client.requirePkce(), client.requireConsent(), client.clientId());
+                client.requirePkce(), client.requireConsent(),
+                Jdbc.list(client.postLogoutRedirectUris()), client.clientId());
     }
 
     /** Delete the client. Its access tokens stop passing introspection and UserInfo. */

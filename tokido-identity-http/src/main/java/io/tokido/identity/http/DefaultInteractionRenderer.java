@@ -29,6 +29,8 @@ public class DefaultInteractionRenderer implements InteractionRenderer {
             case "login" -> page("Sign in", loginHead(view) + passwordForm(view) + loginOptions(view));
             case "login_options" -> page("Sign in", loginHead(view) + loginOptions(view));
             case "consent" -> page("Allow access", consent(view));
+            case "logout" -> page("Sign out", logout(view));
+            case "logged_out" -> page("Signed out", "<h1>You are signed out</h1><p>You can close this page.</p>");
             case "error" -> page("Something went wrong", error(view));
             default -> throw new IllegalArgumentException("no page for view '" + view.name()
                     + "'; provide an InteractionRenderer that supports it");
@@ -80,6 +82,13 @@ public class DefaultInteractionRenderer implements InteractionRenderer {
                 <button id="allow" type="submit" name="consent" value="allow">Allow</button>
                 <button id="deny" class="secondary" type="submit" name="consent" value="deny">Deny</button></form>
                 """).toString();
+    }
+
+    private static String logout(InteractionView view) {
+        return "<h1>Sign out?</h1><p>" + (view.client() == null ? "You are about to sign out here."
+                : "<strong>" + escape(view.client().clientName()) + "</strong> asks to sign you out.")
+                + " To stay signed in, close this page.</p>" + formStart(view)
+                + "<button id=\"logout\" type=\"submit\">Sign out</button></form>";
     }
 
     private static String error(InteractionView view) {

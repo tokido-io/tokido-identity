@@ -44,7 +44,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Runs the OpenID Foundation conformance suite (the Basic OP and Config OP certification plans) against the example IdP.
+ * Runs the OpenID Foundation conformance suite (the certification plans Basic OP, Config OP and RP-Initiated Logout OP) against the example IdP.
  *
  * <p>Every module must end in a result the OpenID Foundation accepts for certification: PASSED, WARNING, REVIEW
  * (a human checks a screenshot) or SKIPPED (optional feature). Exceptions are listed with a reason in
@@ -59,7 +59,9 @@ class OidcConformanceIT {
     private static final Map<String, String> PLANS = Map.of(
             "oidcc-basic-certification-test-plan",
             "{\"server_metadata\":\"discovery\",\"client_registration\":\"static_client\"}",
-            "oidcc-config-certification-test-plan", "{}");
+            "oidcc-config-certification-test-plan", "{}",
+            "oidcc-rp-initiated-logout-certification-test-plan",
+            "{\"client_registration\":\"static_client\",\"response_type\":\"code\"}");
     private static final Set<String> ACCEPTED = Set.of("PASSED", "WARNING", "REVIEW", "SKIPPED");
     private static final String SUITE = "https://localhost:8443";
     private static final String ISSUER = "https://localhost:9443";
@@ -113,6 +115,8 @@ class OidcConformanceIT {
             // The Basic OP plan predates PKCE and does not send a challenge.
             clients.registerHashed(RegisteredClient.builder(id).requirePkce(false)
                     .secretHash(hasher.hash(id + "-secret-0123456789abcdef0123")).redirectUris(redirects)
+                    .postLogoutRedirectUris(IntStream.range(0, LANES).mapToObj(
+                            i -> SUITE + "/test/a/tokido-" + i + "/post_logout_redirect").toArray(String[]::new))
                     .grantTypes("authorization_code", "refresh_token")
                     .scopes("openid", "profile", "email", "address", "phone", "offline_access").build());
         }

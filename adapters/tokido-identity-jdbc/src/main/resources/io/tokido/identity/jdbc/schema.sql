@@ -88,5 +88,6 @@ create index if not exists tokido_code_subject on tokido_code (subject);
 create index if not exists tokido_refresh_token_subject on tokido_refresh_token (subject);
 
 -- Added in 0.10.0; null means none.
+alter table tokido_client add column if not exists post_logout_redirect_uris varchar;
 alter table tokido_code add column if not exists requested_claims varchar;
 alter table tokido_refresh_token add column if not exists requested_claims varchar;

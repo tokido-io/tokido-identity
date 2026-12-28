@@ -75,6 +75,7 @@ public final class AuthorizationEndpoint {
 
     private final Config config;
     private final RequestParser parser;
+    private final LogoutEndpoint logout;
     private final StateSealer sealer;
     private final Set<String> stepIds;
     private final List<LoginOption> loginOptions;
@@ -83,6 +84,7 @@ public final class AuthorizationEndpoint {
         this.config = Objects.requireNonNull(config, "config");
         this.parser = new RequestParser(config.clients(), config.scopeClaims());
         this.sealer = new StateSealer(config.encryptionKeys());
+        this.logout = new LogoutEndpoint(config, sealer, this::openSession);
         Set<String> ids = new HashSet<>();
         for (AuthnStep step : config.steps()) {
             if (!step.id().matches("[A-Za-z0-9_-]+")) {
@@ -127,6 +129,16 @@ public final class AuthorizationEndpoint {
             }
             return run(interaction, Map.of(), false, parsed, browser.session(), false);
         });
+    }
+
+    /**
+     * Handle a request to the end-session endpoint, or the submitted confirmation page.
+     *
+     * @param post whether the parameters came in a form
+     */
+    public AuthorizeResult logout(Map<String, String> params, Set<String> duplicates, boolean post,
+                                  BrowserState browser) {
+        return guarded(browser, () -> logout.handle(params, duplicates, post, browser));
     }
 
     /** Show the page for the login in progress, e.g. after a reload. */
@@ -451,7 +463,7 @@ public final class AuthorizationEndpoint {
     }
 
     /** Append parameters to a redirect URI, keeping its own query. Null values are left out. */
-    private static String append(String uri, Map<String, String> params) {
+    static String append(String uri, Map<String, String> params) {
         StringBuilder out = new StringBuilder(uri);
         char separator = uri.indexOf('?') < 0 ? '?' : '&';
         for (Map.Entry<String, String> e : params.entrySet()) {

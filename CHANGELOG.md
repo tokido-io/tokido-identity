@@ -8,14 +8,16 @@ minor versions may contain breaking changes, which are listed under **Breaking**
 ### Added
 - The `claims` request parameter: clients can request single claims at UserInfo or in the ID token, within their registered scopes.
 - Authentication levels: `tokido.identity.password-acr`, `AuthnStep.acrValues()`, `acr_values_supported` in discovery, and the error `unmet_authentication_requirements` when a client demands a level the login does not reach.
-- The OpenID Foundation's Config OP plan runs in CI next to Basic OP. Both complete without a warning.
+- Logout started by the client: `/end_session`, advertised as `end_session_endpoint`, `RegisteredClient.postLogoutRedirectUris` and the event `LoggedOut`.
+- The OpenID Foundation's plans Config OP and RP-Initiated Logout OP run in CI next to Basic OP. All complete without a failure or a warning.
 
 ### Changed
 - `JdbcSchema.create` also adds columns that are missing in tables of 0.9.0.
 
 ### Breaking
-- Tables `tokido_code` and `tokido_refresh_token` have the new column `requested_claims`. Run the `alter table` statements at the end of `schema.sql` before starting this version.
-- A custom `GrantStore` must store the new field `claims` of `AuthorizationCode` and `RefreshToken`; the old constructors remain. `GrantStoreContract` checks it.
+- Tables `tokido_code` and `tokido_refresh_token` have the new column `requested_claims`, and `tokido_client` has `post_logout_redirect_uris`. Run the `alter table` statements at the end of `schema.sql` before starting this version.
+- A custom `GrantStore` must store the new field `claims` of `AuthorizationCode` and `RefreshToken`; the old constructors remain. `GrantStoreContract` checks it. Likewise a custom `ClientStore` and `RegisteredClient.postLogoutRedirectUris`.
+- A custom `InteractionRenderer` that does not extend the default must handle the views `logout` and `logged_out`.
 
 ## 0.9.0 — 2026-12-28
 

@@ -1,15 +1,15 @@
 # Conformance
 
 Every pull request runs the OpenID Foundation
-[conformance suite](https://gitlab.com/openid/conformance-suite), plans `oidcc-basic-certification-test-plan` and
-`oidcc-config-certification-test-plan`, against the example IdP.
+[conformance suite](https://gitlab.com/openid/conformance-suite), plans `oidcc-basic-certification-test-plan`,
+`oidcc-config-certification-test-plan` and `oidcc-rp-initiated-logout-certification-test-plan`, against the example IdP.
 
-Result for 0.10.0 with suite 5.3.6, 36 modules, **no failures and no warnings**:
+Result for 0.10.0 with suite 5.3.6, 47 modules, **no failures and no warnings**:
 
 | Result | Modules | |
 |---|---|---|
-| Passed | 31 | |
-| Review | 4 | Passed, and a person must look at a screenshot (login page shown again, error page shown) |
+| Passed | 34 | |
+| Review | 12 | Passed, and a person must look at a screenshot (login, error or logout page shown) |
 | Skipped | 1 | Request objects are not offered |
 
 The Foundation accepts all three results for certification. **Tokido Identity is not certified yet**; that is the

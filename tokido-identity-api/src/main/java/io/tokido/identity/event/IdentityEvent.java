@@ -56,6 +56,18 @@ public interface IdentityEvent {
         }
     }
 
+    /**
+     * A user ended their login session. Refresh tokens of the session keep working until they are revoked.
+     *
+     * @param clientId the client that asked for it, or null if it did not say
+     */
+    record LoggedOut(Instant at, String clientId, String subject) implements IdentityEvent {
+        public LoggedOut {
+            Objects.requireNonNull(at, "at");
+            Objects.requireNonNull(subject, "subject");
+        }
+    }
+
     /** The token endpoint issued tokens. */
     record TokenIssued(Instant at, String clientId, String grantType, Set<String> scopes) implements IdentityEvent {
         public TokenIssued {

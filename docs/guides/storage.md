@@ -30,7 +30,7 @@ Copy
 into your Flyway or Liquibase migrations. For development, `tokido.identity.jdbc.create-schema: true` creates missing
 tables and columns at startup.
 
-**Upgrading from 0.9**: run the two `alter table` statements at the end of `schema.sql` before starting 0.10. Instances
+**Upgrading from 0.9**: run the `alter table` statements at the end of `schema.sql` before starting 0.10. Instances
 of 0.9 keep working with the new columns.
 
 ## Clients and users

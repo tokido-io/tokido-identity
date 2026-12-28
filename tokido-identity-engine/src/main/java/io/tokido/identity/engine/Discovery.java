@@ -74,7 +74,7 @@ public final class Discovery {
         return Stream.concat(a.stream(), b.stream()).distinct().toList();
     }
 
-    static URI endpoint(URI issuer, String path) {
+    public static URI endpoint(URI issuer, String path) {
         String base = issuer.toString();
         String sep = base.endsWith("/") ? "" : "/";
         return URI.create(base + sep + path);

@@ -104,6 +104,7 @@ public final class IdentityEngine {
         if (authorizationEndpoint != null) {
             more.put("authorization_response_iss_parameter_supported", true);
             more.put("claims_parameter_supported", true);
+            more.put("end_session_endpoint", Discovery.endpoint(config.issuer(), "end_session").toString());
             if (!authorizationEndpoint.acrValues().isEmpty()) {
                 more.put("acr_values_supported", authorizationEndpoint.acrValues());
             }

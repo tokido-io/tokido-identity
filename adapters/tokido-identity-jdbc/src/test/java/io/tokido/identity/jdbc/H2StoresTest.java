@@ -64,8 +64,12 @@ class H2StoresTest extends StoresTest {
         jdbc.update("insert into tokido_refresh_token (token_hash, grant_id, client_id, scopes, subject, auth_time, amr, "
                 + "granted_at, expires_at) values ('r', 'g', 'c', ?, 's', ?, ?, ?, ?)", Jdbc.list(Set.of("openid")),
                 clock.now, Jdbc.list(Set.of()), clock.now, clock.now.plusSeconds(60));
+        jdbc.update("insert into tokido_client (client_id, client_name, redirect_uris, grant_types, scopes, auth_methods, "
+                + "require_pkce, require_consent) values ('c', 'c', ?, ?, ?, ?, true, false)", Jdbc.list(Set.of()),
+                Jdbc.list(Set.of()), Jdbc.list(Set.of()), Jdbc.list(Set.of("none")));
         JdbcSchema.create(old);
         JdbcSchema.create(old);
+        assertThat(new JdbcClientStore(old).findById("c").orElseThrow().postLogoutRedirectUris()).isEmpty();
         assertThat(new JdbcGrantStore(old, clock).findRefreshToken("r").orElseThrow().claims())
                 .isEqualTo(ClaimsRequest.NONE);
     }

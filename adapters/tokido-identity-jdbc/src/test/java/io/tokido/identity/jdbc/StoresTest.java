@@ -88,7 +88,8 @@ abstract class StoresTest {
         @Test void every_field_survives_and_saving_replaces() {
             JdbcClientStore store = new JdbcClientStore(db());
             RegisteredClient client = RegisteredClient.builder("spa").clientName("Ünï \"app\"")
-                    .redirectUris("https://a.example/cb?x=1", "https://b.example/cb").grantTypes("authorization_code")
+                    .redirectUris("https://a.example/cb?x=1", "https://b.example/cb")
+                    .postLogoutRedirectUris("https://a.example/bye").grantTypes("authorization_code")
                     .scopes("openid", "email").requireConsent(true).build();
             store.save(client);
             assertThat(store.findById("spa")).contains(client);
