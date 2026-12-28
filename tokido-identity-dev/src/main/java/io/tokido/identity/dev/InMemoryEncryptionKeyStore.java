@@ -2,6 +2,7 @@ package io.tokido.identity.dev;
 
 import io.tokido.identity.key.EncryptionKey;
 import io.tokido.identity.key.EncryptionKeyStore;
+import org.apiguardian.api.API;
 
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -15,6 +16,7 @@ import javax.crypto.spec.SecretKeySpec;
  * DEV-ONLY {@link EncryptionKeyStore} with a random key per process: restarting logs everyone out, and instances do
  * not understand each other's cookies.
  */
+@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
 public final class InMemoryEncryptionKeyStore implements EncryptionKeyStore {
 
     private final Clock clock;

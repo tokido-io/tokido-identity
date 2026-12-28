@@ -6,6 +6,7 @@ import io.tokido.identity.grant.AuthorizationCode;
 import io.tokido.identity.grant.GrantStore;
 import io.tokido.identity.grant.Redemption;
 import io.tokido.identity.grant.RefreshToken;
+import org.apiguardian.api.API;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +21,7 @@ import java.util.concurrent.Future;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Contract any {@link GrantStore} must satisfy, including atomic redemption under contention. */
+@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
 public abstract class GrantStoreContract {
 
     private static final Instant NOW = Instant.parse("2026-06-26T00:00:00Z");

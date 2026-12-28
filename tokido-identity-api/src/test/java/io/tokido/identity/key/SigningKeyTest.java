@@ -48,7 +48,7 @@ class SigningKeyTest {
                 kp.getPrivate(), kp.getPublic(), created, null))
                 .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new SigningKey("k", SignatureAlgorithm.RS256,
-                null, kp.getPublic(), created, null))
+                kp.getPrivate(), null, created, null))
                 .isInstanceOf(NullPointerException.class);
     }
 
@@ -60,5 +60,16 @@ class SigningKeyTest {
                 kp.getPrivate(), kp.getPublic(), created, created.minusSeconds(1)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("notAfter");
+    }
+
+    @Test
+    void validity_ends_at_not_after() throws Exception {
+        Instant created = Instant.parse("2026-01-01T00:00:00Z");
+        Instant end = created.plusSeconds(60);
+        VerificationKey key = new SigningKey("k", SignatureAlgorithm.RS256, null, rsa().getPublic(), created, end)
+                .toVerificationKey();
+        assertThat(key.validAt(end.minusMillis(1))).isTrue();
+        assertThat(key.validAt(end)).isFalse();
+        assertThat(new VerificationKey("k", SignatureAlgorithm.RS256, key.publicKey(), created, null).validAt(end)).isTrue();
     }
 }

@@ -8,17 +8,15 @@ on:
 
 permissions:
   contents: read
-  # setup-java `cache: maven` uses actions/cache, which needs Actions cache API access
-  actions: write
 
 jobs:
   build:
     name: Build and Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: '21'
           distribution: 'temurin'
@@ -33,9 +31,12 @@ jobs:
           mvn -B test -Dspring-boot.version=3.5.16 -Djacoco.skip -Dtest='io.tokido.identity.spring.**'
           -Dsurefire.failIfNoSpecifiedTests=false -pl adapters/tokido-identity-spring-boot-starter -am
 
+      - name: Compare the supported API with the latest release
+        run: mvn -B verify -P api-check -DskipTests -Djacoco.skip
+
       - name: Upload coverage reports to Codecov
         if: success()
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
@@ -44,7 +45,7 @@ jobs:
 
       - name: Upload coverage report
         if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-reports
           path: '**/target/site/jacoco/'

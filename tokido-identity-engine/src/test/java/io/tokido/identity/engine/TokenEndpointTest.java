@@ -116,7 +116,7 @@ class TokenEndpointTest {
     @Test
     void unexpected_handler_failure_becomes_server_error() {
         io.tokido.identity.grant.GrantHandler boom = new io.tokido.identity.grant.GrantHandler() {
-            @Override public String grantType() { return "boom"; }
+            @Override public String grantType() { return "client_credentials"; }
             @Override public io.tokido.identity.grant.TokenResponse handle(
                     io.tokido.identity.grant.GrantContext ctx) {
                 throw new IllegalStateException("kaboom");
@@ -128,7 +128,7 @@ class TokenEndpointTest {
                 .tokenSigner(new NimbusTokenSigner()).clientStore(clientStore).secretHasher(hasher)
                 .grantHandlers(java.util.List.of(boom))
                 .build();
-        TokenResult result = engine.token(basic("c1", "s3cret"), Map.of("grant_type", "boom"));
+        TokenResult result = engine.token(basic("c1", "s3cret"), Map.of("grant_type", "client_credentials"));
         assertThat(result).isInstanceOfSatisfying(TokenResult.Error.class, e -> {
             assertThat(e.error()).isEqualTo(OAuthError.SERVER_ERROR);
             assertThat(e.description()).doesNotContain("kaboom"); // no internal detail leaked

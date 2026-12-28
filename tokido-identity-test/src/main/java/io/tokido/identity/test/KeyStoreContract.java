@@ -3,6 +3,7 @@ package io.tokido.identity.test;
 import io.tokido.identity.key.KeyStore;
 import io.tokido.identity.key.SigningKey;
 import io.tokido.identity.key.VerificationKey;
+import org.apiguardian.api.API;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -12,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Reusable contract any {@link KeyStore} must satisfy. Subclass and implement
  * {@link #createKeyStore()}.
  */
+@API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
 public abstract class KeyStoreContract {
 
     protected abstract KeyStore createKeyStore();

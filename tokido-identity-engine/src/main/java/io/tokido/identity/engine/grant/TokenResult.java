@@ -2,6 +2,7 @@ package io.tokido.identity.engine.grant;
 
 import io.tokido.identity.grant.OAuthError;
 import io.tokido.identity.grant.TokenResponse;
+import org.apiguardian.api.API;
 
 import java.util.Objects;
 
@@ -11,6 +12,7 @@ import java.util.Objects;
  * framework-free — the transport layer maps it to HTTP status codes and headers, so
  * no HTTP concepts leak into the engine.
  */
+@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
 public sealed interface TokenResult permits TokenResult.Success, TokenResult.Error {
 
     /** A successful token issuance. */

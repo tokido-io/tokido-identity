@@ -3,7 +3,6 @@ package io.tokido.identity.user;
 import org.apiguardian.api.API;
 
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.Objects;
 
@@ -16,7 +15,7 @@ import java.util.Objects;
  * @param passwordHash hash from the configured {@link PasswordHasher}, or null if the user has no password
  * @param enabled      a disabled user cannot log in and gets no new tokens
  * @param loginsValidFrom logins before this instant no longer count, e.g. since the password was reset; sessions,
- *                     refresh tokens and introspection of access tokens respect it, to the second; or null
+ *                     refresh tokens and introspection of access tokens respect it; or null
  * @param claims       OpenID Connect standard and custom claims, e.g. {@code name}, {@code email}; non-null, immutable
  */
 @API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
@@ -44,10 +43,18 @@ public record User(String subject, String username, String passwordHash, boolean
         return new User(subject, username, passwordHash, enabled, now, claims);
     }
 
+    /**
+     * This user disabled, and with all logins before {@code now} ended. Without the second part, sessions and refresh
+     * tokens would work again once the user is enabled.
+     */
+    public User disabled(Instant now) {
+        return new User(subject, username, passwordHash, false, now, claims);
+    }
+
     /** Whether something derived from a login at {@code instant} may still be used. */
     public boolean acceptsLoginFrom(Instant instant) {
         return enabled && (loginsValidFrom == null
-                || !instant.isBefore(loginsValidFrom.truncatedTo(ChronoUnit.SECONDS)));
+                || !instant.isBefore(loginsValidFrom));
     }
 
     /** Omits the password hash and the claims, which are personal data. */

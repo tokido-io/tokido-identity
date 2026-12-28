@@ -8,6 +8,7 @@ import io.tokido.identity.federation.OidcFederationStep;
 import io.tokido.identity.federation.UpstreamProvider;
 import io.tokido.identity.jdbc.JdbcUserStore;
 import io.tokido.identity.user.UserStore;
+import org.apiguardian.api.API;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -25,6 +26,7 @@ import java.util.Set;
 @AutoConfiguration(after = TokidoIdentityJdbcAutoConfiguration.class, before = TokidoIdentityAutoConfiguration.class)
 @ConditionalOnClass(OidcFederationStep.class)
 @EnableConfigurationProperties(TokidoIdentityProperties.class)
+@API(status = API.Status.INTERNAL, since = "0.9.0")
 public class TokidoIdentityFederationAutoConfiguration {
 
     /** New users are created on first login where we know how to save them. */

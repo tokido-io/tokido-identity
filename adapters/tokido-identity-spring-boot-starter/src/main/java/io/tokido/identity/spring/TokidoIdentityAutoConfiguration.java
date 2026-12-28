@@ -28,6 +28,7 @@ import io.tokido.identity.signing.TokenSigner;
 import io.tokido.identity.user.PasswordHasher;
 import io.tokido.identity.user.UserStore;
 import jakarta.servlet.http.HttpServletRequest;
+import org.apiguardian.api.API;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -56,6 +57,7 @@ import java.util.Set;
  */
 @AutoConfiguration
 @EnableConfigurationProperties(TokidoIdentityProperties.class)
+@API(status = API.Status.INTERNAL, since = "0.1.0")
 public class TokidoIdentityAutoConfiguration {
 
     @Bean
@@ -117,13 +119,15 @@ public class TokidoIdentityAutoConfiguration {
 
         @Bean
         @ConditionalOnMissingBean
-        GrantStore tokidoGrantStore() {
+        GrantStore tokidoGrantStore(TokidoIdentityProperties props) {
+            warnInMemory(props, "GrantStore", "codes, refresh tokens and revocations");
             return new InMemoryGrantStore();
         }
 
         @Bean
         @ConditionalOnMissingBean
-        ConsentStore tokidoConsentStore() {
+        ConsentStore tokidoConsentStore(TokidoIdentityProperties props) {
+            warnInMemory(props, "ConsentStore", "consent decisions");
             return new InMemoryConsentStore();
         }
     }
@@ -280,5 +284,13 @@ public class TokidoIdentityAutoConfiguration {
                 return chain;
             }
         };
+    }
+
+    private static void warnInMemory(TokidoIdentityProperties props, String type, String lost) {
+        if (!props.isDevKeys()) {
+            System.getLogger(TokidoIdentityAutoConfiguration.class.getName()).log(System.Logger.Level.WARNING,
+                    "No " + type + " bean is defined. Using the in-memory one: not for production, because " + lost
+                            + " are lost on restart and not shared between instances.");
+        }
     }
 }

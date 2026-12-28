@@ -5,13 +5,16 @@ import io.tokido.identity.claims.ClaimsContext;
 import io.tokido.identity.claims.ClaimsEnricher;
 import io.tokido.identity.config.DiscoveryConfig;
 import io.tokido.identity.engine.Json;
+import io.tokido.identity.engine.management.ActiveTokens;
 import io.tokido.identity.engine.util.Hashes;
 import io.tokido.identity.grant.AccessTokenRequest;
 import io.tokido.identity.grant.IdTokenRequest;
 import io.tokido.identity.grant.MintedToken;
 import io.tokido.identity.grant.TokenMinter;
 import io.tokido.identity.key.KeyStore;
+import io.tokido.identity.key.SigningKey;
 import io.tokido.identity.signing.TokenSigner;
+import org.apiguardian.api.API;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -34,6 +37,7 @@ import java.util.function.Supplier;
  * <p>Protocol claims are reserved: an enricher can add claims but never set or override a reserved one, not even
  * one that is absent from the token.
  */
+@API(status = API.Status.INTERNAL, since = "0.9.0")
 public final class JwtTokenMinter implements TokenMinter {
 
     /** Claims neither enrichers nor grant handlers can set. */
@@ -134,6 +138,7 @@ public final class JwtTokenMinter implements TokenMinter {
             Map<String, Object> extra = enricher.enrich(context);
             if (extra != null) {
                 extra.forEach((k, v) -> putUnlessReserved(claims, k, v));
+                claims.remove(ActiveTokens.LOGIN_AT);
             }
         }
         return claims;
@@ -146,7 +151,11 @@ public final class JwtTokenMinter implements TokenMinter {
     }
 
     private MintedToken sign(Map<String, Object> claims, String type, Instant issuedAt, Instant expiresAt) {
-        return new MintedToken(signer.sign(Json.write(claims), keyStore.currentSigningKey(), type), issuedAt, expiresAt);
+        SigningKey key = keyStore.currentSigningKey();
+        if (!key.toVerificationKey().validAt(clock.instant())) {
+            throw new IllegalStateException("the current signing key " + key.kid() + " has expired");
+        }
+        return new MintedToken(signer.sign(Json.write(claims), key, type), issuedAt, expiresAt);
     }
 
     private static Duration positive(Duration ttl, String name) {

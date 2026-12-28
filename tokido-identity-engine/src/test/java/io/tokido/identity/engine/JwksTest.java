@@ -35,7 +35,7 @@ class JwksTest {
             }
         };
 
-        JsonWebKeySet set = Jwks.from(store);
+        JsonWebKeySet set = Jwks.from(store, java.time.Instant.EPOCH);
 
         assertThat(set.keys()).hasSize(2);
         assertThat(set.keys()).allSatisfy(jwk -> {

@@ -9,6 +9,7 @@ import io.tokido.identity.grant.OAuthError;
 import io.tokido.identity.grant.OAuthException;
 import io.tokido.identity.grant.TokenRequest;
 import io.tokido.identity.grant.TokenResponse;
+import org.apiguardian.api.API;
 
 import java.time.Duration;
 import java.util.LinkedHashSet;
@@ -21,6 +22,7 @@ import java.util.Set;
  * narrows requested scope to the client's allowed set, and mints an access token
  * whose subject is the client itself. Secure-by-default: scope is never widened.
  */
+@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
 public final class ClientCredentialsGrantHandler implements GrantHandler {
 
     public static final String GRANT_TYPE = "client_credentials";

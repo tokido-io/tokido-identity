@@ -13,7 +13,7 @@ import java.util.Objects;
  * @param alg       signature algorithm; non-null
  * @param publicKey public key; non-null
  * @param createdAt creation instant; non-null
- * @param notAfter  end of validity (exclusive); null means no expiry; if set, must be after createdAt
+ * @param notAfter  end of validity (exclusive), after which the engine neither publishes nor accepts it; null means no expiry; if set, must be after createdAt
  */
 @API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
 public record VerificationKey(String kid, SignatureAlgorithm alg, PublicKey publicKey,
@@ -29,5 +29,10 @@ public record VerificationKey(String kid, SignatureAlgorithm alg, PublicKey publ
         if (notAfter != null && !notAfter.isAfter(createdAt)) {
             throw new IllegalArgumentException("notAfter must be after createdAt");
         }
+    }
+
+    /** Whether signatures of this key count at {@code now}. */
+    public boolean validAt(Instant now) {
+        return notAfter == null || now.isBefore(notAfter);
     }
 }

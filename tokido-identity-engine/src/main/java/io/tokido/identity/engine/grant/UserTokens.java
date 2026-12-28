@@ -4,6 +4,7 @@ import io.tokido.identity.authn.Authentication;
 import io.tokido.identity.claims.ClaimsRequest;
 import io.tokido.identity.client.RegisteredClient;
 import io.tokido.identity.engine.Events;
+import io.tokido.identity.engine.management.ActiveTokens;
 import io.tokido.identity.engine.userinfo.ScopeClaims;
 import io.tokido.identity.engine.userinfo.UserInfoEndpoint;
 import io.tokido.identity.engine.util.Hashes;
@@ -16,15 +17,18 @@ import io.tokido.identity.grant.RefreshToken;
 import io.tokido.identity.grant.TokenMinter;
 import io.tokido.identity.grant.TokenResponse;
 import io.tokido.identity.user.User;
+import org.apiguardian.api.API;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
 
 /** Issues the tokens of a user authorization: access token, ID token for {@code openid}, and refresh token. */
+@API(status = API.Status.INTERNAL, since = "0.9.0")
 public final class UserTokens {
 
     private final GrantStore grants;
@@ -72,9 +76,12 @@ public final class UserTokens {
             // A refresh may ask for fewer scopes; their claims go too. The next refresh can have them again.
             claims = scopeClaims.narrowed(claims, refreshScopes, scopes);
         }
+        Map<String, Object> extra = new HashMap<>(Map.of(ActiveTokens.LOGIN_AT, grantedAt.toEpochMilli()));
+        if (!claims.userInfo().isEmpty()) {
+            extra.put(UserInfoEndpoint.REQUESTED_CLAIMS, claims.userInfo().stream().sorted().toList());
+        }
         MintedToken accessToken = minter.mintAccessToken(new AccessTokenRequest(grantType, client,
-                authentication.subject(), scopes, Set.of(), claims.userInfo().isEmpty() ? Map.of()
-                : Map.of(UserInfoEndpoint.REQUESTED_CLAIMS, claims.userInfo().stream().sorted().toList()), grantId));
+                authentication.subject(), scopes, Set.of(), extra, grantId));
         String idToken = !scopes.contains("openid") ? null : minter.mintIdToken(new IdTokenRequest(grantType, client,
                 authentication, scopes, nonce, accessToken.value(),
                 ScopeClaims.values(user, claims.idToken()))).value();

@@ -96,8 +96,15 @@ abstract class StoresTest {
             RegisteredClient changed = RegisteredClient.builder("spa").build();
             store.save(changed);
             assertThat(store.findById("spa")).contains(changed);
+            JdbcConsentStore consents = new JdbcConsentStore(db());
+            consents.save(new Consent("s1", "spa", Set.of("openid"), clock.now));
+            JdbcGrantStore grants = new JdbcGrantStore(db(), clock);
+            grants.saveRefreshToken(new RefreshToken("r-spa", "g", "spa", Set.of(),
+                    new Authentication("s1", clock.now, null, Set.of()), clock.now, clock.now.plusSeconds(60)));
             store.delete("spa");
             assertThat(store.findById("spa")).isEmpty();
+            assertThat(consents.find("s1", "spa")).isEmpty();
+            assertThat(grants.findRefreshToken("r-spa")).isEmpty();
         }
     }
 

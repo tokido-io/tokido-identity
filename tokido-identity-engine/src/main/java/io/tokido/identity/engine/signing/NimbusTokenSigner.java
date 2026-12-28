@@ -9,6 +9,7 @@ import com.nimbusds.jwt.SignedJWT;
 import io.tokido.identity.key.SigningKey;
 import io.tokido.identity.signing.SigningException;
 import io.tokido.identity.signing.TokenSigner;
+import org.apiguardian.api.API;
 
 import java.security.interfaces.RSAPrivateKey;
 
@@ -18,15 +19,14 @@ import java.security.interfaces.RSAPrivateKey;
  * assembly, no key loading, no wall-clock — the engine supplies the key and the
  * claims JSON.
  */
+@API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
 public final class NimbusTokenSigner implements TokenSigner {
 
     @Override
-    public String sign(String claimsJson, SigningKey key) {
-        return sign(claimsJson, key, null);
-    }
-
-    @Override
     public String sign(String claimsJson, SigningKey key, String type) {
+        if (key.privateKey() == null) {
+            throw new SigningException("key " + key.kid() + " has no private key; it needs its own TokenSigner");
+        }
         try {
             JWTClaimsSet claims = JWTClaimsSet.parse(claimsJson);
             JWSHeader.Builder header = new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.kid());

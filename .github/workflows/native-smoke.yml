@@ -2,12 +2,15 @@ name: native-smoke
 on:
   pull_request: { branches: [main] }
   push: { branches: [main] }
+permissions:
+  contents: read
+
 jobs:
   native-smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: graalvm/setup-graalvm@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1
         with:
           java-version: '21'
           distribution: 'graalvm'

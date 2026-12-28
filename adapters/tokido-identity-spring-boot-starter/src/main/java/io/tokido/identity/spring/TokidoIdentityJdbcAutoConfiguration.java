@@ -14,6 +14,7 @@ import io.tokido.identity.jdbc.KeyRotation;
 import io.tokido.identity.key.EncryptionKeyStore;
 import io.tokido.identity.key.KeyStore;
 import io.tokido.identity.user.UserStore;
+import org.apiguardian.api.API;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -42,6 +43,7 @@ import java.util.List;
 @ConditionalOnClass(JdbcGrantStore.class)
 @ConditionalOnSingleCandidate(DataSource.class)
 @EnableConfigurationProperties(TokidoIdentityProperties.class)
+@API(status = API.Status.INTERNAL, since = "0.9.0")
 public class TokidoIdentityJdbcAutoConfiguration {
 
     /** The data source once the tables exist, if we are to create them. */

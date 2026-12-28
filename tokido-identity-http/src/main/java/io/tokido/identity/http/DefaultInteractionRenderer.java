@@ -2,11 +2,13 @@ package io.tokido.identity.http;
 
 import io.tokido.identity.authn.InteractionView;
 import io.tokido.identity.authn.LoginOption;
+import org.apiguardian.api.API;
 
 import java.util.List;
 import java.util.Map;
 
 /** Plain, accessible, script-free pages for the built-in views. Meant as a starting point. */
+@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
 public class DefaultInteractionRenderer implements InteractionRenderer {
 
     private static final Map<String, String> SCOPE_TEXT = Map.of(

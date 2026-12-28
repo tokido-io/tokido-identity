@@ -43,4 +43,10 @@ public record InteractionView(
         model = model == null ? Map.of() : Map.copyOf(model);
         loginOptions = loginOptions == null ? List.of() : List.copyOf(loginOptions);
     }
+
+    /** Omits the CSRF token and the model, which can hold personal data. */
+    @Override
+    public String toString() {
+        return "InteractionView[name=" + name + ", error=" + error + "]";
+    }
 }

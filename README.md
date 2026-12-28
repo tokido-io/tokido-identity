@@ -11,6 +11,7 @@ You supply storage and authentication; the framework owns the protocol. It is a 
 configure-and-run product like Keycloak.
 
 **Status: 0.x.** APIs may change between minor versions; changes are listed in the [changelog](CHANGELOG.md).
+What is supported, and what 1.0 will promise: [Stability and upgrades](docs/stability.md).
 
 **[Documentation](https://tokido-io.github.io/tokido-identity/)** ·
 [Quickstart](docs/quickstart.md) · [Roadmap](docs/ROADMAP.md) · [Example app](examples/idp-spring/README.md)

@@ -1,5 +1,6 @@
 package io.tokido.identity.spring;
 
+import org.apiguardian.api.API;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.time.Duration;
@@ -10,6 +11,7 @@ import java.util.Set;
 
 /** Configuration for the Tokido Identity starter. */
 @ConfigurationProperties(prefix = "tokido.identity")
+@API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
 public class TokidoIdentityProperties {
 
     /** Issuer base URL; required. Drives all advertised endpoint URLs. */

@@ -28,4 +28,11 @@ public record TokenRequest(String grantType, Set<String> requestedScopes, Map<St
         requestedScopes = requestedScopes == null ? Set.of() : Set.copyOf(requestedScopes);
         parameters = parameters == null ? Map.of() : Map.copyOf(parameters);
     }
+
+    /** Omits the parameter values, which hold credentials. */
+    @Override
+    public String toString() {
+        return "TokenRequest[grantType=" + grantType + ", requestedScopes=" + requestedScopes
+                + ", parameters=" + parameters.keySet() + "]";
+    }
 }

@@ -5,6 +5,7 @@ import io.tokido.identity.engine.management.ActiveTokens;
 import io.tokido.identity.grant.OAuthError;
 import io.tokido.identity.user.User;
 import io.tokido.identity.user.UserStore;
+import org.apiguardian.api.API;
 
 import java.net.URI;
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /** The UserInfo endpoint (OpenID Connect Core §5.3). */
+@API(status = API.Status.INTERNAL, since = "0.9.0")
 public final class UserInfoEndpoint {
 
     /** Access token claim that lists the user claims requested one by one. */

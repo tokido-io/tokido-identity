@@ -2,6 +2,7 @@ package io.tokido.identity.test;
 
 import io.tokido.identity.consent.Consent;
 import io.tokido.identity.consent.ConsentStore;
+import org.apiguardian.api.API;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -10,6 +11,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Contract any {@link ConsentStore} must satisfy. */
+@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
 public abstract class ConsentStoreContract {
 
     private static final Instant NOW = Instant.parse("2026-06-26T00:00:00Z");

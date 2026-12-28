@@ -3,6 +3,7 @@ package io.tokido.identity.engine.grant;
 import io.tokido.identity.grant.GrantHandler;
 import io.tokido.identity.grant.OAuthError;
 import io.tokido.identity.grant.OAuthException;
+import org.apiguardian.api.API;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,6 +17,7 @@ import java.util.TreeSet;
  * Built once at wiring time from the registered handlers (built-in plus any
  * plugin-contributed). Duplicate grant types are a configuration error.
  */
+@API(status = API.Status.INTERNAL, since = "0.9.0")
 public final class GrantRegistry {
 
     private final Map<String, GrantHandler> handlers = new LinkedHashMap<>();

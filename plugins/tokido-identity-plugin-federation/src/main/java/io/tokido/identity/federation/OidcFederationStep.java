@@ -147,7 +147,7 @@ public final class OidcFederationStep implements AuthnStep {
         claims.putAll(upstream.userInfo(metadata, tokens, idToken.getSubject()));
         claims.values().removeIf(Objects::isNull);
         Optional<String> subject = accounts.resolve(new FederatedIdentity(provider.id(), provider.issuer(),
-                idToken.getSubject(), claims));
+                idToken.getSubject(), claims, context.now()));
         if (subject.isEmpty()) {
             return new AuthnResult.Failed(NO_ACCOUNT);
         }

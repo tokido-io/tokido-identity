@@ -1,6 +1,7 @@
 package io.tokido.identity.http;
 
 import io.tokido.identity.authn.InteractionView;
+import org.apiguardian.api.API;
 
 /**
  * Renders login and error pages. Replace the {@linkplain DefaultInteractionRenderer default} to use your own
@@ -9,6 +10,7 @@ import io.tokido.identity.authn.InteractionView;
  * <p>A form must POST to {@link InteractionView#action()} and include {@link InteractionView#CSRF_FIELD}. Escape
  * everything: the view carries request parameters. The router adds the security headers.
  */
+@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
 public interface InteractionRenderer {
 
     /** Return a complete HTML document for {@link InteractionView#name()}. */

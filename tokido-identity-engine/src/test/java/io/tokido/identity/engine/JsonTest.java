@@ -40,7 +40,7 @@ class JsonTest {
             }
         };
 
-        JsonWebKeySet set = Jwks.from(store);
+        JsonWebKeySet set = Jwks.from(store, java.time.Instant.EPOCH);
         String json = Json.write(set);
 
         assertThat(json).contains("\"keys\"").contains("\"kty\":\"RSA\"").contains("\"use\":\"sig\"");

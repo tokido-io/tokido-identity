@@ -3,12 +3,14 @@ package io.tokido.identity.engine;
 import com.nimbusds.jose.util.JSONObjectUtils;
 import io.tokido.identity.protocol.JsonWebKey;
 import io.tokido.identity.protocol.JsonWebKeySet;
+import org.apiguardian.api.API;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /** JSON serialization for engine outputs, via Nimbus's bundled JSON writer. */
+@API(status = API.Status.INTERNAL, since = "0.1.0")
 public final class Json {
 
     private Json() {

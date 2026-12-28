@@ -44,6 +44,12 @@ public sealed interface AuthnResult {
         public Prompt(String view, String error) {
             this(view, Map.of(), error, Map.of());
         }
+
+        /** Omits the state, which users must not see. */
+        @Override
+        public String toString() {
+            return "Prompt[view=" + view + ", error=" + error + ", state=" + state.keySet() + "]";
+        }
     }
 
     /**
@@ -54,6 +60,12 @@ public sealed interface AuthnResult {
         public Redirect {
             Objects.requireNonNull(location, "location");
             state = state == null ? Map.of() : Map.copyOf(state);
+        }
+
+        /** Omits the state and the parameters, which can be secret. */
+        @Override
+        public String toString() {
+            return "Redirect[host=" + location.getHost() + ", state=" + state.keySet() + "]";
         }
     }
 

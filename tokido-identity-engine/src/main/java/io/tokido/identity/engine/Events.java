@@ -2,10 +2,12 @@ package io.tokido.identity.engine;
 
 import io.tokido.identity.event.EventListener;
 import io.tokido.identity.event.IdentityEvent;
+import org.apiguardian.api.API;
 
 import java.util.List;
 
 /** Delivers events to listeners in order; a failing listener affects nobody else. */
+@API(status = API.Status.INTERNAL, since = "0.9.0")
 public final class Events {
 
     private static final System.Logger LOG = System.getLogger(Events.class.getName());

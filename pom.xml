@@ -6,7 +6,7 @@
 
     <groupId>io.tokido</groupId>
     <artifactId>tokido-identity-parent</artifactId>
-    <version>0.10.0</version>
+    <version>0.11.0</version>
     <packaging>pom</packaging>
 
     <name>Tokido Identity Parent</name>
@@ -52,13 +52,14 @@
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.build.outputTimestamp>2026-06-26T00:00:00Z</project.build.outputTimestamp>
-        <tokido.version>0.10.0</tokido.version>
+        <tokido.version>0.11.0</tokido.version>
         <nimbus.version>10.11.1</nimbus.version>
         <junit.version>6.1.3</junit.version>
         <assertj.version>3.27.7</assertj.version>
         <archunit.version>1.5.1</archunit.version>
         <apiguardian.version>1.1.2</apiguardian.version>
         <testcontainers.version>2.0.5</testcontainers.version>
+        <api.baseline>RELEASE</api.baseline>
         <jacoco.version>0.8.16</jacoco.version>
         <central-publishing.version>0.12.0</central-publishing.version>
         <surefire.version>3.7.0</surefire.version>
@@ -111,19 +112,6 @@
                     <groupId>org.jacoco</groupId>
                     <artifactId>jacoco-maven-plugin</artifactId>
                     <version>${jacoco.version}</version>
-                </plugin>
-                <plugin>
-                    <groupId>org.revapi</groupId>
-                    <artifactId>revapi-maven-plugin</artifactId>
-                    <version>0.15.1</version>
-                    <!-- report-only during 0.x; see docs/ROADMAP.md -->
-                    <dependencies>
-                        <dependency>
-                            <groupId>org.revapi</groupId>
-                            <artifactId>revapi-java</artifactId>
-                            <version>0.28.4</version>
-                        </dependency>
-                    </dependencies>
                 </plugin>
             </plugins>
         </pluginManagement>
@@ -181,6 +169,39 @@
     </build>
 
     <profiles>
+        <profile>
+            <!-- Compares the supported API with the latest release: mvn verify -P api-check -DskipTests -->
+            <id>api-check</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.revapi</groupId>
+                        <artifactId>revapi-maven-plugin</artifactId>
+                        <version>0.15.1</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.revapi</groupId>
+                                <artifactId>revapi-java</artifactId>
+                                <version>0.28.4</version>
+                            </dependency>
+                        </dependencies>
+                        <configuration>
+                            <oldVersion>${api.baseline}</oldVersion>
+                            <checkDependencies>false</checkDependencies>
+                            <failOnMissingConfigurationFiles>false</failOnMissingConfigurationFiles>
+                            <analysisConfigurationFiles>
+                                <file>${maven.multiModuleProjectDirectory}/api-changes.json</file>
+                            </analysisConfigurationFiles>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <goals><goal>check</goal></goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
         <profile>
             <id>release</id>
             <build>

@@ -1,6 +1,7 @@
 package io.tokido.identity.engine.authorize;
 
 import io.tokido.identity.authn.InteractionView;
+import org.apiguardian.api.API;
 
 import java.util.Objects;
 
@@ -8,6 +9,7 @@ import java.util.Objects;
  * What the transport must do next, plus the {@link BrowserState} the browser must hold afterwards: a null member
  * means the cookie must be removed if the browser has it.
  */
+@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
 public sealed interface AuthorizeResult {
 
     BrowserState browser();
@@ -17,6 +19,12 @@ public sealed interface AuthorizeResult {
         public Redirect {
             Objects.requireNonNull(location, "location");
             Objects.requireNonNull(browser, "browser");
+        }
+
+        /** Omits the parameters, which can hold a code. */
+        @Override
+        public String toString() {
+            return "Redirect[location=" + location.replaceAll("[?#].*", "") + "]";
         }
     }
 

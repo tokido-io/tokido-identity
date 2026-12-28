@@ -13,26 +13,19 @@ import org.apiguardian.api.API;
 public interface TokenSigner {
 
     /**
-     * Sign {@code claimsJson} with {@code key} and return the compact JWS.
+     * Sign {@code claimsJson} with {@code key} and set the JOSE {@code typ} header, e.g. {@code at+jwt} for access
+     * tokens (RFC 9068 §2.1). APIs rely on it to tell access tokens from ID tokens.
      *
      * @param claimsJson JSON claims set payload
-     * @param key        the signing key (provides algorithm, kid, private key)
+     * @param key        the signing key (provides algorithm, kid and, unless the signer holds it, the private key)
+     * @param type       the {@code typ} header value, or null for none
      * @return compact-serialized JWS
      * @throws SigningException if signing fails
      */
-    String sign(String claimsJson, SigningKey key);
+    String sign(String claimsJson, SigningKey key, String type);
 
-    /**
-     * Sign and set the JOSE {@code typ} header, e.g. {@code at+jwt} for access tokens (RFC 9068 §2.1).
-     * The default ignores {@code type}; signers should override it.
-     *
-     * @param claimsJson JSON claims set payload
-     * @param key        the signing key
-     * @param type       the {@code typ} header value
-     * @return compact-serialized JWS
-     * @throws SigningException if signing fails
-     */
-    default String sign(String claimsJson, SigningKey key, String type) {
-        return sign(claimsJson, key);
+    /** Sign without a {@code typ} header. */
+    default String sign(String claimsJson, SigningKey key) {
+        return sign(claimsJson, key, null);
     }
 }
