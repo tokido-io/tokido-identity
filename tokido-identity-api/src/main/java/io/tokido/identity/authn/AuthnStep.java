@@ -31,6 +31,15 @@ public interface AuthnStep {
         return Set.of();
     }
 
+    /**
+     * Whether the user can stay logged in for this request instead of running the steps again. Asked for every step
+     * when there is a session, which is {@link AuthnContext#authentication()}; one {@code false} makes the user log in
+     * again. Override this if the step depends on the client or the request: with a session, no step runs.
+     */
+    default boolean acceptsSession(AuthnContext context) {
+        return true;
+    }
+
     /** Run this step. Must not throw for bad user input; return a prompt with an error instead. */
     AuthnResult authenticate(AuthnContext context);
 

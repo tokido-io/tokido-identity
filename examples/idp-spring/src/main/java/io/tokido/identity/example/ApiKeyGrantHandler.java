@@ -31,9 +31,6 @@ public class ApiKeyGrantHandler implements GrantHandler {
 
     @Override
     public TokenResponse handle(GrantContext context) {
-        if (!context.client().allowedGrantTypes().contains(GRANT_TYPE)) {
-            throw new OAuthException(OAuthError.UNAUTHORIZED_CLIENT, "client may not exchange API keys");
-        }
         String key = context.request().parameters().get("api_key");
         if (key == null) {
             throw new OAuthException(OAuthError.INVALID_REQUEST, "missing api_key");

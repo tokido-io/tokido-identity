@@ -119,13 +119,15 @@ public class TokidoIdentityAutoConfiguration {
 
         @Bean
         @ConditionalOnMissingBean
-        GrantStore tokidoGrantStore() {
+        GrantStore tokidoGrantStore(TokidoIdentityProperties props) {
+            warnInMemory(props, "GrantStore", "codes, refresh tokens and revocations");
             return new InMemoryGrantStore();
         }
 
         @Bean
         @ConditionalOnMissingBean
-        ConsentStore tokidoConsentStore() {
+        ConsentStore tokidoConsentStore(TokidoIdentityProperties props) {
+            warnInMemory(props, "ConsentStore", "consent decisions");
             return new InMemoryConsentStore();
         }
     }
@@ -282,5 +284,13 @@ public class TokidoIdentityAutoConfiguration {
                 return chain;
             }
         };
+    }
+
+    private static void warnInMemory(TokidoIdentityProperties props, String type, String lost) {
+        if (!props.isDevKeys()) {
+            System.getLogger(TokidoIdentityAutoConfiguration.class.getName()).log(System.Logger.Level.WARNING,
+                    "No " + type + " bean is defined. Using the in-memory one: not for production, because " + lost
+                            + " are lost on restart and not shared between instances.");
+        }
     }
 }

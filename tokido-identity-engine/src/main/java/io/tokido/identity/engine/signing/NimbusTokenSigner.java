@@ -23,12 +23,10 @@ import java.security.interfaces.RSAPrivateKey;
 public final class NimbusTokenSigner implements TokenSigner {
 
     @Override
-    public String sign(String claimsJson, SigningKey key) {
-        return sign(claimsJson, key, null);
-    }
-
-    @Override
     public String sign(String claimsJson, SigningKey key, String type) {
+        if (key.privateKey() == null) {
+            throw new SigningException("key " + key.kid() + " has no private key; it needs its own TokenSigner");
+        }
         try {
             JWTClaimsSet claims = JWTClaimsSet.parse(claimsJson);
             JWSHeader.Builder header = new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.kid());

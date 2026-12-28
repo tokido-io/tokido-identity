@@ -102,7 +102,7 @@ class AuthnTypesTest {
     void spi_defaults_keep_v0_2_implementations_working() {
         TokenMinter minter = request -> null;
         assertThatThrownBy(() -> minter.mintIdToken(null)).isInstanceOf(UnsupportedOperationException.class);
-        TokenSigner signer = (String json, SigningKey key) -> "signed:" + json;
-        assertThat(signer.sign("{}", null, "at+jwt")).isEqualTo("signed:{}");
+        TokenSigner signer = (String json, SigningKey key, String type) -> type + ":" + json;
+        assertThat(signer.sign("{}", null)).isEqualTo("null:{}");
     }
 }

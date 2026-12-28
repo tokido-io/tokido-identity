@@ -21,7 +21,9 @@ import java.util.Objects;
  *                       used one-time codes on the server
  * @param authentication result of earlier steps, or null while nobody is authenticated
  * @param callbackUri    where an external party must send the browser back to; differs per step; non-null
- * @param now            the engine's current time; non-null
+ * @param now            when handling of this request began, by the engine's clock. A step that creates a user or
+ *                       changes the password must use it, and not a later time, for {@code User.loginsValidFrom}, or
+ *                       it ends the login it is part of; non-null
  */
 @API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
 public record AuthnContext(

@@ -24,4 +24,10 @@ public record MintedToken(String value, Instant issuedAt, Instant expiresAt) {
             throw new IllegalArgumentException("expiresAt must be after issuedAt");
         }
     }
+
+    /** Omits the token. */
+    @Override
+    public String toString() {
+        return "MintedToken[issuedAt=" + issuedAt + ", expiresAt=" + expiresAt + "]";
+    }
 }

@@ -10,6 +10,7 @@ import io.tokido.identity.protocol.JsonWebKeySet;
 import org.apiguardian.api.API;
 
 import java.security.interfaces.RSAPublicKey;
+import java.time.Instant;
 import java.util.List;
 
 /** Builds a public {@link JsonWebKeySet} from a {@link KeyStore}'s verification keys. */
@@ -19,8 +20,9 @@ public final class Jwks {
     private Jwks() {
     }
 
-    public static JsonWebKeySet from(KeyStore store) {
+    public static JsonWebKeySet from(KeyStore store, Instant now) {
         List<JsonWebKey> keys = store.verificationKeys().stream()
+                .filter(key -> key.validAt(now))
                 .map(Jwks::toJwk)
                 .toList();
         return new JsonWebKeySet(keys);

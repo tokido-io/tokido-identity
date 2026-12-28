@@ -212,6 +212,32 @@ class OidcFederationStepTest {
     }
 
     @Test
+    void a_withdrawn_key_is_not_trusted_for_long() {
+        assertThat(login()).isInstanceOf(AuthnResult.Success.class);
+        published = List.of(key("k2"));
+        now = NOW.plus(Duration.ofHours(13));
+        idToken.put("exp", Date.from(now.plusSeconds(300)));
+        assertThat(login()).isEqualTo(FAILED);
+    }
+
+    @Test
+    void failed_discovery_is_not_repeated_at_once_and_old_metadata_bridges_it() {
+        String right = issuer;
+        metadata.put("issuer", "https://wrong.example");
+        assertThat(run(Map.of(LoginOption.FIELD, "up"), Map.of(), null)).isEqualTo(FAILED);
+        metadata.put("issuer", right);
+        assertThat(run(Map.of(LoginOption.FIELD, "up"), Map.of(), null)).isEqualTo(FAILED);
+        now = NOW.plus(UpstreamClient.RETRY_AFTER);
+        assertThat(start().location().toString()).startsWith(issuer);
+
+        metadata.put("issuer", "https://wrong.example");
+        now = NOW.plus(Duration.ofHours(13));
+        assertThat(start().location().toString()).startsWith(issuer);
+        now = now.plusSeconds(1);
+        assertThat(start().location().toString()).startsWith(issuer);
+    }
+
+    @Test
     void does_nothing_unless_chosen() {
         assertThat(run(Map.of(), Map.of(), null)).isInstanceOf(AuthnResult.Skip.class);
         assertThat(run(Map.of("username", "a"), Map.of("state", "s"), null)).isInstanceOf(AuthnResult.Skip.class);

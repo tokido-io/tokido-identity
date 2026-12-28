@@ -55,6 +55,9 @@ public final class TokenEndpoint {
                 throw new OAuthException(OAuthError.INVALID_REQUEST, "missing grant_type");
             }
             GrantHandler handler = registry.get(grantType);
+            if (!client.allowedGrantTypes().contains(grantType)) {
+                throw new OAuthException(OAuthError.UNAUTHORIZED_CLIENT, "client is not permitted to use this grant");
+            }
             TokenRequest request = new TokenRequest(grantType, parseScopes(form.get("scope")), form);
             TokenResponse response = handler.handle(new GrantContext(request, client, minter));
             events.publish(new IdentityEvent.TokenIssued(clock.instant(), client.clientId(), grantType,

@@ -20,6 +20,12 @@ public sealed interface AuthorizeResult {
             Objects.requireNonNull(location, "location");
             Objects.requireNonNull(browser, "browser");
         }
+
+        /** Omits the parameters, which can hold a code. */
+        @Override
+        public String toString() {
+            return "Redirect[location=" + location.replaceAll("[?#].*", "") + "]";
+        }
     }
 
     /** Render a page. */

@@ -22,7 +22,7 @@ import java.util.Set;
  * @param stepState      state per step id
  * @param pendingStep    step waiting for an external callback, or null
  * @param authentication result so far, or null
- * @param authenticatedAt when {@code authentication} was accepted here, or null
+ * @param authenticatedAt when {@code authentication} was last confirmed here, or null
  */
 record Interaction(String csrf, Instant expiresAt, Map<String, String> params, Set<String> completed,
                    Map<String, Map<String, String>> stepState, String pendingStep, Authentication authentication,
@@ -42,7 +42,7 @@ record Interaction(String csrf, Instant expiresAt, Map<String, String> params, S
         }
         if (authentication != null) {
             m.put("auth", authToMap(authentication));
-            m.put("at", authenticatedAt.getEpochSecond());
+            putLoginAt(m, authenticatedAt);
         }
         return m;
     }
@@ -55,7 +55,7 @@ record Interaction(String csrf, Instant expiresAt, Map<String, String> params, S
         return new Interaction((String) m.get("csrf"), epoch(m.get("exp")), (Map<String, String>) m.get("req"),
                 new LinkedHashSet<>((List<String>) m.get("done")), steps, (String) m.get("wait"),
                 auth == null ? null : authFromMap((Map<String, Object>) auth),
-                auth == null ? null : epoch(m.get("at")));
+                auth == null ? null : loginAt(m));
     }
 
     static Map<String, Object> authToMap(Authentication a) {
@@ -73,6 +73,17 @@ record Interaction(String csrf, Instant expiresAt, Map<String, String> params, S
     static Authentication authFromMap(Map<String, Object> m) {
         return new Authentication((String) m.get("sub"), epoch(m.get("time")), (String) m.get("acr"),
                 new LinkedHashSet<>((List<String>) m.get("amr")));
+    }
+
+    /** The milliseconds are apart, so that versions before 0.11 can read the seconds. */
+    static void putLoginAt(Map<String, Object> m, Instant at) {
+        m.put("at", at.getEpochSecond());
+        m.put("ms", at.getNano() / 1_000_000);
+    }
+
+    static Instant loginAt(Map<String, Object> m) {
+        Instant at = epoch(m.get("at"));
+        return m.get("ms") instanceof Number ms ? at.plusMillis(ms.longValue()) : at;
     }
 
     static Instant epoch(Object value) {

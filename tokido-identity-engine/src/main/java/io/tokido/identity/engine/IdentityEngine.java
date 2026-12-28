@@ -126,7 +126,7 @@ public final class IdentityEngine {
     }
 
     public JsonWebKeySet jwks() {
-        return Jwks.from(keyStore);
+        return Jwks.from(keyStore, clock.instant());
     }
 
     public String discoveryJson() {
@@ -440,7 +440,7 @@ public final class IdentityEngine {
             List<String> authMethods = methods.stream()
                     .map(ClientAuthenticationMethod::wireValue).sorted().toList();
 
-            OwnTokens ownTokens = new OwnTokens(config.issuer(), keyStore);
+            OwnTokens ownTokens = new OwnTokens(config.issuer(), keyStore, clock);
             ActiveTokens activeTokens = new ActiveTokens(ownTokens, clientStore, grantStore, userStore, clock);
             TokenManagementEndpoint management = new TokenManagementEndpoint(authenticator, activeTokens, ownTokens,
                     grantStore, events, clock);
@@ -461,7 +461,7 @@ public final class IdentityEngine {
                     Discovery.endpoint(config.issuer(), "login"),
                     Discovery.endpoint(config.issuer(), "login/callback"),
                     clientStore, userStore, grantStore, consentStore, encryptionKeyStore, List.copyOf(steps),
-                    new IdTokenHints(config.issuer(), keyStore), userClaims, events, clock, secretSource,
+                    new IdTokenHints(config.issuer(), keyStore, clock), userClaims, events, clock, secretSource,
                     codeTtl, interactionTtl, sessionTtl));
         }
     }

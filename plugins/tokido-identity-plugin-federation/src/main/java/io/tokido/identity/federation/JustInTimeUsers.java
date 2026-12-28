@@ -5,7 +5,6 @@ import io.tokido.identity.user.UserStore;
 import org.apiguardian.api.API;
 
 import java.nio.charset.StandardCharsets;
-import java.time.InstantSource;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -29,7 +28,6 @@ public final class JustInTimeUsers implements FederatedAccounts {
     private final UserStore users;
     private final Consumer<User> create;
     private final BiConsumer<String, Map<String, Object>> updateClaims;
-    private final InstantSource clock;
 
     /**
      * @param create       creates a user, e.g. {@code JdbcUserStore::save}
@@ -37,15 +35,9 @@ public final class JustInTimeUsers implements FederatedAccounts {
      */
     public JustInTimeUsers(UserStore users, Consumer<User> create,
                            BiConsumer<String, Map<String, Object>> updateClaims) {
-        this(users, create, updateClaims, InstantSource.system());
-    }
-
-    JustInTimeUsers(UserStore users, Consumer<User> create, BiConsumer<String, Map<String, Object>> updateClaims,
-                    InstantSource clock) {
         this.users = Objects.requireNonNull(users, "users");
         this.create = Objects.requireNonNull(create, "create");
         this.updateClaims = Objects.requireNonNull(updateClaims, "updateClaims");
-        this.clock = clock;
     }
 
     @Override
@@ -57,7 +49,7 @@ public final class JustInTimeUsers implements FederatedAccounts {
         Optional<User> known = users.findBySubject(subject);
         if (known.isEmpty()) {
             // If the user existed before and was deleted, logins of that time must not come back to life.
-            create.accept(new User(subject, subject, null, true, clock.instant(), claims));
+            create.accept(new User(subject, subject, null, true, identity.loginAt(), claims));
         } else if (!known.get().claims().equals(claims)) {
             updateClaims.accept(subject, claims);
         }

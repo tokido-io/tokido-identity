@@ -34,6 +34,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Flow;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
 
 /** Talks to one provider and checks what it returns (OpenID Connect Core §3.1.3). Caches its metadata and keys. */
@@ -41,6 +42,9 @@ final class UpstreamClient {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
     private static final Duration METADATA_TTL = Duration.ofHours(12);
+    /** After a failed attempt, logins fail at once for this long, or an unreachable provider would tie up all threads. */
+    static final Duration RETRY_AFTER = Duration.ofSeconds(30);
+    private static final Duration WAIT_FOR_OTHERS = Duration.ofSeconds(2);
     /** Limits how often tokens with an unknown key can make us fetch the key set again. */
     private static final Duration KEY_REFRESH = Duration.ofMinutes(1);
     static final Duration CLOCK_SKEW = Duration.ofMinutes(1);
@@ -60,17 +64,60 @@ final class UpstreamClient {
     private final HttpClient http;
     private volatile Metadata metadata;
     private volatile Keys keys;
+    private final ReentrantLock loading = new ReentrantLock();
+    private volatile Instant retryAt = Instant.MIN;
 
     UpstreamClient(UpstreamProvider provider, HttpClient http) {
         this.provider = provider;
         this.http = http;
     }
 
+    /** The provider's metadata. An old copy is used while a new one cannot be loaded. */
     Metadata metadata(Instant now) {
         Metadata known = metadata;
         if (known != null && now.isBefore(known.loadedAt().plus(METADATA_TTL))) {
             return known;
         }
+        if (now.isBefore(retryAt) || !lock()) {
+            return orUnavailable(known);
+        }
+        try {
+            if (metadata != known) {
+                return metadata; // another thread was faster
+            }
+            if (now.isBefore(retryAt)) {
+                return orUnavailable(known);
+            }
+            metadata = load(now);
+            return metadata;
+        } catch (FederationException e) {
+            retryAt = now.plus(RETRY_AFTER);
+            if (known == null) {
+                throw e;
+            }
+            return known;
+        } finally {
+            loading.unlock();
+        }
+    }
+
+    private boolean lock() {
+        try {
+            return loading.tryLock(WAIT_FOR_OTHERS.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    private Metadata orUnavailable(Metadata known) {
+        if (known == null) {
+            throw new FederationException("the discovery document could not be loaded; trying again shortly");
+        }
+        return known;
+    }
+
+    private Metadata load(Instant now) {
         String issuer = provider.issuer().toString();
         Map<String, Object> json = json(get(URI.create((issuer.endsWith("/")
                 ? issuer.substring(0, issuer.length() - 1) : issuer) + "/.well-known/openid-configuration"), null));
@@ -78,12 +125,11 @@ final class UpstreamClient {
             throw new FederationException("discovery document is for another issuer: " + json.get("issuer"));
         }
         Object methods = json.get("token_endpoint_auth_methods_supported");
-        metadata = new Metadata(endpoint(json, "authorization_endpoint"), endpoint(json, "token_endpoint"),
+        return new Metadata(endpoint(json, "authorization_endpoint"), endpoint(json, "token_endpoint"),
                 endpoint(json, "jwks_uri"),
                 json.get("userinfo_endpoint") == null ? null : endpoint(json, "userinfo_endpoint"),
                 !(methods instanceof List<?> list) || list.contains("client_secret_basic"),
                 Boolean.TRUE.equals(json.get("authorization_response_iss_parameter_supported")), now);
-        return metadata;
     }
 
     Tokens exchange(Metadata metadata, String code, URI redirectUri, String verifier) {
@@ -152,6 +198,9 @@ final class UpstreamClient {
             throw new FederationException("ID token uses algorithm " + algorithm);
         }
         Keys known = keys;
+        if (known != null && !now.isBefore(known.loadedAt().plus(METADATA_TTL))) {
+            known = null; // the provider may have withdrawn a key since
+        }
         if (known != null && matches(known.set(), jwt)) {
             return;
         }

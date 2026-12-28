@@ -40,6 +40,9 @@ FederatedAccounts staffOnly(JdbcUserStore users) {
 }
 ```
 
+When you create users yourself, set `loginsValidFrom` to `identity.loginAt()` or null. A later time ends the very login
+that creates the user.
+
 To keep someone out, disable their user. A deleted one is created again at the next login.
 
 Existing users are never linked because the email address matches: whoever could set that address at the other provider

@@ -55,7 +55,8 @@ other stores stay in place. For a provider without user login, set `tokido.ident
 Keys are created on first use and replaced every 90 days (`tokido.identity.jdbc.rotate-keys-after`). A new key is
 published an hour before it is used, and the old one is accepted until everything made with it has expired.
 
-If the master key is lost or leaked, set a new one and delete all rows of `tokido_key`. New keys are created at the next
+If the master key is lost or leaked, **stop all instances first**; one that still runs would write keys with the old master
+key again. Then set a new master key and delete all rows of `tokido_key`. New keys are created at the next
 start, so users must log in again and access tokens already issued stop working.
 
 ## Cleanup

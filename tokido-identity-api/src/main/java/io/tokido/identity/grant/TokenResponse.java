@@ -33,4 +33,10 @@ public record TokenResponse(String accessToken, String tokenType, Duration expir
     public TokenResponse(String accessToken, String tokenType, Duration expiresIn, Set<String> scope) {
         this(accessToken, tokenType, expiresIn, scope, null, null);
     }
+
+    /** Omits the tokens. */
+    @Override
+    public String toString() {
+        return "TokenResponse[tokenType=" + tokenType + ", expiresIn=" + expiresIn + ", scope=" + scope + "]";
+    }
 }

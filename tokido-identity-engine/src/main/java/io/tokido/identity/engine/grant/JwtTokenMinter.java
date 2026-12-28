@@ -11,6 +11,7 @@ import io.tokido.identity.grant.IdTokenRequest;
 import io.tokido.identity.grant.MintedToken;
 import io.tokido.identity.grant.TokenMinter;
 import io.tokido.identity.key.KeyStore;
+import io.tokido.identity.key.SigningKey;
 import io.tokido.identity.signing.TokenSigner;
 import org.apiguardian.api.API;
 
@@ -148,7 +149,11 @@ public final class JwtTokenMinter implements TokenMinter {
     }
 
     private MintedToken sign(Map<String, Object> claims, String type, Instant issuedAt, Instant expiresAt) {
-        return new MintedToken(signer.sign(Json.write(claims), keyStore.currentSigningKey(), type), issuedAt, expiresAt);
+        SigningKey key = keyStore.currentSigningKey();
+        if (!key.toVerificationKey().validAt(clock.instant())) {
+            throw new IllegalStateException("the current signing key " + key.kid() + " has expired");
+        }
+        return new MintedToken(signer.sign(Json.write(claims), key, type), issuedAt, expiresAt);
     }
 
     private static Duration positive(Duration ttl, String name) {

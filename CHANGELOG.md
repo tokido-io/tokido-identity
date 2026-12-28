@@ -5,10 +5,26 @@ minor versions may contain breaking changes, which are listed under **Breaking**
 
 ## 0.11.0 — 2026-12-28
 
+### Security
+Fixes from a security review of the whole code. The first three affect earlier versions, too; please update.
+- `User.withPassword` and `loginsValidFrom` also end logins of the same second, and logins whose old password was still being checked.
+- With a session, no login step runs, so a step that applied only to some clients could be avoided by logging in to another client first. Override the new `AuthnStep.acceptsSession` in such a step.
+- The engine checks that a client is registered for a grant type before it runs a custom `GrantHandler`.
+- Signing keys past `notAfter` are no longer published, accepted or used.
+- Federation loads the provider's keys anew every 12 hours, so withdrawn ones stop counting, and does not wait again for a provider that just failed.
+- `JdbcClientStore.delete` also deletes the client's codes, refresh tokens and consent.
+- `toString()` of types that hold tokens, secrets or codes no longer prints them.
+- A disabled user who completes a login step is recorded as `LoginFailed` instead of `LoginSucceeded`.
+
 ### Added
+- `User.disabled(Instant)` disables a user and ends the earlier logins, which would otherwise work again once the user is enabled.
+- `FederatedIdentity.loginAt`, the time from which a new user's logins count.
+- `SigningKey.privateKey` may be null if your own `TokenSigner` holds the key, e.g. in an HSM.
 - Every public type is marked with `@API` as supported or `INTERNAL`, and [Stability and upgrades](https://tokido-io.github.io/tokido-identity/stability/) says what that means. CI compares the supported types with the latest release.
 
 ### Breaking
+- A custom `TokenSigner` must implement `sign(claims, key, type)`; the variant without `type` is now the default method. The old default dropped `typ`, by which APIs tell access tokens from ID tokens.
+- A login step or `FederatedAccounts` that creates a user or changes a password during the login must pass `AuthnContext.now` or `FederatedIdentity.loginAt` as `loginsValidFrom`. A later time, such as `Instant.now()`, ends the login it is part of.
 - Types that were public only for other modules are now marked `INTERNAL`, such as `Discovery`, `Json`, `JwtTokenMinter`, `UserTokens` and `Fixtures`. Nothing was removed, but they may change in any version.
 
 ## 0.10.0 — 2026-12-28

@@ -37,4 +37,10 @@ public record IdTokenRequest(String grantType, RegisteredClient client, Authenti
                           Set<String> scopes, String nonce, String accessToken) {
         this(grantType, client, authentication, scopes, nonce, accessToken, Map.of());
     }
+
+    /** Omits the access token and personal data. */
+    @Override
+    public String toString() {
+        return "IdTokenRequest[grantType=" + grantType + ", client=" + client.clientId() + ", scopes=" + scopes + "]";
+    }
 }

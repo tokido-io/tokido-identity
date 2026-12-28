@@ -78,6 +78,13 @@ public record RegisteredClient(
         }
     }
 
+    /** Omits the secret hash. */
+    @Override
+    public String toString() {
+        return "RegisteredClient[clientId=" + clientId + ", clientName=" + clientName + ", public=" + (secretHash == null)
+                + ", grantTypes=" + allowedGrantTypes + ", scopes=" + allowedScopes + "]";
+    }
+
     /** A client without post-logout redirect URIs. */
     public RegisteredClient(String clientId, String secretHash, String clientName, Set<String> redirectUris,
                             Set<String> allowedGrantTypes, Set<String> allowedScopes,

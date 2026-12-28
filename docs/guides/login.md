@@ -101,8 +101,9 @@ scopes. Any client can force the page with `prompt=consent`.
 ## Sessions
 
 Login state and the session live in two encrypted cookies (`__Host-tokido-login`, `__Host-tokido-session`), so any
-instance can continue a login and no session table is needed. A session lasts 8 hours by default. Disabling a user ends
-their session and refresh tokens, and invalidates their access tokens at `/userinfo` and `/introspect`.
+instance can continue a login and no session table is needed. A session lasts 8 hours by default. While a user is
+disabled, their session, refresh tokens and, at `/userinfo` and `/introspect`, access tokens do not work. **Disable users
+with** `users.save(user.disabled(Instant.now()))`, or they work again once the user is enabled.
 
 **When a password is reset, end the earlier logins too**: `users.save(user.withPassword(hash, Instant.now()))`. This
 sets `loginsValidFrom`; sessions and tokens from before that instant stop working. To end them without a new password,
@@ -155,6 +156,18 @@ class OneTimeCodeStep implements AuthnStep {
 
 A step that returns `Skip` because nobody is authenticated yet runs again once somebody is.
 
+**With a session, no step runs.** If a step depends on the client, e.g. a one-time code only for the admin console,
+override `acceptsSession`; otherwise a user who logged in to another client gets in without it:
+
+```java
+public boolean acceptsSession(AuthnContext ctx) {
+    return !ctx.client().clientId().equals("admin") || ctx.authentication().amr().contains("otp");
+}
+```
+
+**Changing the password in a step:** save `user.withPassword(hash, ctx.now())`. With a later time, the login it is part
+of ends, too.
+
 **Count attempts on the server**, e.g. per user in your database. The `state` a step keeps between pages is encrypted in
 a cookie: users cannot read or change it, but can send an earlier one again, which resets a counter kept there.
 
@@ -185,7 +198,8 @@ and returns HTML. Extend `DefaultInteractionRenderer` to change only some pages.
 ## Before production
 
 - Serve over `https`; the cookies then get the `Secure` flag and the `__Host-` prefix.
-- **Throttle password attempts.** The library does not: do it at your proxy, or in the `UserStore` or your own step. Limit
+- **Throttle `/login`.** The library does not: do it at your proxy, or in the `UserStore` or your own step. This limits
+  password guessing, and logins through a slow external provider, which occupy a thread for up to 10 seconds. Limit
   `/token`, `/introspect` and `/revoke` too: checking a client secret is deliberately slow.
 - Use a `GrantStore` and key stores shared by all instances. The in-memory ones are for development.
 - If you use Spring Security in the same application, permit the endpoints above and disable its CSRF check for them.

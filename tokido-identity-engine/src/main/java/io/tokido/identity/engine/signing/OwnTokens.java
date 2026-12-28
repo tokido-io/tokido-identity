@@ -10,6 +10,7 @@ import org.apiguardian.api.API;
 
 import java.net.URI;
 import java.security.interfaces.RSAPublicKey;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
@@ -20,10 +21,12 @@ public final class OwnTokens {
 
     private final URI issuer;
     private final KeyStore keys;
+    private final Clock clock;
 
-    public OwnTokens(URI issuer, KeyStore keys) {
+    public OwnTokens(URI issuer, KeyStore keys, Clock clock) {
         this.issuer = Objects.requireNonNull(issuer, "issuer");
         this.keys = Objects.requireNonNull(keys, "keys");
+        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     /** Claims of a JWT signed by us with our issuer, expired or not; empty for anything else. */
@@ -36,7 +39,7 @@ public final class OwnTokens {
                 return Optional.empty();
             }
             for (VerificationKey key : keys.verificationKeys()) {
-                if (key.kid().equals(jwt.getHeader().getKeyID())
+                if (key.kid().equals(jwt.getHeader().getKeyID()) && key.validAt(clock.instant())
                         && jwt.verify(new RSASSAVerifier((RSAPublicKey) key.publicKey()))) {
                     return Optional.of(claims);
                 }
@@ -49,7 +52,7 @@ public final class OwnTokens {
 
     /**
      * Claims of an unexpired access token we issued. ID tokens are told apart by {@code scope}, a reserved claim
-     * that only access tokens carry; {@code typ} is not reliable because a custom signer may omit it.
+     * that only access tokens carry; {@code typ} is not relied on because a custom signer may omit it.
      */
     public Optional<JWTClaimsSet> verifyAccessToken(String token, Instant now) {
         return verifySignature(token).filter(claims -> claims.getClaim("scope") instanceof String

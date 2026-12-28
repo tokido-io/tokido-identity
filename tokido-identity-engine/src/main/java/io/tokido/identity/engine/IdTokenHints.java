@@ -6,6 +6,7 @@ import io.tokido.identity.key.KeyStore;
 import org.apiguardian.api.API;
 
 import java.net.URI;
+import java.time.Clock;
 import java.util.Optional;
 
 /** Reads the subject of an {@code id_token_hint}. An expired hint is fine; a foreign or forged one is not. */
@@ -14,8 +15,8 @@ public final class IdTokenHints {
 
     private final OwnTokens tokens;
 
-    public IdTokenHints(URI issuer, KeyStore keys) {
-        this.tokens = new OwnTokens(issuer, keys);
+    public IdTokenHints(URI issuer, KeyStore keys, Clock clock) {
+        this.tokens = new OwnTokens(issuer, keys, clock);
     }
 
     /** The claims of an ID token this provider issued, expired or not. An access token does not count. */

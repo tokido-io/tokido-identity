@@ -31,10 +31,10 @@ class JustInTimeUsersTest {
     }, (subject, claims) -> {
         User u = users.get(subject);
         users.put(subject, new User(subject, u.username(), u.passwordHash(), u.enabled(), u.loginsValidFrom(), claims));
-    }, () -> NOW);
+    });
 
     private String login(String issuer, String subject, Map<String, Object> claims) {
-        return accounts.resolve(new FederatedIdentity("up", URI.create(issuer), subject, claims)).orElseThrow();
+        return accounts.resolve(new FederatedIdentity("up", URI.create(issuer), subject, claims, NOW)).orElseThrow();
     }
 
     @Test
