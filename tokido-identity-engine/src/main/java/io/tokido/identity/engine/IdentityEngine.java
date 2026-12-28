@@ -103,6 +103,10 @@ public final class IdentityEngine {
         Map<String, Object> more = new LinkedHashMap<>();
         if (authorizationEndpoint != null) {
             more.put("authorization_response_iss_parameter_supported", true);
+            more.put("claims_parameter_supported", true);
+            if (!authorizationEndpoint.acrValues().isEmpty()) {
+                more.put("acr_values_supported", authorizationEndpoint.acrValues());
+            }
         }
         if (tokenManagement != null) {
             // Introspection is not open to public clients.
@@ -401,13 +405,15 @@ public final class IdentityEngine {
                         + (encryptionKeyStore == null ? " encryptionKeyStore" : ""));
             }
             Events events = new Events(eventListeners);
+            ScopeClaims userClaims = new ScopeClaims(scopeClaims);
             List<GrantHandler> handlers = new ArrayList<>();
             if (grantHandlers != null) {
                 handlers.addAll(grantHandlers);
             } else {
                 handlers.add(new ClientCredentialsGrantHandler());
                 if (interactive) {
-                    UserTokens userTokens = new UserTokens(grantStore, secretSource, refreshTokenTtl, events);
+                    UserTokens userTokens = new UserTokens(grantStore, secretSource, refreshTokenTtl, userClaims,
+                            events);
                     handlers.add(new AuthorizationCodeGrantHandler(grantStore, userStore, userTokens, clock));
                     handlers.add(new RefreshTokenGrantHandler(grantStore, userStore, userTokens, clock));
                 }
@@ -439,13 +445,12 @@ public final class IdentityEngine {
                 return new IdentityEngine(config, keyStore, clock, endpoint, grantTypes, authMethods, null, null, null,
                         management);
             }
-            ScopeClaims userClaims = new ScopeClaims(scopeClaims);
             UserInfoEndpoint userInfo = new UserInfoEndpoint(config.issuer(), activeTokens, userStore, userClaims);
             return new IdentityEngine(config, keyStore, clock, endpoint, grantTypes, authMethods,
-                    authorizationEndpoint(events), userInfo, userClaims, management);
+                    authorizationEndpoint(userClaims, events), userInfo, userClaims, management);
         }
 
-        private AuthorizationEndpoint authorizationEndpoint(Events events) {
+        private AuthorizationEndpoint authorizationEndpoint(ScopeClaims userClaims, Events events) {
             List<AuthnStep> steps = new ArrayList<>(authnSteps != null ? authnSteps : List.of(new PasswordAuthnStep(userStore,
                     passwordHasher != null ? passwordHasher : new Pbkdf2PasswordHasher())));
             steps.addAll(extraAuthnSteps);
@@ -453,7 +458,7 @@ public final class IdentityEngine {
                     Discovery.endpoint(config.issuer(), "login"),
                     Discovery.endpoint(config.issuer(), "login/callback"),
                     clientStore, userStore, grantStore, consentStore, encryptionKeyStore, List.copyOf(steps),
-                    new IdTokenHints(config.issuer(), keyStore), events, clock, secretSource,
+                    new IdTokenHints(config.issuer(), keyStore), userClaims, events, clock, secretSource,
                     codeTtl, interactionTtl, sessionTtl));
         }
     }

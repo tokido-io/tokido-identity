@@ -14,10 +14,11 @@
 | `tokido.identity.interaction-ttl` | `PT15M` | Time a user has to log in. |
 | `tokido.identity.session-ttl` | `PT8H` | Absolute session lifetime. |
 | `tokido.identity.password-login` | `true` | Register the built-in password step. |
+| `tokido.identity.password-acr` | none | [Authentication level](login.md#authentication-levels) (`acr`) a password login has in your policy. |
 | `tokido.identity.scope-claims.<scope>` | none | User claims released by a custom scope. |
 | `tokido.identity.federation.<id>.*` | none | [Other providers](federation.md): `issuer`, `client-id`, `client-secret`, `label`, `scopes`. |
 | `tokido.identity.jdbc.master-key` | required with `tokido-identity-jdbc` | 32 bytes in Base64; encrypts the keys in the [database](storage.md). |
-| `tokido.identity.jdbc.create-schema` | `false` | Create missing tables at startup. |
+| `tokido.identity.jdbc.create-schema` | `false` | Create missing tables and columns at startup. |
 | `tokido.identity.jdbc.users` | `true` | Keep users in the database, which enables user login. |
 | `tokido.identity.jdbc.rotate-keys-after` | `P90D` | Age at which signing and cookie keys are replaced. |
 

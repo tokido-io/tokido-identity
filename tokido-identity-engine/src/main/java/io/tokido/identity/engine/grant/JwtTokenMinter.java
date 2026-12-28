@@ -101,6 +101,7 @@ public final class JwtTokenMinter implements TokenMinter {
 
         Map<String, Object> claims = enriched(new ClaimsContext("id_token", request.grantType(),
                 request.client(), authentication.subject(), request.scopes()));
+        request.additionalClaims().forEach((k, v) -> putUnlessReserved(claims, k, v));
         claims.put("iss", config.issuer().toString());
         claims.put("sub", authentication.subject());
         claims.put("aud", request.client().clientId());

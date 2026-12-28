@@ -31,10 +31,11 @@ configure-and-run product like Keycloak.
 | Token introspection and revocation | 0.7 |
 | Database storage with encrypted, self-rotating keys | 0.8 |
 | Login through other OpenID Connect providers | 0.9 |
+| Single claims (`claims` parameter) and authentication levels (`acr`) | 0.10 |
 
-Every module of the OpenID Foundation's Basic OP test plan completes without a failure
-([results](docs/conformance.md)). The project is not certified yet. Next: OpenID certification and the stable 1.0 API; see the
-[roadmap](docs/ROADMAP.md).
+Every module of the OpenID Foundation's Basic OP and Config OP test plans completes without a failure or a warning
+([results](docs/conformance.md)). The project is not certified yet; certification is the last step before 1.0. Next:
+logout started by the client; see the [roadmap](docs/ROADMAP.md).
 
 ## Modules
 

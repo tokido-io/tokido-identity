@@ -3,6 +3,7 @@ package io.tokido.identity.authn;
 import org.apiguardian.api.API;
 
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Plugin extension point for authenticating users. Registered steps run in order; each may be skipped,
@@ -21,6 +22,14 @@ public interface AuthnStep {
 
     /** Unique, stable id of letters, digits, {@code -} and {@code _}. Part of {@link AuthnContext#callbackUri()}. */
     String id();
+
+    /**
+     * Authentication context classes ({@code acr}) a login with this step can reach. Advertised to clients, which may
+     * demand one: see {@link AuthorizationRequest#acrRequired()}.
+     */
+    default Set<String> acrValues() {
+        return Set.of();
+    }
 
     /** Run this step. Must not throw for bad user input; return a prompt with an error instead. */
     AuthnResult authenticate(AuthnContext context);

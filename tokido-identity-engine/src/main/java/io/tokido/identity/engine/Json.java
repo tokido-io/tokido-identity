@@ -20,6 +20,9 @@ public final class Json {
      * @throws IllegalArgumentException if {@code json} is not a JSON object
      */
     public static Map<String, Object> parse(String json) {
+        if (!json.stripLeading().startsWith("{")) {
+            throw new IllegalArgumentException("not a JSON object"); // the parser reads [] as an empty object
+        }
         try {
             return JSONObjectUtils.parse(json);
         } catch (java.text.ParseException e) {

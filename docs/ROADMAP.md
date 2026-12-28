@@ -2,7 +2,7 @@
 
 > A framework/SDK for building your own OIDC/OAuth 2.x identity provider in Java — pluggable, conformant, native-ready.
 
-> **Status (2026-12-28): v0.9 complete (`0.9.0`).** Authorization code flow with PKCE, ID tokens, UserInfo, refresh tokens, login and consent pages; all 35 modules of the OIDF Basic OP plan complete without a failure ([results](conformance.md)). **Next: v1.0 — certification and API freeze.**
+> **Status (2026-12-28): v0.10 complete (`0.10.0`).** The Basic OP and Config OP plans of the OpenID Foundation complete without a failure or a warning ([results](conformance.md)). **Next: v0.11 — logout.** Certification is the last step before 1.0.
 
 This is the canonical roadmap for the project. It captures the direction, the locked decisions, the architecture, and the increment-by-increment plan from the first foundation through v1.0. Each `0.x` is an independently valuable, fully-tested slice; we build them in order, no skipping.
 
@@ -25,8 +25,8 @@ It is a **library/framework**, not a configure-and-run product like Keycloak. It
 | D3 | **Plugin system is the core value.** Four extension SPIs: `AuthnStep`, `GrantHandler`, `ClaimsEnricher`, `EventListener`. Built-in grants are themselves `GrantHandler`s with secure, non-trivially-overridable defaults. |
 | D4 | Persistence = storage SPIs + in-memory **dev module** + a **JDBC** module ([ADR-0014](adr/0014-jdbc-instead-of-jpa.md)). |
 | D5 | Login/consent = **sample, overridable** UI in the Spring adapter; engine stays headless. |
-| D6 | Strict OAuth 2.x/OIDC compliance; standard endpoints only; **OIDF conformance run continuously in CI from v0.1**; pursue **OpenID Basic OP certification** at/after v1.0. |
-| D7 | v1 protocol surface = core flows **+ introspection (RFC 7662) + revocation (RFC 7009)**. Logout/session-management deferred. |
+| D6 | Strict OAuth 2.x/OIDC compliance; standard endpoints only; **OIDF conformance run continuously in CI from v0.1**; **OpenID certification** is the last step before v1.0, once everything it covers complies. |
+| D7 | v1 protocol surface = core flows **+ introspection (RFC 7662) + revocation (RFC 7009)**. *Changed 2026-12-28:* RP-initiated logout joins v1 (v0.11), because clients cannot end the session without it. Back-channel logout and session management stay deferred. |
 | D8 | MFA deferred; returns post-v1 as `tokido-identity-plugin-mfa`. No standalone MFA library. |
 | D9 | First framework adapter = **Spring Boot**. |
 | D10 | OSS monorepo **`tokido-identity`**; single SemVer line + BOM; `groupId io.tokido`; Apache-2.0; Java 21; artifacts `tokido-identity-*`. |
@@ -104,14 +104,21 @@ Each increment below delivers working, tested software and runs OIDF conformance
 - **Deliver:** `tokido-identity-plugin-federation` — an `AuthnStep` delegating to an upstream OIDC IdP with mix-up defenses (`state`/`nonce`/PKCE/`iss` validation), JIT provisioning, no auto-link by unverified email.
 - **Accept:** log in to your app through tokido via an upstream OIDC provider.
 
-### v1.0 — Hardening + certification
-- **Deliver:** OIDF conformance green; **apply for OpenID Basic OP certification**; security pass; docs + 10-minute "hello IdP" quickstart; CONTRIBUTING / SECURITY.md / governance; native-readiness verification.
+### v0.10 — Full compliance ✅
+- **Deliver:** the `claims` request parameter; `acr` levels with `acr_values_supported` and essential `acr`; the Config OP plan in CI next to Basic OP; the mandatory features of OpenID Connect Core §15.1 checked one by one.
+- **Accept:** both plans complete without a failure or a warning.
+
+### v0.11 — Logout
+- **Deliver:** `end_session_endpoint` ([RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html)): `id_token_hint`, exact `post_logout_redirect_uri`, `state`, a confirmation page when the request does not prove who it is for.
+- **Accept:** OIDF plan `oidcc-rp-initiated-logout-certification-test-plan` completes without a failure.
+
+### v1.0 — API freeze + certification
+- **Deliver, in this order:** a review of the public API and its annotations; a second security review covering everything since `0.9.0`; stability and upgrade promises in the docs; then, as the last step, **OpenID certification** for the plans that run in CI.
 - **Accept:** the whole v1 design, conformant, certified, documented.
-- **Status:** the security review, its fixes and the dependency upgrades shipped with `0.9.0`. What remains is the certification application and feedback from real use before the API is frozen.
 
 ## Deferred (post-v1)
 
-RP-initiated / back-channel logout + session management; MFA plugin; `private_key_jwt`/mTLS client auth; native standalone runtime + FaaS adapters (Lambda/Azure/GCP); Quarkus adapter; reactive runtime support; richer resource/audience modeling; admin tooling; community plugin registry.
+Back-channel logout + session management; MFA plugin; `private_key_jwt`/mTLS client auth; native standalone runtime + FaaS adapters (Lambda/Azure/GCP); Quarkus adapter; reactive runtime support; richer resource/audience modeling; admin tooling; community plugin registry.
 
 ## Engineering ground rules
 

@@ -45,6 +45,9 @@ public enum OAuthError {
     /** {@code prompt=none} was requested but the user must give consent. */
     CONSENT_REQUIRED,
 
+    /** The login did not reach an authentication context class the client requires. */
+    UNMET_AUTHENTICATION_REQUIREMENTS,
+
     /** The {@code request} parameter is not supported. */
     REQUEST_NOT_SUPPORTED,
 

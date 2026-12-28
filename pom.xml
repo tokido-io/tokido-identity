@@ -6,7 +6,7 @@
 
     <groupId>io.tokido</groupId>
     <artifactId>tokido-identity-parent</artifactId>
-    <version>0.9.0</version>
+    <version>0.10.0</version>
     <packaging>pom</packaging>
 
     <name>Tokido Identity Parent</name>
@@ -52,7 +52,7 @@
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.build.outputTimestamp>2026-06-26T00:00:00Z</project.build.outputTimestamp>
-        <tokido.version>0.9.0</tokido.version>
+        <tokido.version>0.10.0</tokido.version>
         <nimbus.version>10.11.1</nimbus.version>
         <junit.version>6.1.3</junit.version>
         <assertj.version>3.27.7</assertj.version>

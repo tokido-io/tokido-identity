@@ -50,7 +50,18 @@ tokido.identity.scope-claims:
   roles: groups, department
 ```
 
-ID tokens carry only protocol claims. To put more into them, use a [`ClaimsEnricher`](extending.md#claimsenricher).
+A client can also ask for single claims, at `/userinfo` or in the ID token, with the
+[`claims` parameter](https://openid.net/specs/openid-connect-core-1_0.html#ClaimsParameter):
+
+```json
+{"id_token": {"email": {"essential": true}}, "userinfo": {"name": null}}
+```
+
+It gets a claim only if one of its registered scopes releases it; others are ignored. On the consent page the user sees
+the scope the claim belongs to. Access tokens list claims requested for `/userinfo` in `userinfo_claims`.
+
+Otherwise ID tokens carry only protocol claims. To always put more into them, use a
+[`ClaimsEnricher`](extending.md#claimsenricher).
 
 ## Refresh tokens
 
@@ -127,6 +138,22 @@ A step that returns `Skip` because nobody is authenticated yet runs again once s
 a cookie: users cannot read or change it, but can send an earlier one again, which resets a counter kept there.
 
 Set `tokido.identity.password-login=false` to remove the built-in password step.
+
+## Authentication levels
+
+`acr` in the ID token says how well the user was authenticated. The values are yours to define. Give the password step
+one with `tokido.identity.password-acr`, and return the levels your own step can reach from `AuthnStep.acrValues()`;
+discovery then lists them in `acr_values_supported`.
+
+A client asks for a level in two ways:
+
+- `acr_values=2` is a wish. The login succeeds at any level, and the client must check `acr`.
+- `claims={"id_token":{"acr":{"essential":true,"values":["2"]}}}` is a demand. A session of another level is not
+  enough: the user logs in again. If the login does not reach the level either, the client gets the error
+  `unmet_authentication_requirements`.
+
+A step sees both in `context.request().acrValues()`, so the one-time code above could return `Skip` unless `"2"` is asked
+for.
 
 ## Your own pages
 

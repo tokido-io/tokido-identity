@@ -1,6 +1,7 @@
 package io.tokido.identity.test;
 
 import io.tokido.identity.authn.Authentication;
+import io.tokido.identity.claims.ClaimsRequest;
 import io.tokido.identity.grant.AuthorizationCode;
 import io.tokido.identity.grant.GrantStore;
 import io.tokido.identity.grant.Redemption;
@@ -36,7 +37,7 @@ public abstract class GrantStoreContract {
         return new AuthorizationCode(hash, "grant-" + hash, "c1", "https://app.example.com/cb",
                 Set.of("openid", "email"), "nonce", "challenge",
                 new Authentication("user-1", NOW.minusSeconds(5), "acr-1", Set.of("pwd", "otp")),
-                NOW, NOW.plusSeconds(60));
+                NOW, NOW.plusSeconds(60), new ClaimsRequest(Set.of("email", "name"), Set.of("address")));
     }
 
     @Test
@@ -73,7 +74,8 @@ public abstract class GrantStoreContract {
 
     private static RefreshToken refreshToken(String hash) {
         return new RefreshToken(hash, "grant-" + hash, "c1", Set.of("openid", "offline_access"),
-                new Authentication("user-1", NOW.minusSeconds(5), "acr-1", Set.of("pwd")), NOW, NOW.plusSeconds(86400));
+                new Authentication("user-1", NOW.minusSeconds(5), "acr-1", Set.of("pwd")), NOW, NOW.plusSeconds(86400),
+                new ClaimsRequest(Set.of(), Set.of("email")));
     }
 
     @Test

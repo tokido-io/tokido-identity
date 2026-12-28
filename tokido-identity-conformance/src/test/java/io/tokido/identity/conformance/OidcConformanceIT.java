@@ -44,7 +44,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Runs the OpenID Foundation conformance suite (Basic OP certification plan) against the example IdP.
+ * Runs the OpenID Foundation conformance suite (the Basic OP and Config OP certification plans) against the example IdP.
  *
  * <p>Every module must end in a result the OpenID Foundation accepts for certification: PASSED, WARNING, REVIEW
  * (a human checks a screenshot) or SKIPPED (optional feature). Exceptions are listed with a reason in
@@ -55,9 +55,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class OidcConformanceIT {
 
-    private static final String PLAN = "oidcc-basic-certification-test-plan";
-    private static final String VARIANT =
-            "{\"server_metadata\":\"discovery\",\"client_registration\":\"static_client\"}";
+    /** Plan and its variant; the Config OP plan sets the variant itself. */
+    private static final Map<String, String> PLANS = Map.of(
+            "oidcc-basic-certification-test-plan",
+            "{\"server_metadata\":\"discovery\",\"client_registration\":\"static_client\"}",
+            "oidcc-config-certification-test-plan", "{}");
     private static final Set<String> ACCEPTED = Set.of("PASSED", "WARNING", "REVIEW", "SKIPPED");
     private static final String SUITE = "https://localhost:8443";
     private static final String ISSUER = "https://localhost:9443";
@@ -128,7 +130,7 @@ class OidcConformanceIT {
     }
 
     @Test
-    void basic_op_certification_plan() throws Exception {
+    void certification_plans() throws Exception {
         String config = Files.readString(Path.of("src/test/resources/oidf-config.json")).replace("@ISSUER@", ISSUER);
         Map<String, String> results = Collections.synchronizedMap(new TreeMap<>());
         try (ExecutorService lanes = Executors.newFixedThreadPool(LANES)) {
@@ -136,7 +138,9 @@ class OidcConformanceIT {
             for (int i = 0; i < LANES; i++) {
                 int lane = i;
                 running.add(lanes.submit(() -> {
-                    runLane(lane, config.replace("@ALIAS@", "tokido-" + lane), results);
+                    for (String plan : PLANS.keySet()) {
+                        runLane(plan, lane, config.replace("@ALIAS@", "tokido-" + lane), results);
+                    }
                     return null;
                 }));
             }
@@ -161,8 +165,9 @@ class OidcConformanceIT {
         assertThat(failing).as("failing modules; all results: " + results).isEqualTo(gaps);
     }
 
-    private static void runLane(int lane, String config, Map<String, String> results) throws Exception {
-        String plan = call("POST", "/api/plan?planName=" + PLAN + "&variant=" + encode(VARIANT), config)
+    private static void runLane(String planName, int lane, String config, Map<String, String> results)
+            throws Exception {
+        String plan = call("POST", "/api/plan?planName=" + planName + "&variant=" + encode(PLANS.get(planName)), config)
                 .path("id").asText();
         JsonNode modules = call("GET", "/api/plan/" + plan, null).path("modules");
         for (int i = lane; i < modules.size(); i += LANES) {

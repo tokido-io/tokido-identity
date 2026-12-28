@@ -1,5 +1,6 @@
 package io.tokido.identity.jdbc;
 
+import io.tokido.identity.claims.ClaimsRequest;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.Test;
 
@@ -8,6 +9,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.time.Duration;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
@@ -48,6 +50,24 @@ class H2StoresTest extends StoresTest {
                 });
         new JdbcGrantStore(manual, clock).revokeGrant("g", clock.now);
         assertThat(new JdbcGrantStore(DB, clock).isGrantRevoked("g")).isTrue();
+    }
+
+    @Test
+    void the_schema_of_0_9_0_is_upgraded_in_place() {
+        DataSource old = database("upgrade");
+        Jdbc jdbc = new Jdbc(old);
+        for (String statement : JdbcSchema.sql().split("-- Added in 0.10.0")[0].replaceAll("(?m)^--.*$", "").split(";")) {
+            if (!statement.isBlank()) {
+                jdbc.update(statement);
+            }
+        }
+        jdbc.update("insert into tokido_refresh_token (token_hash, grant_id, client_id, scopes, subject, auth_time, amr, "
+                + "granted_at, expires_at) values ('r', 'g', 'c', ?, 's', ?, ?, ?, ?)", Jdbc.list(Set.of("openid")),
+                clock.now, Jdbc.list(Set.of()), clock.now, clock.now.plusSeconds(60));
+        JdbcSchema.create(old);
+        JdbcSchema.create(old);
+        assertThat(new JdbcGrantStore(old, clock).findRefreshToken("r").orElseThrow().claims())
+                .isEqualTo(ClaimsRequest.NONE);
     }
 
     @Test

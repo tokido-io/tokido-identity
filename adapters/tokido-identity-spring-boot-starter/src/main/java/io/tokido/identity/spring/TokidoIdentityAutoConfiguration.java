@@ -98,8 +98,9 @@ public class TokidoIdentityAutoConfiguration {
     @ConditionalOnBean(UserStore.class)
     @ConditionalOnMissingBean
     @ConditionalOnProperty(prefix = "tokido.identity", name = "password-login", matchIfMissing = true)
-    public PasswordAuthnStep tokidoPasswordAuthnStep(UserStore userStore, PasswordHasher passwordHasher) {
-        return new PasswordAuthnStep(userStore, passwordHasher);
+    public PasswordAuthnStep tokidoPasswordAuthnStep(UserStore userStore, PasswordHasher passwordHasher,
+                                                     TokidoIdentityProperties props) {
+        return new PasswordAuthnStep(userStore, passwordHasher, props.getPasswordAcr());
     }
 
     /** Dev fallbacks for the stores of the interactive flow; only relevant once there is a {@link UserStore}. */

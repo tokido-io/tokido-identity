@@ -3,6 +3,20 @@
 All notable changes to `tokido-identity-*`. The project follows a single SemVer line; during `0.x`,
 minor versions may contain breaking changes, which are listed under **Breaking**.
 
+## 0.10.0 — 2026-12-28
+
+### Added
+- The `claims` request parameter: clients can request single claims at UserInfo or in the ID token, within their registered scopes.
+- Authentication levels: `tokido.identity.password-acr`, `AuthnStep.acrValues()`, `acr_values_supported` in discovery, and the error `unmet_authentication_requirements` when a client demands a level the login does not reach.
+- The OpenID Foundation's Config OP plan runs in CI next to Basic OP. Both complete without a warning.
+
+### Changed
+- `JdbcSchema.create` also adds columns that are missing in tables of 0.9.0.
+
+### Breaking
+- Tables `tokido_code` and `tokido_refresh_token` have the new column `requested_claims`. Run the `alter table` statements at the end of `schema.sql` before starting this version.
+- A custom `GrantStore` must store the new field `claims` of `AuthorizationCode` and `RefreshToken`; the old constructors remain. `GrantStoreContract` checks it.
+
 ## 0.9.0 — 2026-12-28
 
 The first release since 0.1.0. The versions 0.2.0 to 0.8.0 below were development milestones and are included.

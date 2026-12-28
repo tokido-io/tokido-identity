@@ -51,7 +51,7 @@ class DiscoveryConformanceTest {
         Map<String, Object> d = discovery();
         assertThat(d).containsEntry("request_uri_parameter_supported", false);
         assertThat(d).containsEntry("request_parameter_supported", false);
-        assertThat(d).containsEntry("claims_parameter_supported", false);
+        assertThat(d).containsEntry("claims_parameter_supported", true);
     }
 
     @Test

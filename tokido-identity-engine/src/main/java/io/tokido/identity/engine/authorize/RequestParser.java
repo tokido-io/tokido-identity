@@ -1,8 +1,11 @@
 package io.tokido.identity.engine.authorize;
 
 import io.tokido.identity.authn.AuthorizationRequest;
+import io.tokido.identity.claims.ClaimsRequest;
 import io.tokido.identity.client.ClientStore;
 import io.tokido.identity.client.RegisteredClient;
+import io.tokido.identity.engine.Json;
+import io.tokido.identity.engine.userinfo.ScopeClaims;
 import io.tokido.identity.grant.OAuthError;
 
 import java.net.URI;
@@ -20,7 +23,8 @@ import java.util.regex.Pattern;
  */
 final class RequestParser {
 
-    record Parsed(AuthorizationRequest request, RegisteredClient client) {
+    /** @param subject the only user the client accepts, requested as the ID token's {@code sub}; or null */
+    record Parsed(AuthorizationRequest request, RegisteredClient client, String subject) {
     }
 
     /** base64url SHA-256 without padding. */
@@ -31,7 +35,10 @@ final class RequestParser {
 
     private final ClientStore clients;
 
-    RequestParser(ClientStore clients) {
+    private final ScopeClaims scopeClaims;
+
+    RequestParser(ClientStore clients, ScopeClaims scopeClaims) {
+        this.scopeClaims = Objects.requireNonNull(scopeClaims, "scopeClaims");
         this.clients = Objects.requireNonNull(clients, "clients");
     }
 
@@ -97,9 +104,53 @@ final class RequestParser {
         check.that(!prompts.contains("none") || prompts.size() == 1, OAuthError.INVALID_REQUEST,
                 "prompt=none must not be combined with other values");
 
+        // Without openid this is a plain OAuth request, in which the parameter has no meaning.
+        Map<String, Object> claims = scopes.contains("openid") ? claims(params.get("claims"), check) : Map.of();
+        Map<String, Object> idToken = object(claims.get("id_token"), check);
+        Set<String> acrValues = new LinkedHashSet<>(words(params.get("acr_values")));
+        Map<String, Object> acr = object(idToken.get("acr"), check);
+        List<String> acrRequested = values(acr);
+        boolean acrRequired = Boolean.TRUE.equals(acr.get("essential")) && !acrRequested.isEmpty();
+        if (acrRequired) {
+            acrValues.clear(); // the login must reach one of these; mere wishes do not count
+        }
+        acrValues.addAll(acrRequested);
+        List<String> subject = values(object(idToken.get("sub"), check));
+        check.that(subject.size() <= 1, OAuthError.INVALID_REQUEST, "sub must be requested with a single value");
+        ClaimsRequest requested = scopeClaims.allowed(
+                new ClaimsRequest(object(claims.get("userinfo"), check).keySet(), idToken.keySet()), client);
+
         return new Parsed(new AuthorizationRequest(clientId, redirectUri, scopes, state, params.get("nonce"),
                 challenge, prompts, maxAge(params.get("max_age"), check), params.get("login_hint"),
-                words(params.get("acr_values")), words(params.get("ui_locales"))), client);
+                List.copyOf(acrValues), words(params.get("ui_locales")), acrRequired, requested), client,
+                subject.isEmpty() ? null : subject.getFirst());
+    }
+
+    private static Map<String, Object> claims(String json, Checks check) {
+        if (json == null || json.isBlank()) {
+            return Map.of();
+        }
+        try {
+            return Json.parse(json);
+        } catch (IllegalArgumentException e) {
+            check.that(false, OAuthError.INVALID_REQUEST, "claims must be a JSON object");
+            return Map.of();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> object(Object value, Checks check) {
+        check.that(value == null || value instanceof Map, OAuthError.INVALID_REQUEST, "claims is malformed");
+        return value == null ? Map.of() : (Map<String, Object>) value;
+    }
+
+    /** The {@code value} or {@code values} member of an individual claim request (OpenID Connect Core §5.5.1). */
+    private static List<String> values(Map<String, Object> claim) {
+        if (claim.get("value") instanceof String value) {
+            return List.of(value);
+        }
+        return claim.get("values") instanceof List<?> list
+                ? list.stream().filter(String.class::isInstance).map(String.class::cast).distinct().toList() : List.of();
     }
 
     private static Duration maxAge(String value, Checks check) {
