@@ -119,7 +119,7 @@ Set `tokido.identity.password-login=false` to remove the built-in password step.
 
 ## Your own pages
 
-Define an `InteractionRenderer` bean. It receives the view name (`login`, `consent`, `error`, or whatever your step prompts for)
+Define an `InteractionRenderer` bean. It receives the view name (`login`, `login_options`, `consent`, `error`, or whatever your step prompts for)
 and returns HTML. Extend `DefaultInteractionRenderer` to change only some pages. Escape every value.
 
 ## Before production

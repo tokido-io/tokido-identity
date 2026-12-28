@@ -3,6 +3,7 @@ package io.tokido.identity.spring;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -55,6 +56,76 @@ public class TokidoIdentityProperties {
 
     public void setIdTokenTtl(Duration idTokenTtl) {
         this.idTokenTtl = idTokenTtl;
+    }
+
+    /** Other OpenID Connect providers users can log in with, by id; needs {@code tokido-identity-plugin-federation}. */
+    private Map<String, Provider> federation = new LinkedHashMap<>();
+
+    public Map<String, Provider> getFederation() {
+        return federation;
+    }
+
+    public void setFederation(Map<String, Provider> federation) {
+        this.federation = federation;
+    }
+
+    /** Another provider. Its redirect URI for us is {@code <issuer>/login/callback/<id>}. */
+    public static class Provider {
+
+        /** Issuer URL exactly as the provider publishes it. */
+        private String issuer;
+
+        /** Our client id there. */
+        private String clientId;
+
+        /** Our client secret there; leave out for a public client. */
+        private String clientSecret;
+
+        /** Button text; default "Sign in with" and the id. */
+        private String label;
+
+        /** Scopes to request. */
+        private List<String> scopes = List.of("openid", "profile", "email");
+
+        public String getIssuer() {
+            return issuer;
+        }
+
+        public void setIssuer(String issuer) {
+            this.issuer = issuer;
+        }
+
+        public String getClientId() {
+            return clientId;
+        }
+
+        public void setClientId(String clientId) {
+            this.clientId = clientId;
+        }
+
+        public String getClientSecret() {
+            return clientSecret;
+        }
+
+        public void setClientSecret(String clientSecret) {
+            this.clientSecret = clientSecret;
+        }
+
+        public String getLabel() {
+            return label;
+        }
+
+        public void setLabel(String label) {
+            this.label = label;
+        }
+
+        public List<String> getScopes() {
+            return scopes;
+        }
+
+        public void setScopes(List<String> scopes) {
+            this.scopes = scopes;
+        }
     }
 
     /** Stores in the application's database; needs {@code tokido-identity-jdbc}. */

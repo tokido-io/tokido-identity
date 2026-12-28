@@ -56,6 +56,18 @@ public sealed interface AuthnResult {
         }
     }
 
+    /**
+     * This attempt did not work out, e.g. the external party reported an error. The remaining steps run without input,
+     * so the user sees the login page with {@code error} and can try again or choose another way.
+     *
+     * @param error machine-readable reason to show; non-null
+     */
+    record Failed(String error) implements AuthnResult {
+        public Failed {
+            Objects.requireNonNull(error, "error");
+        }
+    }
+
     /** End the request; the client receives {@code access_denied}. {@code reason} is sent to the client. */
     record Deny(String reason) implements AuthnResult {
     }

@@ -17,10 +17,17 @@ public class DefaultInteractionRenderer implements InteractionRenderer {
             "phone", "See your phone number",
             "offline_access", "Stay connected when you are not using it");
 
+    private static final Map<String, String> ERROR_TEXT = Map.of(
+            "invalid_credentials", "The user name or password is not correct.",
+            "federation_cancelled", "Sign-in was cancelled.",
+            "federation_failed", "Sign-in with the other provider did not work. Please try again.",
+            "no_account", "There is no account for you here.");
+
     @Override
     public String render(InteractionView view) {
         return switch (view.name()) {
-            case "login" -> page("Sign in", login(view));
+            case "login" -> page("Sign in", loginHead(view) + passwordForm(view) + loginOptions(view));
+            case "login_options" -> page("Sign in", loginHead(view) + loginOptions(view));
             case "consent" -> page("Allow access", consent(view));
             case "error" -> page("Something went wrong", error(view));
             default -> throw new IllegalArgumentException("no page for view '" + view.name()
@@ -28,23 +35,30 @@ public class DefaultInteractionRenderer implements InteractionRenderer {
         };
     }
 
-    private static String login(InteractionView view) {
+    private static String loginHead(InteractionView view) {
         StringBuilder html = new StringBuilder();
         html.append("<h1>Sign in</h1><p>to continue to <strong>")
                 .append(escape(view.client().clientName())).append("</strong></p>");
         if (view.error() != null) {
             html.append("<p class=\"error\" role=\"alert\">")
-                    .append("invalid_credentials".equals(view.error())
-                            ? "The user name or password is not correct." : escape(view.error()))
+                    .append(escape(ERROR_TEXT.getOrDefault(view.error(), view.error())))
                     .append("</p>");
         }
-        html.append(formStart(view)).append("""
+        return html.toString();
+    }
+
+    private static String passwordForm(InteractionView view) {
+        return formStart(view) + """
                 <label for="username">User name</label>
                 <input id="username" name="username" autocomplete="username" autocapitalize="none" required value="%s">
                 <label for="password">Password</label>
                 <input id="password" name="password" type="password" autocomplete="current-password" required>
                 <button id="login" type="submit">Sign in</button></form>
-                """.formatted(escape(view.model().get("username"))));
+                """.formatted(escape(view.model().get("username")));
+    }
+
+    private static String loginOptions(InteractionView view) {
+        StringBuilder html = new StringBuilder();
         for (LoginOption option : view.loginOptions()) {
             html.append(formStart(view)).append("<button class=\"secondary\" type=\"submit\" name=\"")
                     .append(LoginOption.FIELD).append("\" value=\"").append(escape(option.stepId())).append("\">")

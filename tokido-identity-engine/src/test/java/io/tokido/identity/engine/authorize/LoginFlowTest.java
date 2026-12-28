@@ -213,13 +213,14 @@ class LoginFlowTest {
     @Test
     void expired_missing_or_foreign_state_is_rejected() {
         assertThat(flow.resume()).isInstanceOf(AuthorizeResult.Failure.class);
-        assertThat(flow.callback(Map.of("code", "x"))).isInstanceOf(AuthorizeResult.Failure.class);
+        assertThat(flow.callback("password", Map.of("code", "x"))).isInstanceOf(AuthorizeResult.Failure.class);
 
         flow.authorize(Flow.request());
         BrowserState started = flow.browser;
         // A login that is not waiting for an external party accepts no callback.
-        assertThat(flow.callback(Map.of("username", "alice", "password", "wonderland")))
-                .isInstanceOf(AuthorizeResult.Failure.class);
+        assertThat(flow.callback("password", Map.of("username", "alice", "password", "wonderland")))
+                .isInstanceOfSatisfying(AuthorizeResult.Page.class, p -> assertThat(p.view().error()).isNull());
+        assertThat(flow.browser.session()).isNull();
         flow.browser = started;
         flow.clock.advance(Duration.ofMinutes(15));
         assertThat(flow.resume()).isInstanceOf(AuthorizeResult.Failure.class);

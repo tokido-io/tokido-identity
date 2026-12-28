@@ -18,7 +18,7 @@ import java.util.Objects;
  *                       empty when nothing was submitted; non-null, immutable; untrusted
  * @param state          what this step stored with its previous result; empty at first; non-null, immutable; trusted
  * @param authentication result of earlier steps, or null while nobody is authenticated
- * @param callbackUri    where an external party must send the browser back to; non-null
+ * @param callbackUri    where an external party must send the browser back to; differs per step; non-null
  * @param now            the engine's current time; non-null
  */
 @API(status = API.Status.EXPERIMENTAL, since = "0.3.0")

@@ -12,7 +12,7 @@ import java.util.Objects;
  * Everything needed to render a page during an authorization request. All text that originates from the
  * request or the client registration is untrusted and must be HTML-escaped.
  *
- * @param name         page name: {@code login}, {@code consent}, {@code error}, or one chosen by an {@link AuthnStep}; non-null
+ * @param name         page name: {@code login}, {@code login_options}, {@code consent}, {@code error}, or one chosen by an {@link AuthnStep}; non-null
  * @param action       URL the form must POST to; null for {@code error}
  * @param csrfToken    value to submit in the {@link #CSRF_FIELD} field; null for {@code error}
  * @param client       the requesting client, or null if unknown

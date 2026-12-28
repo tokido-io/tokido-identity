@@ -28,6 +28,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -56,7 +58,7 @@ public final class AuthorizationEndpoint {
      *
      * @param issuer         issuer identifier, returned as {@code iss} (RFC 9207)
      * @param loginUri       page that renders and accepts the login form
-     * @param callbackUri    where external identity providers return to
+     * @param callbackUri    prefix of where external identity providers return to; the step id follows
      * @param consents       remembered consent, or null to ask every time
      * @param events         receives login and consent events
      * @param secrets        source of unguessable values
@@ -82,6 +84,10 @@ public final class AuthorizationEndpoint {
         this.sealer = new StateSealer(config.encryptionKeys());
         Set<String> ids = new HashSet<>();
         for (AuthnStep step : config.steps()) {
+            if (!step.id().matches("[A-Za-z0-9_-]+")) {
+                throw new IllegalArgumentException("AuthnStep id must consist of letters, digits, - and _: "
+                        + step.id());
+            }
             if (!ids.add(step.id())) {
                 throw new IllegalArgumentException("duplicate AuthnStep id: " + step.id());
             }
@@ -91,6 +97,11 @@ public final class AuthorizationEndpoint {
         }
         this.stepIds = Set.copyOf(ids);
         this.loginOptions = config.steps().stream().map(AuthnStep::loginOption).flatMap(Optional::stream).toList();
+    }
+
+    /** Ids of the configured steps; each has its own callback. */
+    public Set<String> stepIds() {
+        return stepIds;
     }
 
     /** Handle a request to the authorization endpoint. */
@@ -132,11 +143,16 @@ public final class AuthorizationEndpoint {
         });
     }
 
-    /** Handle the return from an external party that a step redirected to. Only that step sees the parameters. */
-    public AuthorizeResult callback(Map<String, String> params, BrowserState browser) {
+    /**
+     * Handle the return from an external party that a step redirected to. Only that step sees the parameters. If the
+     * login is not waiting for it, e.g. after a reload, they are ignored and the current page is shown.
+     */
+    public AuthorizeResult callback(String stepId, Map<String, String> params, BrowserState browser) {
         return guarded(browser, () -> {
-            Interaction interaction = openInteraction(browser)
-                    .filter(i -> i.pendingStep() != null).orElseThrow(AuthorizationEndpoint::expired);
+            Interaction interaction = openInteraction(browser).orElseThrow(AuthorizationEndpoint::expired);
+            if (!stepId.equals(interaction.pendingStep())) {
+                return run(interaction, Map.of(), false, reparse(interaction), browser.session(), true);
+            }
             return run(interaction, params, true, reparse(interaction), browser.session(), true);
         });
     }
@@ -152,21 +168,28 @@ public final class AuthorizationEndpoint {
         }
         Map<String, Map<String, String>> states = new HashMap<>(interaction.stepState());
         Map<String, String> remaining = input;
+        String failure = null;
 
-        for (AuthnStep step : config.steps()) {
+        for (AuthnStep step : inOrder(external ? interaction.pendingStep() : input.get(LoginOption.FIELD), external)) {
             if (completed.contains(step.id())) {
                 continue;
             }
             Map<String, String> visible =
                     external && !step.id().equals(interaction.pendingStep()) ? Map.of() : remaining;
             AuthnResult result = step.authenticate(new AuthnContext(request, parsed.client(), visible,
-                    states.getOrDefault(step.id(), Map.of()), authentication, config.callbackUri(),
+                    states.getOrDefault(step.id(), Map.of()), authentication, URI.create(config.callbackUri() + "/" + step.id()),
                     config.clock().instant()));
             switch (result) {
                 case AuthnResult.Skip ignored -> { }
                 case AuthnResult.Success success -> {
                     authentication = success.authentication();
                     completed.add(step.id());
+                    states.remove(step.id());
+                    remaining = Map.of();
+                }
+                case AuthnResult.Failed failed -> {
+                    loginFailed(request, step, authentication, failed.error());
+                    failure = failed.error();
                     states.remove(step.id());
                     remaining = Map.of();
                 }
@@ -191,10 +214,19 @@ public final class AuthorizationEndpoint {
                         return new AuthorizeResult.Redirect(config.loginUri().toString(), browser);
                     }
                     return new AuthorizeResult.Page(new InteractionView(prompt.view(), config.loginUri().toString(),
-                            interaction.csrf(), parsed.client(), request, prompt.model(), prompt.error(),
+                            interaction.csrf(), parsed.client(), request, prompt.model(),
+                            prompt.error() != null ? prompt.error() : failure,
                             authentication == null ? loginOptions : List.of()), browser);
                 }
             }
+        }
+        if (authentication == null && !loginOptions.isEmpty()) {
+            // No step has a page of its own; let the user choose.
+            BrowserState browser = new BrowserState(session,
+                    seal(interaction, completed, states, null, null, request));
+            return !onLoginPage ? new AuthorizeResult.Redirect(config.loginUri().toString(), browser)
+                    : new AuthorizeResult.Page(new InteractionView("login_options", config.loginUri().toString(),
+                            interaction.csrf(), parsed.client(), request, Map.of(), failure, loginOptions), browser);
         }
         if (authentication == null) {
             throw new IllegalStateException("every AuthnStep was skipped; nobody is authenticated");
@@ -208,6 +240,20 @@ public final class AuthorizationEndpoint {
         config.events().publish(new IdentityEvent.LoginSucceeded(config.clock().instant(), request.clientId(),
                 authentication.subject(), authentication.amr()));
         return finish(interaction, parsed, authentication, sealSession(authentication), null, onLoginPage);
+    }
+
+    /**
+     * The steps, starting with the one that is to handle the input.
+     *
+     * @param trusted false if {@code first} was submitted by the user, who may only choose among the login options
+     */
+    private List<AuthnStep> inOrder(String first, boolean trusted) {
+        if (first == null || !trusted && loginOptions.stream().noneMatch(o -> o.stepId().equals(first))) {
+            return config.steps();
+        }
+        List<AuthnStep> steps = new ArrayList<>(config.steps());
+        steps.sort(Comparator.comparing(step -> !step.id().equals(first)));
+        return steps;
     }
 
     private void loginFailed(AuthorizationRequest request, AuthnStep step, Authentication known, String reason) {

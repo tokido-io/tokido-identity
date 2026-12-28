@@ -12,11 +12,14 @@ import java.util.Optional;
  * <p>Steps are stateless singletons: they are re-run from the start of the list on every submission, and
  * steps that already succeeded in this login are not run again. A primary step (password, federation) should
  * return {@link AuthnResult.Skip} when {@link AuthnContext#authentication()} is already set.
+ *
+ * <p>Two steps run before the others: one the user picked through its {@link #loginOption()}, and one whose external
+ * party sends the browser back.
  */
 @API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
 public interface AuthnStep {
 
-    /** Unique, stable id, e.g. {@code password}. Appears in the encrypted login state. */
+    /** Unique, stable id of letters, digits, {@code -} and {@code _}. Part of {@link AuthnContext#callbackUri()}. */
     String id();
 
     /** Run this step. Must not throw for bad user input; return a prompt with an error instead. */

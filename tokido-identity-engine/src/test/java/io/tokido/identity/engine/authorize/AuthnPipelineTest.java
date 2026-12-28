@@ -66,6 +66,9 @@ class AuthnPipelineTest {
         if ("s1".equals(ctx.state().get("state")) && "s1".equals(ctx.input().get("state"))) {
             return new AuthnResult.Success(new Authentication("sub-alice", ctx.now(), null, Set.of("fed")));
         }
+        if (ctx.input().containsKey("fail")) {
+            return new AuthnResult.Failed("federation_cancelled");
+        }
         if ("up".equals(ctx.input().get(LoginOption.FIELD))) {
             return new AuthnResult.Redirect(URI.create("https://up.example.com/authorize"), Map.of("state", "s1"));
         }
@@ -85,14 +88,19 @@ class AuthnPipelineTest {
     }
 
     @Test
-    void external_login_completes_through_the_callback() {
-        Flow flow = new Flow(List.of(UPSTREAM, PASSWORD));
+    void external_login_completes_through_the_callback_whatever_the_order() {
+        for (List<AuthnStep> steps : List.of(List.of(UPSTREAM, PASSWORD), List.of(PASSWORD, UPSTREAM))) {
+            externalLogin(new Flow(steps));
+        }
+    }
+
+    private static void externalLogin(Flow flow) {
         flow.authorize(Flow.request());
         assertThat(((AuthorizeResult.Page) flow.resume()).view().loginOptions()).extracting(LoginOption::label)
                 .containsExactly("Sign in with Up");
         assertThat(((AuthorizeResult.Redirect) flow.submit(LoginOption.FIELD, "up")).location())
                 .isEqualTo("https://up.example.com/authorize");
-        assertThat(Flow.redirectParams(flow.callback(Map.of("state", "s1")))).containsKey("code");
+        assertThat(Flow.redirectParams(flow.callback("up", Map.of("state", "s1")))).containsKey("code");
     }
 
     @Test
@@ -101,10 +109,43 @@ class AuthnPipelineTest {
         flow.authorize(Flow.request());
         flow.submit(LoginOption.FIELD, "up");
         // Login CSRF: an attacker's link must not log the victim in through the password step.
-        var result = flow.callback(Map.of("username", "alice", "password", "wonderland", "_csrf", "x"));
+        var result = flow.callback("up", Map.of("username", "alice", "password", "wonderland", "_csrf", "x"));
         assertThat(result).isInstanceOfSatisfying(AuthorizeResult.Page.class,
                 p -> assertThat(p.view().error()).isNull());
         assertThat(flow.browser.session()).isNull();
+    }
+
+    @Test
+    void failed_external_login_returns_to_the_login_page() {
+        for (List<AuthnStep> steps : List.of(List.of(PASSWORD, UPSTREAM), List.of(UPSTREAM))) {
+            Flow flow = new Flow(steps);
+            flow.authorize(Flow.request());
+            flow.submit(LoginOption.FIELD, "up");
+            var page = (AuthorizeResult.Page) flow.callback("up", Map.of("fail", "1"));
+            assertThat(page.view().name()).isEqualTo(steps.size() == 1 ? "login_options" : "login");
+            assertThat(page.view().error()).isEqualTo("federation_cancelled");
+            // Reloading the page repeats the callback, which is no longer expected.
+            var reloaded = (AuthorizeResult.Page) flow.callback("up", Map.of("state", "s1"));
+            assertThat(reloaded.view().error()).isNull();
+            flow.submit(LoginOption.FIELD, "up");
+            assertThat(Flow.redirectParams(flow.callback("up", Map.of("state", "s1")))).containsKey("code");
+        }
+    }
+
+    @Test
+    void callback_of_one_step_is_not_accepted_for_another() {
+        Flow flow = new Flow(List.of(PASSWORD, UPSTREAM));
+        flow.authorize(Flow.request());
+        flow.submit(LoginOption.FIELD, "up");
+        assertThat(flow.callback("password", Map.of("state", "s1"))).isInstanceOf(AuthorizeResult.Page.class);
+    }
+
+    @Test
+    void user_cannot_pull_forward_a_step_that_is_not_a_login_option() {
+        Flow flow = new Flow(List.of(PASSWORD, OTP));
+        flow.authorize(Flow.request());
+        var page = (AuthorizeResult.Page) flow.submit(LoginOption.FIELD, "otp", "otp", "1");
+        assertThat(page.view().name()).isEqualTo("login");
     }
 
     @Test
@@ -137,5 +178,6 @@ class AuthnPipelineTest {
     void step_ids_must_be_unique_and_present() {
         assertThatIllegalArgumentException().isThrownBy(() -> new Flow(List.of(OTP, OTP)));
         assertThatIllegalArgumentException().isThrownBy(() -> new Flow(List.of()));
+        assertThatIllegalArgumentException().isThrownBy(() -> new Flow(List.of(step("a/b", null, null))));
     }
 }

@@ -206,11 +206,11 @@ class RouterLoginTest {
         HttpResponse lost = send("GET", "/login", Map.of());
         assertThat(lost.status()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(lost.body()).contains("Something went wrong");
-        assertThat(send("GET", "/login/callback", Map.of("code", "x")).status()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(send("GET", "/login/callback/password", Map.of("code", "x")).status()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @ParameterizedTest
-    @CsvSource({"/authorize,'GET, POST'", "/login,'GET, POST'", "/login/callback,GET"})
+    @CsvSource({"/authorize,'GET, POST'", "/login,'GET, POST'", "/login/callback/password,GET"})
     void wrong_method_is_405(String path, String allow) {
         HttpResponse r = send("DELETE", path, Map.of());
         assertThat(r.status()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);

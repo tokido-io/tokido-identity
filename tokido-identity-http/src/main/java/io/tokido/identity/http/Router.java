@@ -35,7 +35,7 @@ public final class Router {
     private static final String TOKEN = "/token";
     private static final String AUTHORIZE = "/authorize";
     private static final String LOGIN = "/login";
-    private static final String LOGIN_CALLBACK = "/login/callback";
+    private static final String LOGIN_CALLBACK = "/login/callback/";
     private static final String USERINFO = "/userinfo";
     private static final String INTROSPECT = "/introspect";
     private static final String REVOKE = "/revoke";
@@ -81,7 +81,8 @@ public final class Router {
             }
         });
         if (authorization != null) {
-            paths.addAll(List.of(LOGIN, LOGIN_CALLBACK));
+            paths.add(LOGIN);
+            authorization.stepIds().forEach(id -> paths.add(LOGIN_CALLBACK + id));
         }
         return paths;
     }
@@ -136,14 +137,15 @@ public final class Router {
                             get ? authorization.resume(browser) : authorization.submit(req.formParams(), browser),
                             browser);
                 }
-                case LOGIN_CALLBACK -> {
-                    return !get ? methodNotAllowed("GET")
-                            : respond(authorization.callback(req.queryParams(), browser), browser);
-                }
                 case USERINFO -> {
                     return !get && !post ? methodNotAllowed("GET, POST") : userInfo(req);
                 }
                 default -> { }
+            }
+            if (path.startsWith(LOGIN_CALLBACK)
+                    && authorization.stepIds().contains(path.substring(LOGIN_CALLBACK.length()))) {
+                return !get ? methodNotAllowed("GET") : respond(authorization.callback(
+                        path.substring(LOGIN_CALLBACK.length()), req.queryParams(), browser), browser);
             }
         }
         if (AUTHORIZE.equals(path) || USERINFO.equals(path)) {

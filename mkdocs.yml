@@ -34,6 +34,7 @@ nav:
   - Quickstart: quickstart.md
   - Guides:
       - User login: guides/login.md
+      - Login through other providers: guides/federation.md
       - Database storage: guides/storage.md
       - Configuration: guides/configuration.md
       - Extension points: guides/extending.md

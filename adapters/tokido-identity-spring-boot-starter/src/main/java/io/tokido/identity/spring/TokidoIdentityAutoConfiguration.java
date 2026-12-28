@@ -43,7 +43,9 @@ import org.springframework.web.servlet.handler.SimpleUrlHandlerMapping;
 
 import java.net.URI;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -180,6 +182,7 @@ public class TokidoIdentityAutoConfiguration {
                                                ObjectProvider<ConsentStore> consentStore,
                                                ObjectProvider<EncryptionKeyStore> encryptionKeyStore,
                                                ObjectProvider<AuthnStep> authnSteps,
+                                               ObjectProvider<FederatedLogins> federatedLogins,
                                                ObjectProvider<GrantHandler> grantHandlers,
                                                ObjectProvider<EventListener> eventListeners,
                                                Clock clock) {
@@ -216,13 +219,15 @@ public class TokidoIdentityAutoConfiguration {
         }
         UserStore users = userStore.getIfAvailable();
         if (users != null) {
+            List<AuthnStep> steps = new ArrayList<>(authnSteps.orderedStream().toList());
+            federatedLogins.ifAvailable(logins -> steps.addAll(logins.steps()));
             builder.userStore(users)
                     .grantStore(required(grantStore.getIfAvailable(), "GrantStore", "add tokido-identity-dev "
                             + "(dev only)"))
                     .consentStore(consentStore.getIfAvailable())
                     .encryptionKeyStore(required(encryptionKeyStore.getIfAvailable(), "EncryptionKeyStore",
                             "add tokido-identity-dev and set tokido.identity.dev-keys=true (dev only)"))
-                    .authnSteps(authnSteps.orderedStream().toList())
+                    .authnSteps(steps)
                     .idTokenTtl(props.getIdTokenTtl())
                     .refreshTokenTtl(props.getRefreshTokenTtl())
                     .codeTtl(props.getCodeTtl())

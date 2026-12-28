@@ -2,7 +2,7 @@
 
 > A framework/SDK for building your own OIDC/OAuth 2.x identity provider in Java — pluggable, conformant, native-ready.
 
-> **Status (2026-12-28): v0.8 complete (`0.8.0`).** Authorization code flow with PKCE, ID tokens, UserInfo, refresh tokens, login and consent pages; all 35 modules of the OIDF Basic OP plan complete without a failure ([results](conformance.md)). **Next: v0.9 — federation.**
+> **Status (2026-12-28): v0.9 complete (`0.9.0`).** Authorization code flow with PKCE, ID tokens, UserInfo, refresh tokens, login and consent pages; all 35 modules of the OIDF Basic OP plan complete without a failure ([results](conformance.md)). **Next: v1.0 — hardening.**
 
 This is the canonical roadmap for the project. It captures the direction, the locked decisions, the architecture, and the increment-by-increment plan from the first foundation through v1.0. Each `0.x` is an independently valuable, fully-tested slice; we build them in order, no skipping.
 
@@ -100,7 +100,7 @@ Each increment below delivers working, tested software and runs OIDF conformance
 - **Deliver:** `tokido-identity-jdbc` ([not JPA](adr/0014-jdbc-instead-of-jpa.md)) implementing all stores against the final (post-revocation) contract; schema + optional migration scripts (Postgres); Testcontainers integration tests; private keys encrypted at rest.
 - **Accept:** the example app runs on Postgres and survives restart.
 
-### v0.9 — Federation plugin
+### v0.9 — Federation plugin ✅
 - **Deliver:** `tokido-identity-plugin-federation` — an `AuthnStep` delegating to an upstream OIDC IdP with mix-up defenses (`state`/`nonce`/PKCE/`iss` validation), JIT provisioning, no auto-link by unverified email.
 - **Accept:** log in to your app through tokido via an upstream OIDC provider.
 

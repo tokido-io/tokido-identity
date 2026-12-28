@@ -21,9 +21,10 @@ register: clients, keys, grant types, claims.
 | Security events (`EventListener`) and custom grants as beans | 0.6 |
 | Token introspection and revocation | 0.7 |
 | Database storage with encrypted, self-rotating keys | 0.8 |
+| Login through other OpenID Connect providers | 0.9 |
 
 Every module of the OpenID Foundation's Basic OP test plan completes without a failure; see
-[Conformance](conformance.md). Next: login through other providers; see the [roadmap](ROADMAP.md).
+[Conformance](conformance.md). Next: hardening for 1.0; see the [roadmap](ROADMAP.md).
 
 ## Design in one picture
 

@@ -62,9 +62,8 @@ class ConsentTest {
         var page = (AuthorizeResult.Page) flow.submit("username", "alice", "password", "wonderland", "consent", "allow");
         assertThat(page.view().name()).isEqualTo("consent");
         assertThat(((AuthorizeResult.Page) flow.submit("consent", "maybe")).view().name()).isEqualTo("consent");
-        BrowserState waiting = flow.browser;
-        assertThat(flow.callback(Map.of("consent", "allow"))).isInstanceOf(AuthorizeResult.Failure.class);
-        flow.browser = waiting;
+        assertThat(((AuthorizeResult.Page) flow.callback("password", Map.of("consent", "allow"))).view().name())
+                .isEqualTo("consent");
         assertThat(flow.submitRaw(Map.of("consent", "allow"))).isInstanceOf(AuthorizeResult.Failure.class);
     }
 

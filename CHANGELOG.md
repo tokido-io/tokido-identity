@@ -3,6 +3,19 @@
 All notable changes to `tokido-identity-*`. The project follows a single SemVer line; during `0.x`,
 minor versions may contain breaking changes, which are listed under **Breaking**.
 
+## 0.9.0 — 2026-12-28
+
+### Added
+- `tokido-identity-plugin-federation`: login through other OpenID Connect providers, with users created on first login. Configured in Spring Boot with `tokido.identity.federation.<id>.*`.
+- `AuthnResult.Failed` returns the user to the login page with an error; the view `login_options` is shown when only external logins are configured.
+
+### Changed
+- A login step chosen by the user, or returned to by its external party, runs first, so the order of steps no longer matters for it.
+
+### Breaking
+- Callbacks moved from `/login/callback` to `/login/callback/<step id>`. Step ids may contain only letters, digits, `-` and `_`.
+- A custom `InteractionRenderer` that does not extend the default must handle the view `login_options`.
+
 ## 0.8.0 — 2026-12-28
 
 ### Added

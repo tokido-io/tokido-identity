@@ -124,8 +124,8 @@ final class Flow {
         return track(engine.authorization().orElseThrow().resume(browser));
     }
 
-    AuthorizeResult callback(Map<String, String> params) {
-        return track(engine.authorization().orElseThrow().callback(params, browser));
+    AuthorizeResult callback(String step, Map<String, String> params) {
+        return track(engine.authorization().orElseThrow().callback(step, params, browser));
     }
 
     /** Submit with the CSRF token of the page currently shown. */
