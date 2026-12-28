@@ -7,7 +7,7 @@ minor versions may contain breaking changes, which are listed under **Breaking**
 
 ### Security
 Fixes from a security review of the whole code. The first three affect earlier versions, too; please update.
-- `User.withPassword` and `loginsValidFrom` also end logins of the same second, and logins whose old password was still being checked. Codes issued from a session end with that session.
+- `User.withPassword` and `loginsValidFrom` also end logins of the same second, and logins whose old password was still being checked. If the reset ends a session, it also ends the codes and tokens issued from it.
 - With a session, no login step runs, so a step that applied only to some clients could be avoided by logging in to another client first. Override the new `AuthnStep.acceptsSession` in such a step.
 - The engine checks that a client is registered for a grant type before it runs a custom `GrantHandler`.
 - Signing keys past `notAfter` are no longer published, accepted or used.
@@ -27,6 +27,7 @@ Fixes from a security review of the whole code. The first three affect earlier v
 - A login step or `FederatedAccounts` that creates a user or changes a password during the login must pass `AuthnContext.now` or `FederatedIdentity.loginAt` as `loginsValidFrom`. A later time, such as `Instant.now()`, ends the login it is part of.
 - A client must be registered for a custom grant type in `allowedGrantTypes`, even if the `GrantHandler` does not check it.
 - A user who logged in with 0.10 in the same second as their password reset, or as their first federated login, must log in again.
+- `UserStoreContract` checks that a store keeps `loginsValidFrom` to the millisecond.
 - Types that were public only for other modules are now marked `INTERNAL`, such as `Discovery`, `Json`, `JwtTokenMinter`, `UserTokens` and `Fixtures`. Nothing was removed, but they may change in any version.
 
 ## 0.10.0 — 2026-12-28

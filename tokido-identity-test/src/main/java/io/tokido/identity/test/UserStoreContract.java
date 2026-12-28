@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
 public abstract class UserStoreContract {
 
-    private static final User ALICE = new User("sub-1", "alice", "hash", true, Instant.parse("2026-01-02T03:04:05Z"),
+    private static final User ALICE = new User("sub-1", "alice", "hash", true, Instant.parse("2026-01-02T03:04:05.678Z"),
             Map.of("name", "Alice", "email", "alice@example.com", "email_verified", true,
                     "address", Map.of("locality", "Bern")));
     private static final User BOB = new User("sub-2", "bob", null, false, Map.of());

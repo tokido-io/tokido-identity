@@ -126,19 +126,24 @@ class LoginLifetimeTest {
                 if (ctx.authentication() == null) {
                     return new AuthnResult.Skip();
                 }
+                if (ctx.input().containsKey("continue")) {
+                    return new AuthnResult.Success(ctx.authentication());
+                }
                 if (!ctx.input().containsKey("new")) {
                     return new AuthnResult.Prompt("change", null);
                 }
                 flow[0].clock.advance(Duration.ofMillis(300)); // hashing takes a while
                 flow[0].users.save(alice(flow[0]).withPassword(FAST.hash(ctx.input().get("new")), ctx.now()));
-                return new AuthnResult.Success(ctx.authentication());
+                return new AuthnResult.Prompt("changed", null);
             }
         };
         flow[0] = new Flow(b -> b.register(change));
         flow[0].authorize(OFFLINE);
         flow[0].submit("username", "alice", "password", "wonderland");
         flow[0].clock.advance(Duration.ofSeconds(30));
-        TokenResponse tokens = tokens(flow[0], Flow.redirectParams(flow[0].submit("new", "x")));
+        flow[0].submit("new", "x");
+        flow[0].clock.advance(Duration.ofSeconds(5));
+        TokenResponse tokens = tokens(flow[0], Flow.redirectParams(flow[0].submit("continue", "")));
         assertThat(flow[0].engine.userInfo(tokens.accessToken())).isInstanceOf(UserInfoResult.Success.class);
         assertThat(silent(flow[0])).containsKey("code");
     }

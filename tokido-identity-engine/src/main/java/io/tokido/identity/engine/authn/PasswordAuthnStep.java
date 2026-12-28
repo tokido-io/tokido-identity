@@ -79,7 +79,7 @@ public final class PasswordAuthnStep implements AuthnStep {
             return invalid(username);
         }
         // Checking takes long enough for a password reset to overtake it.
-        if (users.findBySubject(user.get().subject()).filter(u -> hash.equals(u.passwordHash())
+        if (users.findByUsername(username).filter(u -> hash.equals(u.passwordHash())
                 && Objects.equals(u.loginsValidFrom(), user.get().loginsValidFrom())).isEmpty()) {
             return invalid(username);
         }

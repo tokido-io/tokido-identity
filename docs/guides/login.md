@@ -107,10 +107,11 @@ with** `users.save(user.disabled(Instant.now()))`, or they work again once the u
 
 **When a password is reset, end the earlier logins too**: `users.save(user.withPassword(hash, Instant.now()))`. This
 sets `loginsValidFrom`; sessions and tokens from before that instant stop working. To end them without a new password,
-set `loginsValidFrom` yourself. Your own `UserStore` must store this field for it to work.
+set `loginsValidFrom` yourself. Your own `UserStore` must store this field, to the millisecond or finer, for it to work.
 
 A login with the old password can slip through in the moment before the new row is committed. If the account was
-compromised, save the user a second time after the commit, with a new `Instant.now()`.
+compromised, call `users.save(user.withPassword(hash, Instant.now()))` a second time after the commit, with the same new
+`hash`.
 
 ## Signing out
 
@@ -169,7 +170,8 @@ public boolean acceptsSession(AuthnContext ctx) {
 ```
 
 **Changing the password in a step:** save `user.withPassword(hash, ctx.now())`. With a later time, the login it is part
-of ends, too.
+of ends, too. For a compromised account, reset the password outside the login instead, with the second save described
+above.
 
 **Count attempts on the server**, e.g. per user in your database. The `state` a step keeps between pages is encrypted in
 a cookie: users cannot read or change it, but can send an earlier one again, which resets a counter kept there.
@@ -201,7 +203,7 @@ and returns HTML. Extend `DefaultInteractionRenderer` to change only some pages.
 ## Before production
 
 - Serve over `https`; the cookies then get the `Secure` flag and the `__Host-` prefix.
-- **Throttle `/login`.** The library does not: do it at your proxy, or in the `UserStore` or your own step. This limits
+- **Throttle `/login`**, including `/login/callback/*`. The library does not: do it at your proxy, or in the `UserStore` or your own step. This limits
   password guessing, and logins through a slow external provider, which occupy a thread for up to 10 seconds per
   call, with up to four calls per login. Limit `/token`, `/introspect` and `/revoke` too: checking a client secret is deliberately slow.
 - Use a `GrantStore` and key stores shared by all instances. The in-memory ones are for development.

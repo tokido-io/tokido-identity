@@ -220,6 +220,10 @@ public final class AuthorizationEndpoint {
                     states.getOrDefault(step.id(), Map.of()), authentication,
                     URI.create(config.callbackUri() + "/" + step.id()),
                     started));
+            Authentication known = result instanceof AuthnResult.Success s ? s.authentication() : authentication;
+            if (known != null && !at.equals(started) && changedPassword(known, started)) {
+                at = started;
+            }
             switch (result) {
                 case AuthnResult.Skip ignored -> {
                     if (authentication == null) {
@@ -231,9 +235,6 @@ public final class AuthorizationEndpoint {
                     queue.addAll(skipped);
                     skipped.clear();
                     authentication = success.authentication();
-                    if (changedPassword(authentication, started)) {
-                        at = started;
-                    }
                     completed.add(step.id());
                     last = step.id();
                     states.remove(step.id());

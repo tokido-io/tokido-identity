@@ -41,7 +41,7 @@ New tables and columns come with new versions, as statements at the end of `sche
 new version. A minor version only adds what the previous one can ignore, so both can run side by side during a rolling
 upgrade. Use new features only once every instance runs the new version. See [Database storage](guides/storage.md).
 
-Sessions, codes and tokens survive an upgrade. A login that is in progress may have to start again.
+Sessions, codes and tokens survive an upgrade unless the changelog says otherwise. A login that is in progress may have to start again.
 
 Access tokens also contain `login_at_ms` and `userinfo_claims`. These are internal: do not rely on them.
 
