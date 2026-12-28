@@ -4,6 +4,7 @@ import io.tokido.identity.grant.AuthorizationCode;
 import io.tokido.identity.grant.GrantStore;
 import io.tokido.identity.grant.Redemption;
 import io.tokido.identity.grant.RefreshToken;
+import org.apiguardian.api.API;
 
 import java.time.Instant;
 import java.util.Map;
@@ -12,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /** DEV-ONLY in-memory {@link GrantStore}. Nothing is ever purged, and instances do not share state. */
+@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
 public final class InMemoryGrantStore implements GrantStore {
 
     private record Entry<T>(T value, AtomicBoolean used) {

@@ -12,6 +12,7 @@ import io.tokido.identity.engine.management.TokenManagementEndpoint;
 import io.tokido.identity.engine.userinfo.UserInfoResult;
 import io.tokido.identity.grant.OAuthError;
 import io.tokido.identity.grant.TokenResponse;
+import org.apiguardian.api.API;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -28,6 +29,7 @@ import java.util.function.Supplier;
  * place routes are defined, so every runtime adapter (Spring now, FaaS later)
  * stays a thin binding shim.
  */
+@API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
 public final class Router {
 
     private static final String DISCOVERY = "/.well-known/openid-configuration";

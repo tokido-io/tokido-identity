@@ -3,6 +3,14 @@
 All notable changes to `tokido-identity-*`. The project follows a single SemVer line; during `0.x`,
 minor versions may contain breaking changes, which are listed under **Breaking**.
 
+## 0.11.0 — 2026-12-28
+
+### Added
+- Every public type is marked with `@API` as supported or `INTERNAL`, and [Stability and upgrades](https://tokido-io.github.io/tokido-identity/stability/) says what that means. CI compares the supported types with the latest release.
+
+### Breaking
+- Types that were public only for other modules are now marked `INTERNAL`, such as `Discovery`, `Json`, `JwtTokenMinter`, `UserTokens` and `Fixtures`. Nothing was removed, but they may change in any version.
+
 ## 0.10.0 — 2026-12-28
 
 ### Added

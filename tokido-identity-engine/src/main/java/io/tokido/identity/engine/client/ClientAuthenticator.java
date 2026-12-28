@@ -6,6 +6,7 @@ import io.tokido.identity.client.RegisteredClient;
 import io.tokido.identity.client.SecretHasher;
 import io.tokido.identity.grant.OAuthError;
 import io.tokido.identity.grant.OAuthException;
+import org.apiguardian.api.API;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -24,6 +25,7 @@ import java.util.Optional;
  * {@code invalid_request}; unknown client / bad secret / disallowed method →
  * {@code invalid_client} (with a Basic challenge flag when the Basic header was used).
  */
+@API(status = API.Status.INTERNAL, since = "0.9.0")
 public final class ClientAuthenticator {
 
     private final ClientStore store;

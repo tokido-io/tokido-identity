@@ -3,6 +3,7 @@ package io.tokido.identity.engine.userinfo;
 import io.tokido.identity.claims.ClaimsRequest;
 import io.tokido.identity.client.RegisteredClient;
 import io.tokido.identity.user.User;
+import org.apiguardian.api.API;
 
 import java.util.Collection;
 import java.util.Comparator;
@@ -19,6 +20,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** Which user claims a scope releases: the standard scopes of OpenID Connect Core §5.4 plus custom ones. */
+@API(status = API.Status.INTERNAL, since = "0.9.0")
 public final class ScopeClaims {
 
     private static final Map<String, Set<String>> STANDARD = Map.of(

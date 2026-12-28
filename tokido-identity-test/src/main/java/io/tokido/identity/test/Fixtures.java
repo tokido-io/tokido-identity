@@ -7,6 +7,7 @@ import io.tokido.identity.key.KeyStore;
 import io.tokido.identity.key.SignatureAlgorithm;
 import io.tokido.identity.key.SigningKey;
 import io.tokido.identity.key.VerificationKey;
+import org.apiguardian.api.API;
 
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -17,6 +18,7 @@ import java.util.List;
 import java.util.Set;
 
 /** Reusable test fixtures for framework and plugin authors. */
+@API(status = API.Status.INTERNAL, since = "0.1.0")
 public final class Fixtures {
 
     /**

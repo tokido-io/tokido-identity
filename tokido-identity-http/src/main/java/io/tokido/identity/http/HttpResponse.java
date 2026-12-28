@@ -1,5 +1,7 @@
 package io.tokido.identity.http;
 
+import org.apiguardian.api.API;
+
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +15,7 @@ import java.util.Objects;
  * @param headers    response headers; non-null, immutable
  * @param setCookies {@code Set-Cookie} header values, each to be sent as its own header; non-null, immutable
  */
+@API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
 public record HttpResponse(HttpStatus status, String body, Map<String, String> headers, List<String> setCookies) {
     public HttpResponse {
         Objects.requireNonNull(status, "status");

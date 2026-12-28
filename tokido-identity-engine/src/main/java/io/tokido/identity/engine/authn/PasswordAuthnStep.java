@@ -7,6 +7,7 @@ import io.tokido.identity.authn.Authentication;
 import io.tokido.identity.user.PasswordHasher;
 import io.tokido.identity.user.User;
 import io.tokido.identity.user.UserStore;
+import org.apiguardian.api.API;
 
 import java.util.Map;
 import java.util.Objects;
@@ -20,6 +21,7 @@ import java.util.Set;
  *
  * <p>It does not limit attempts; put a rate limit in front of {@code POST /login}.
  */
+@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
 public final class PasswordAuthnStep implements AuthnStep {
 
     public static final String ID = "password";

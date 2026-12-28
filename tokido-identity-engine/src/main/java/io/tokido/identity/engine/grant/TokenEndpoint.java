@@ -11,6 +11,7 @@ import io.tokido.identity.grant.OAuthException;
 import io.tokido.identity.grant.TokenMinter;
 import io.tokido.identity.grant.TokenRequest;
 import io.tokido.identity.grant.TokenResponse;
+import org.apiguardian.api.API;
 
 import java.time.Clock;
 import java.util.LinkedHashSet;
@@ -24,6 +25,7 @@ import java.util.Set;
  * Any {@link OAuthException} becomes a typed {@code Error}; any other runtime
  * failure becomes {@code server_error} with no detail leaked.
  */
+@API(status = API.Status.INTERNAL, since = "0.9.0")
 public final class TokenEndpoint {
 
     private static final System.Logger LOG = System.getLogger(TokenEndpoint.class.getName());

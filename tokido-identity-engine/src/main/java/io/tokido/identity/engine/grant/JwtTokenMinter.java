@@ -12,6 +12,7 @@ import io.tokido.identity.grant.MintedToken;
 import io.tokido.identity.grant.TokenMinter;
 import io.tokido.identity.key.KeyStore;
 import io.tokido.identity.signing.TokenSigner;
+import org.apiguardian.api.API;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -34,6 +35,7 @@ import java.util.function.Supplier;
  * <p>Protocol claims are reserved: an enricher can add claims but never set or override a reserved one, not even
  * one that is absent from the token.
  */
+@API(status = API.Status.INTERNAL, since = "0.9.0")
 public final class JwtTokenMinter implements TokenMinter {
 
     /** Claims neither enrichers nor grant handlers can set. */

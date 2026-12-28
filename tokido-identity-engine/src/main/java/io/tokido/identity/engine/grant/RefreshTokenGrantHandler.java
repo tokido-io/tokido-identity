@@ -12,6 +12,7 @@ import io.tokido.identity.grant.RefreshToken;
 import io.tokido.identity.grant.TokenResponse;
 import io.tokido.identity.user.User;
 import io.tokido.identity.user.UserStore;
+import org.apiguardian.api.API;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -24,6 +25,7 @@ import java.util.Set;
  * the old one. A second use of the old one means that two parties hold it, so the whole authorization is revoked
  * (RFC 9700 §4.14.2).
  */
+@API(status = API.Status.INTERNAL, since = "0.9.0")
 public final class RefreshTokenGrantHandler implements GrantHandler {
 
     public static final String GRANT_TYPE = "refresh_token";

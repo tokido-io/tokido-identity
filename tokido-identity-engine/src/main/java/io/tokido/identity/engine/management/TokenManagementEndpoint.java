@@ -12,6 +12,7 @@ import io.tokido.identity.grant.GrantStore;
 import io.tokido.identity.grant.OAuthError;
 import io.tokido.identity.grant.OAuthException;
 import io.tokido.identity.grant.RefreshToken;
+import org.apiguardian.api.API;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -22,6 +23,7 @@ import java.util.Optional;
 import java.util.function.Function;
 
 /** Token introspection (RFC 7662) and revocation (RFC 7009). */
+@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
 public final class TokenManagementEndpoint {
 
     private static final System.Logger LOG = System.getLogger(TokenManagementEndpoint.class.getName());
@@ -34,6 +36,7 @@ public final class TokenManagementEndpoint {
     private final Clock clock;
 
     /** @param grants null if tokens cannot be revoked */
+    @API(status = API.Status.INTERNAL, since = "0.9.0")
     public TokenManagementEndpoint(ClientAuthenticator authenticator, ActiveTokens activeTokens, OwnTokens tokens,
                                    GrantStore grants, Events events, Clock clock) {
         this.authenticator = Objects.requireNonNull(authenticator, "authenticator");

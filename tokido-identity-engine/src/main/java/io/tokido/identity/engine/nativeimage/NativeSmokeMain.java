@@ -27,6 +27,7 @@ import io.tokido.identity.key.SigningKey;
 import io.tokido.identity.key.VerificationKey;
 import io.tokido.identity.user.User;
 import io.tokido.identity.user.UserStore;
+import org.apiguardian.api.API;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -51,6 +52,7 @@ import javax.crypto.spec.SecretKeySpec;
  * be unit-tested without calling {@link System#exit}. {@code main} wraps it with
  * a try/catch that exits on failure.
  */
+@API(status = API.Status.INTERNAL, since = "0.1.0")
 public final class NativeSmokeMain {
 
     /**

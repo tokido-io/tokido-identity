@@ -12,6 +12,7 @@ import io.tokido.identity.grant.Redemption;
 import io.tokido.identity.grant.TokenResponse;
 import io.tokido.identity.user.User;
 import io.tokido.identity.user.UserStore;
+import org.apiguardian.api.API;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -25,6 +26,7 @@ import java.util.regex.Pattern;
  * <p>The code is consumed before anything else is checked, so a failed attempt cannot be repeated with other
  * guesses. A second use by the same client revokes every token issued from the code (RFC 6749 §4.1.2).
  */
+@API(status = API.Status.INTERNAL, since = "0.9.0")
 public final class AuthorizationCodeGrantHandler implements GrantHandler {
 
     public static final String GRANT_TYPE = "authorization_code";

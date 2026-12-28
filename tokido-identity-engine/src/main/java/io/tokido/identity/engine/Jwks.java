@@ -7,11 +7,13 @@ import io.tokido.identity.key.KeyStore;
 import io.tokido.identity.key.VerificationKey;
 import io.tokido.identity.protocol.JsonWebKey;
 import io.tokido.identity.protocol.JsonWebKeySet;
+import org.apiguardian.api.API;
 
 import java.security.interfaces.RSAPublicKey;
 import java.util.List;
 
 /** Builds a public {@link JsonWebKeySet} from a {@link KeyStore}'s verification keys. */
+@API(status = API.Status.INTERNAL, since = "0.1.0")
 public final class Jwks {
 
     private Jwks() {

@@ -3,11 +3,13 @@ package io.tokido.identity.engine;
 import com.nimbusds.jwt.JWTClaimsSet;
 import io.tokido.identity.engine.signing.OwnTokens;
 import io.tokido.identity.key.KeyStore;
+import org.apiguardian.api.API;
 
 import java.net.URI;
 import java.util.Optional;
 
 /** Reads the subject of an {@code id_token_hint}. An expired hint is fine; a foreign or forged one is not. */
+@API(status = API.Status.INTERNAL, since = "0.9.0")
 public final class IdTokenHints {
 
     private final OwnTokens tokens;

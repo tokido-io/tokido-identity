@@ -16,6 +16,7 @@ import io.tokido.identity.grant.RefreshToken;
 import io.tokido.identity.grant.TokenMinter;
 import io.tokido.identity.grant.TokenResponse;
 import io.tokido.identity.user.User;
+import org.apiguardian.api.API;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -25,6 +26,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /** Issues the tokens of a user authorization: access token, ID token for {@code openid}, and refresh token. */
+@API(status = API.Status.INTERNAL, since = "0.9.0")
 public final class UserTokens {
 
     private final GrantStore grants;

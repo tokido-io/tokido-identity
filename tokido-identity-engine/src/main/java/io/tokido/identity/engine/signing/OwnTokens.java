@@ -6,6 +6,7 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import io.tokido.identity.key.KeyStore;
 import io.tokido.identity.key.VerificationKey;
+import org.apiguardian.api.API;
 
 import java.net.URI;
 import java.security.interfaces.RSAPublicKey;
@@ -14,6 +15,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /** Verifies JWTs this provider issued. */
+@API(status = API.Status.INTERNAL, since = "0.9.0")
 public final class OwnTokens {
 
     private final URI issuer;

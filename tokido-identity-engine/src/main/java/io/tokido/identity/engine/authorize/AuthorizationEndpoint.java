@@ -22,6 +22,7 @@ import io.tokido.identity.grant.OAuthError;
 import io.tokido.identity.key.EncryptionKeyStore;
 import io.tokido.identity.user.User;
 import io.tokido.identity.user.UserStore;
+import org.apiguardian.api.API;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -46,6 +47,7 @@ import java.util.function.Supplier;
  * {@link AuthnStep} pipeline across as many round trips as it needs, and issues a code. Holds no state between
  * calls; everything lives in the browser, sealed by {@link StateSealer}.
  */
+@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
 public final class AuthorizationEndpoint {
 
     /** Browsers drop cookies above 4096 bytes including name and attributes. */
@@ -67,6 +69,7 @@ public final class AuthorizationEndpoint {
      * @param interactionTtl time the user has to log in
      * @param sessionTtl     absolute lifetime of a login session
      */
+    @API(status = API.Status.INTERNAL, since = "0.9.0")
     public record Config(URI issuer, URI loginUri, URI callbackUri, ClientStore clients, UserStore users,
                          GrantStore grants, ConsentStore consents, EncryptionKeyStore encryptionKeys, List<AuthnStep> steps,
                          IdTokenHints hints, ScopeClaims scopeClaims, Events events, Clock clock, Supplier<String> secrets,
@@ -80,6 +83,7 @@ public final class AuthorizationEndpoint {
     private final Set<String> stepIds;
     private final List<LoginOption> loginOptions;
 
+    @API(status = API.Status.INTERNAL, since = "0.9.0")
     public AuthorizationEndpoint(Config config) {
         this.config = Objects.requireNonNull(config, "config");
         this.parser = new RequestParser(config.clients(), config.scopeClaims());

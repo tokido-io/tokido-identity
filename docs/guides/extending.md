@@ -23,7 +23,8 @@ Adds a grant type to the built-in ones, which use the same interface. Signal pro
 `OAuthException`, and check that the client may use the grant. The example application has a complete one:
 [`ApiKeyGrantHandler`](https://github.com/tokido-io/tokido-identity/blob/main/examples/idp-spring/src/main/java/io/tokido/identity/example/ApiKeyGrantHandler.java).
 
-To drop built-in grants, use the engine builder's `grantHandlers(...)`, which replaces the whole list.
+A client can use only the grants it is registered for, so there is no need to remove a built-in one. The engine builder's
+`grantHandlers(...)` replaces the whole list, for example with `ClientCredentialsGrantHandler` and your own.
 
 ## EventListener
 

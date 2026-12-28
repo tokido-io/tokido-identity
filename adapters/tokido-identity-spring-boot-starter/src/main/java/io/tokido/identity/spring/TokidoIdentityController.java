@@ -6,6 +6,7 @@ import io.tokido.identity.http.Router;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.apiguardian.api.API;
 import org.springframework.web.HttpRequestHandler;
 
 import java.io.IOException;
@@ -20,6 +21,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** Binds the framework-neutral {@link Router} to Spring MVC. Thin shim, no logic; methods are checked by the router. */
+@API(status = API.Status.INTERNAL, since = "0.9.0")
 public class TokidoIdentityController implements HttpRequestHandler {
 
     private final Router router;

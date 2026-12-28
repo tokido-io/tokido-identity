@@ -1,0 +1,62 @@
+[
+  {
+    "extension": "revapi.java",
+    "configuration": {
+      "missing-classes": {
+        "behavior": "ignore"
+      }
+    }
+  },
+  {
+    "extension": "revapi.java.filter.annotated",
+    "configuration": {
+      "regex": true,
+      "exclude": [
+        "@org\\.apiguardian\\.api\\.API\\(.*INTERNAL.*\\)"
+      ]
+    }
+  },
+  {
+    "extension": "revapi.differences",
+    "configuration": {
+      "differences": [
+        {
+          "ignore": true,
+          "code": "java.field.enumConstantOrderChanged",
+          "justification": "Constants are found by name; nobody may rely on their order."
+        },
+        {
+          "ignore": true,
+          "regex": true,
+          "code": "java\\.annotation\\..*",
+          "justification": "Annotations of this project do not change how a type can be used."
+        },
+        {
+          "ignore": true,
+          "regex": true,
+          "code": "java\\.missing\\..*",
+          "justification": "Each module is compared alone; types of the other modules are checked there."
+        },
+        {
+          "ignore": true,
+          "code": "java.class.externalClassExposedInAPI",
+          "justification": "As above."
+        },
+        {
+          "ignore": true,
+          "regex": true,
+          "code": "java\\.class\\.removed",
+          "old": "class io\\.tokido\\.identity\\.(engine\\.(Discovery|Events|IdTokenHints|Json|Jwks|authorize\\.AuthorizationEndpoint\\.Config|client\\.ClientAuthenticator|grant\\.AuthorizationCodeGrantHandler|grant\\.GrantRegistry|grant\\.JwtTokenMinter|grant\\.RefreshTokenGrantHandler|grant\\.TokenEndpoint|grant\\.UserTokens|management\\.ActiveTokens|nativeimage\\.NativeSmokeMain|signing\\.OwnTokens|userinfo\\.ScopeClaims|userinfo\\.UserInfoEndpoint|util\\.Hashes|util\\.RandomTokens)|spring\\.TokidoIdentity(Controller|(Federation|Jdbc)?AutoConfiguration)|test\\.Fixtures)",
+          "justification": "0.11.0 marks this type INTERNAL; it is still there. Remove this entry after the release of 0.11.0."
+        },
+        {
+          "ignore": true,
+          "regex": true,
+          "code": "java\\.method\\.removed",
+          "old": "method void io\\.tokido\\.identity\\.engine\\.(authorize\\.AuthorizationEndpoint|management\\.TokenManagementEndpoint)::<init>\\(.*",
+          "justification": "0.11.0 marks this constructor INTERNAL; it is still there. Remove this entry after the release of 0.11.0."
+        }
+      ]
+    }
+  }
+]

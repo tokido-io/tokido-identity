@@ -28,6 +28,7 @@ import io.tokido.identity.signing.TokenSigner;
 import io.tokido.identity.user.PasswordHasher;
 import io.tokido.identity.user.UserStore;
 import jakarta.servlet.http.HttpServletRequest;
+import org.apiguardian.api.API;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -56,6 +57,7 @@ import java.util.Set;
  */
 @AutoConfiguration
 @EnableConfigurationProperties(TokidoIdentityProperties.class)
+@API(status = API.Status.INTERNAL, since = "0.1.0")
 public class TokidoIdentityAutoConfiguration {
 
     @Bean

@@ -1,5 +1,7 @@
 package io.tokido.identity.engine.util;
 
+import org.apiguardian.api.API;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -7,6 +9,7 @@ import java.util.Arrays;
 import java.util.Base64;
 
 /** SHA-256 helpers in the encodings OAuth and OpenID Connect use. */
+@API(status = API.Status.INTERNAL, since = "0.9.0")
 public final class Hashes {
 
     private static final Base64.Encoder B64 = Base64.getUrlEncoder().withoutPadding();

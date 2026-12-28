@@ -3,6 +3,7 @@ package io.tokido.identity.dev;
 import io.tokido.identity.user.PasswordHasher;
 import io.tokido.identity.user.User;
 import io.tokido.identity.user.UserStore;
+import org.apiguardian.api.API;
 
 import java.util.Locale;
 import java.util.Map;
@@ -11,6 +12,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** DEV-ONLY in-memory {@link UserStore}. User names are case-insensitive. */
+@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
 public final class InMemoryUserStore implements UserStore {
 
     private final PasswordHasher hasher;

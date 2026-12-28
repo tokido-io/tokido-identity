@@ -37,6 +37,7 @@ import io.tokido.identity.protocol.JsonWebKeySet;
 import io.tokido.identity.signing.TokenSigner;
 import io.tokido.identity.user.PasswordHasher;
 import io.tokido.identity.user.UserStore;
+import org.apiguardian.api.API;
 
 import java.net.URI;
 import java.time.Clock;
@@ -60,6 +61,7 @@ import java.util.function.Supplier;
  * {@link #token} method is unavailable and discovery advertises no grant types or
  * token-endpoint auth methods (feature-derived: nothing is wired).
  */
+@API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
 public final class IdentityEngine {
 
     private final DiscoveryConfig config;

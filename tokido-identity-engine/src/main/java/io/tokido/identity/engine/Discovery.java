@@ -5,6 +5,7 @@ import io.tokido.identity.engine.userinfo.ScopeClaims;
 import io.tokido.identity.key.KeyStore;
 import io.tokido.identity.key.VerificationKey;
 import io.tokido.identity.protocol.DiscoveryDocument;
+import org.apiguardian.api.API;
 
 import java.net.URI;
 import java.util.List;
@@ -12,6 +13,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 /** Builds the {@link DiscoveryDocument} from issuer config and the key store. */
+@API(status = API.Status.INTERNAL, since = "0.1.0")
 public final class Discovery {
 
     private static final List<String> CLAIMS_BASELINE =

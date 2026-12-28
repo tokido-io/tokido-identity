@@ -39,6 +39,7 @@ nav:
       - Configuration: guides/configuration.md
       - Extension points: guides/extending.md
   - Project:
+      - Stability and upgrades: stability.md
       - Roadmap: ROADMAP.md
       - Conformance: conformance.md
       - Changelog: changelog.md
