@@ -38,7 +38,7 @@ jobs:
             "schemaVersion": 1,
             "label": "OIDC conformance",
             "message": "${PASSED}/${TOTAL} basic",
-            "color": "blue"
+            "color": "$([ "$PASSED" = "$TOTAL" ] && echo brightgreen || echo orange)"
           }
           EOF
 

@@ -2,7 +2,7 @@
 
 > A framework/SDK for building your own OIDC/OAuth 2.x identity provider in Java — pluggable, conformant, native-ready.
 
-> **Status (2026-12-28): v0.2 released (`0.2.0`).** Discovery, JWKS, RS256 signing, and the `client_credentials` grant, served by a Spring Boot IdP. **Next: v0.3 — Authorization Code + PKCE.**
+> **Status (2026-12-28): v0.3 complete (`0.3.0`).** Authorization code flow with PKCE, ID tokens, UserInfo and a login page; all 35 modules of the OIDF Basic OP plan complete without a failure ([results](conformance.md)). **Next: v0.4 — refresh tokens.**
 
 This is the canonical roadmap for the project. It captures the direction, the locked decisions, the architecture, and the increment-by-increment plan from the first foundation through v1.0. Each `0.x` is an independently valuable, fully-tested slice; we build them in order, no skipping.
 
@@ -45,7 +45,7 @@ tokido-identity-http   transport-neutral: HttpRequest → engine → HttpRespons
    │
 tokido-identity-engine framework-free engine + pipelines (authn/grant/claims/events) + Nimbus signer
    │  SPIs
-tokido-identity-api    Storage: ClientStore·UserStore·GrantStore·KeyStore·ConsentStore
+tokido-identity-api    Storage: ClientStore·UserStore·GrantStore·KeyStore·EncryptionKeyStore·ConsentStore
                        Plugin:  AuthnStep·GrantHandler·ClaimsEnricher·EventListener
                        Signing: TokenSigner + protocol value types
 ```
@@ -59,7 +59,7 @@ tokido-identity-api    Storage: ClientStore·UserStore·GrantStore·KeyStore·Co
 | plugins | `tokido-identity-plugin-federation` (v1), `tokido-identity-plugin-mfa` (post-v1) |
 | meta | `tokido-identity-bom`, `tokido-identity-conformance` (test-only), `examples/idp-spring` |
 
-Plugins are plain beans registered via a programmatic `.register()` builder; the Spring starter discovers them from DI and registers them — no reflection. Interaction state (login/consent) is carried in a hardened, signed+encrypted `__Host-` cookie keyed from `KeyStore`, so any instance/function resumes statelessly.
+Plugins are plain beans registered via a programmatic `.register()` builder; the Spring starter discovers them from DI and registers them — no reflection. Interaction state (login/consent) is carried in a hardened, encrypted `__Host-` cookie keyed from `EncryptionKeyStore`, so any instance/function resumes statelessly.
 
 ## Increment roadmap
 
@@ -68,20 +68,21 @@ Plugins are plain beans registered via a programmatic `.register()` builder; the
 Each increment below delivers working, tested software and runs OIDF conformance for its scope.
 
 ### v0.1 — Discovery / JWKS + signing ✅
-- **Deliver:** `KeyStore` (signing **and** cookie-encryption keys, `kid`, rotation) + default Nimbus `TokenSigner`; `DiscoveryDocument` (full required field set) at `/.well-known/openid-configuration`; `jwks_uri`; minimal Spring starter wiring; dev in-memory `KeyStore`.
+- **Deliver:** `KeyStore` (signing keys, `kid`, rotation) + default Nimbus `TokenSigner`; `DiscoveryDocument` (full required field set) at `/.well-known/openid-configuration`; `jwks_uri`; minimal Spring starter wiring; dev in-memory `KeyStore`.
 - **Accept:** fetch valid, conformant discovery + JWKS; discovery conformance module green in CI; native-smoke + ArchUnit green.
 
 ### v0.2 — `client_credentials` ✅
 - **Deliver:** `/token`; client authentication (`client_secret_basic`/`_post`); access-token minting (`jti`, `aud`); scopes; `ClaimsEnricher` SPI (targeted per token); `GrantHandler` pipeline (no UI).
 - **Accept:** a machine client receives a signed, scoped access token; token conformance modules green.
 
-### v0.3 — Authorization Code + PKCE
-- **Deliver:** authn pipeline + built-in password `AuthnStep`; interactive `/authorize` + sample login UI; ID token (`nonce`, `at_hash`, `auth_time`, `acr`); `GrantStore` (codes, atomic single-use); hardened stateless interaction+session cookie; S256-only PKCE + downgrade rejection; authorize error/redirect rules (+ `iss`, RFC 9207).
-- **Accept:** full OIDC login end-to-end with a real client; code+PKCE+id_token conformance green.
+### v0.3 — Authorization Code + PKCE + UserInfo ✅
+- **Deliver:** authn pipeline + built-in password `AuthnStep`; interactive `/authorize` + login UI; ID token (`nonce`, `at_hash`, `auth_time`, `acr`); `GrantStore` (codes, atomic single-use); encrypted interaction and session cookies; S256-only PKCE + downgrade rejection; authorize error/redirect rules (+ `iss`, RFC 9207); `/userinfo` with standard scope→claims mapping; CORS for browser clients.
+- **Accept:** full OIDC login end-to-end with a real client; OIDF Basic OP plan runs against the example IdP as a hard gate.
+- *Changed 2026-12-28:* UserInfo moved here from v0.4, because nearly every module of the Basic OP plan calls it. Code replay already revokes the grant (planned for v0.7).
 
-### v0.4 — refresh_token + UserInfo
-- **Deliver:** `refresh_token` (rotation + family reuse-detection; `scope ⊆ original`); `/userinfo` (Bearer + RFC 6750 errors, `sub` consistency); standard scope→claims mapper (`profile`/`email`/…); claims on ID token.
-- **Accept:** complete user token lifecycle; refresh + userinfo conformance green.
+### v0.4 — refresh_token
+- **Deliver:** `refresh_token` (rotation + family reuse-detection; `scope ⊆ original`; absolute expiry), issued for `offline_access`.
+- **Accept:** complete user token lifecycle; refresh conformance green.
 
 ### v0.5 — Consent
 - **Deliver:** `ConsentRequired` + sample consent UI (CSRF + anti-clickjacking) + `ConsentStore` (remembered consent); auto-grant for first-party clients.

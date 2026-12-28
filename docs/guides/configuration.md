@@ -5,9 +5,15 @@
 | Property | Default | Meaning |
 |---|---|---|
 | `tokido.identity.issuer` | required | Issuer URL; every advertised endpoint derives from it. `https`, or `http` on loopback. |
-| `tokido.identity.dev-keys` | `false` | Use an ephemeral signing key. Needs `tokido-identity-dev`. |
+| `tokido.identity.dev-keys` | `false` | Use ephemeral signing and cookie keys. Needs `tokido-identity-dev`. |
 | `tokido.identity.access-token-ttl` | `PT1H` | Access-token lifetime. |
-| `tokido.identity.token-audience` | the issuer | `aud` of access tokens. |
+| `tokido.identity.token-audience` | the issuer | `aud` of access tokens. With the `openid` scope the issuer is always included. |
+| `tokido.identity.id-token-ttl` | `PT5M` | ID-token lifetime. |
+| `tokido.identity.code-ttl` | `PT1M` | Authorization-code lifetime. |
+| `tokido.identity.interaction-ttl` | `PT15M` | Time a user has to log in. |
+| `tokido.identity.session-ttl` | `PT8H` | Absolute session lifetime. |
+| `tokido.identity.password-login` | `true` | Register the built-in password step. |
+| `tokido.identity.scope-claims.<scope>` | none | User claims released by a custom scope. |
 
 ## Beans you can replace
 
@@ -19,6 +25,12 @@ Every default backs off when you define your own bean of the same type.
 | `ClientStore` | empty in-memory store if `tokido-identity-dev` is present, otherwise startup fails |
 | `SecretHasher` | `Pbkdf2SecretHasher` |
 | `TokenSigner` | `NimbusTokenSigner` (RS256) |
+| `UserStore` | none; defining one enables [user login](login.md) |
+| `GrantStore` | in-memory if `tokido-identity-dev` is present |
+| `EncryptionKeyStore` | ephemeral if `tokido-identity-dev` is present and `dev-keys=true` |
+| `PasswordHasher` | `Pbkdf2PasswordHasher` (600,000 iterations) |
+| `AuthnStep` | the password step; all beans run in `@Order` |
+| `InteractionRenderer` | `DefaultInteractionRenderer` |
 | `Clock` | system UTC |
 | `ClaimsEnricher` | none; all beans are applied in `@Order` |
 
@@ -31,6 +43,10 @@ IdentityEngine engine = IdentityEngine.builder()
         .clientStore(clientStore)
         .secretHasher(new Pbkdf2SecretHasher())
         .tokenSigner(new NimbusTokenSigner())
+        // these three enable user login
+        .userStore(userStore)
+        .grantStore(grantStore)
+        .encryptionKeyStore(encryptionKeyStore)
         .build();
 Router router = new Router(engine);   // HttpRequest in, HttpResponse out
 ```

@@ -3,6 +3,27 @@
 All notable changes to `tokido-identity-*`. The project follows a single SemVer line; during `0.x`,
 minor versions may contain breaking changes, which are listed under **Breaking**.
 
+## 0.3.0 — 2026-12-28
+
+### Added
+- Authorization code flow at `/authorize` with PKCE (`S256`), `state`, `nonce`, `prompt`, `max_age`, `login_hint`, `id_token_hint` and the `iss` response parameter (RFC 9207). It is enabled by a `UserStore`.
+- ID tokens with `auth_time`, `amr`, `at_hash`; access tokens now have `typ: at+jwt` and, for users, `grant_id`.
+- `/userinfo` (GET and POST) with RFC 6750 errors, standard scope claims, and custom ones through `tokido.identity.scope-claims`.
+- Login page, password step, and single sign-on held in encrypted cookies; no session store.
+- SPIs: `UserStore`, `GrantStore`, `EncryptionKeyStore`, `PasswordHasher`, `AuthnStep`, `InteractionRenderer`; contract tests for the stores.
+- `RegisteredClient.builder(...)`, public clients (`token_endpoint_auth_method=none`), redirect URI rules.
+- CORS on discovery, JWKS, `/token` and `/userinfo` for browser-based clients.
+- The OpenID Foundation's Basic OP test plan runs against the example IdP on every pull request: 35 modules, no failures.
+
+### Changed
+- A repeated parameter on `/token` is rejected with `invalid_request` (RFC 6749 §3.2).
+- Claims enrichers can no longer set `nonce`, `auth_time`, `acr`, `amr`, `at_hash`, `azp`, `grant_id` and other protocol claims.
+
+### Breaking
+- `RegisteredClient`, `HttpRequest`, `HttpResponse`, `TokenResponse`, `AccessTokenRequest` and `DiscoveryDocument` have more components. The old constructors remain; record patterns need updating.
+- `AccessTokenMinter` is now `JwtTokenMinter` and also takes the ID-token lifetime.
+- Spring: `DiscoveryController` is now `TokidoIdentityController`, registered through a handler mapping.
+
 ## 0.2.0 — 2026-12-28
 
 ### Added

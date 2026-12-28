@@ -12,7 +12,7 @@ services:
       retries: 30
 
   conformance-suite:
-    image: registry.gitlab.com/openid/conformance-suite:release-v5.3.6
+    image: registry.gitlab.com/openid/conformance-suite:release-v5.3.6@sha256:d138e9c6001468a676446ae817573203f824788b85cda968b7a998428f887510
     network_mode: host
     depends_on:
       mongodb:

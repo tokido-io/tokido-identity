@@ -13,8 +13,12 @@ register: clients, keys, grant types, claims.
 | Discovery and JWKS, RS256 signing, key rotation | 0.1 |
 | `client_credentials` grant, Basic/POST client authentication | 0.2 |
 | Pluggable grants (`GrantHandler`) and claims (`ClaimsEnricher`) | 0.2 |
+| Authorization code flow with PKCE, ID tokens, login page, single sign-on | 0.3 |
+| UserInfo, scope-to-claims mapping, CORS for browser apps | 0.3 |
+| Pluggable login steps (`AuthnStep`) and pages (`InteractionRenderer`) | 0.3 |
 
-`/authorize` and `/userinfo` answer `501` for now; see the [roadmap](ROADMAP.md).
+Every module of the OpenID Foundation's Basic OP test plan completes without a failure; see
+[Conformance](conformance.md). Next: refresh tokens; see the [roadmap](ROADMAP.md).
 
 ## Design in one picture
 
@@ -31,4 +35,4 @@ tokido-identity-api    interfaces and value types you implement; no runtime depe
 The engine has no framework imports (enforced by ArchUnit) and takes its clock and random sources by
 injection, so it is testable without a server and compiles to a GraalVM native image.
 
-Next: [Quickstart](quickstart.md).
+Start with the [Quickstart](quickstart.md).

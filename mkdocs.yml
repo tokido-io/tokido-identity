@@ -33,10 +33,12 @@ nav:
   - Home: index.md
   - Quickstart: quickstart.md
   - Guides:
+      - User login: guides/login.md
       - Configuration: guides/configuration.md
       - Extension points: guides/extending.md
   - Project:
       - Roadmap: ROADMAP.md
+      - Conformance: conformance.md
       - Changelog: changelog.md
       - Release runbook: RELEASE.md
       - Decisions:

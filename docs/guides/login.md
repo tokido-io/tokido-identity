@@ -1,0 +1,97 @@
+# User login
+
+Define a `UserStore` bean and the starter enables `/authorize`, `/login` and `/userinfo`: the OpenID Connect
+authorization code flow with PKCE. Without one, those endpoints stay off.
+
+## What you provide
+
+| Bean | Purpose | In development |
+|---|---|---|
+| `UserStore` | Finds users by subject and by user name | `InMemoryUserStore` |
+| `GrantStore` | Authorization codes and revoked grants | in-memory with `tokido-identity-dev` |
+| `EncryptionKeyStore` | AES-256 keys for the login and session cookies | generated when `dev-keys=true` |
+
+`tokido-identity-test` has a contract test for each. The important one is `GrantStoreContract`: redeeming a code must be
+atomic, or a stolen code could be used twice.
+
+```java
+@Bean
+UserStore userStore(PasswordHasher hasher) {
+    var users = new InMemoryUserStore(hasher);
+    users.register("alice-0001", "alice", "password", Map.of("name", "Alice", "email", "alice@example.com"));
+    return users;
+}
+```
+
+`subject` becomes the `sub` claim. It must never change or be reused, so do not use an e-mail address.
+
+## Clients
+
+```java
+RegisteredClient spa = RegisteredClient.builder("my-spa")     // no secret: a public client
+        .clientName("My app")
+        .redirectUris("https://app.example.com/callback")
+        .grantTypes("authorization_code")
+        .scopes("openid", "profile", "email")
+        .build();
+```
+
+- Redirect URIs are compared exactly. Native apps may vary the port of `http://127.0.0.1` and `http://[::1]` (RFC 8252).
+- PKCE with `S256` is required. A confidential client that cannot send it can be registered with `requirePkce(false)`.
+
+## Claims
+
+`/userinfo` releases the user's claims by scope, as defined in
+[OpenID Connect Core §5.4](https://openid.net/specs/openid-connect-core-1_0.html#ScopeClaims). Add your own scopes with
+`tokido.identity.scope-claims`:
+
+```yaml
+tokido.identity.scope-claims:
+  roles: groups, department
+```
+
+ID tokens carry only protocol claims. To put more into them, use a [`ClaimsEnricher`](extending.md#claimsenricher).
+
+## Sessions
+
+Login state and the session live in two encrypted cookies (`__Host-tokido-login`, `__Host-tokido-session`), so any
+instance can continue a login and no session table is needed. A session lasts 8 hours by default. Disabling a user ends
+their session and invalidates their tokens at `/userinfo`.
+
+## Your own login steps
+
+A login is a list of `AuthnStep`s. Each looks at the request and answers with `Skip`, `Success`, `Prompt` (show a
+page), `Redirect` (go to an external provider) or `Deny`. The first step must identify the user; later ones can demand
+more:
+
+```java
+@Component
+@Order(10)   // after the built-in password step
+class OneTimeCodeStep implements AuthnStep {
+    public String id() { return "otp"; }
+
+    public AuthnResult authenticate(AuthnContext ctx) {
+        String code = ctx.input().get("otp");
+        if (code == null) {
+            return new AuthnResult.Prompt("otp", null);
+        }
+        return verify(ctx.authentication().subject(), code)
+                ? new AuthnResult.Success(new Authentication(ctx.authentication().subject(), ctx.now(), "2", Set.of("pwd", "otp")))
+                : new AuthnResult.Prompt("otp", "invalid_code");
+    }
+}
+```
+
+Set `tokido.identity.password-login=false` to remove the built-in password step.
+
+## Your own pages
+
+Define an `InteractionRenderer` bean. It receives the view name (`login`, `error`, or whatever your step prompts for)
+and returns HTML. Extend `DefaultInteractionRenderer` to change only some pages. Escape every value.
+
+## Before production
+
+- Serve over `https`; the cookies then get the `Secure` flag and the `__Host-` prefix.
+- **Throttle password attempts.** The library does not: do it at your proxy, or in the `UserStore` or your own step.
+- Use a `GrantStore` and key stores shared by all instances. The in-memory ones are for development.
+- If you use Spring Security in the same application, permit the endpoints above and disable its CSRF check for them.

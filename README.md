@@ -22,8 +22,13 @@ configure-and-run product like Keycloak.
 | Discovery and JWKS, RS256 signing, key rotation | 0.1 |
 | `client_credentials` grant; Basic and POST client authentication | 0.2 |
 | Pluggable grants (`GrantHandler`) and claims (`ClaimsEnricher`) | 0.2 |
+| Authorization code flow with PKCE, ID tokens, login page, single sign-on | 0.3 |
+| UserInfo, scope-to-claims mapping, CORS for browser apps | 0.3 |
+| Pluggable login steps (`AuthnStep`) and pages (`InteractionRenderer`) | 0.3 |
 
-`/authorize` and `/userinfo` answer `501` until their [roadmap](docs/ROADMAP.md) increment lands.
+Every module of the OpenID Foundation's Basic OP test plan completes without a failure
+([results](docs/conformance.md)). The project is not certified yet. Next: refresh tokens; see the
+[roadmap](docs/ROADMAP.md).
 
 ## Modules
 
