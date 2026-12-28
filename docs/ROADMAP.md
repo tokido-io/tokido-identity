@@ -2,7 +2,7 @@
 
 > A framework/SDK for building your own OIDC/OAuth 2.x identity provider in Java — pluggable, conformant, native-ready.
 
-> **Status (2026-12-28): v0.10 complete (`0.10.0`).** The Basic OP, Config OP and RP-Initiated Logout OP plans of the OpenID Foundation complete without a failure or a warning ([results](conformance.md)). **Next: v0.11 — API review, then v1.0.** Certification is the last step before 1.0.
+> **Status (2026-12-28): v0.11 complete (`0.11.0`).** The Basic OP, Config OP and RP-Initiated Logout OP plans of the OpenID Foundation complete without a failure or a warning ([results](conformance.md)). A security review of the whole code has no open findings. **Next: v1.0.** Certification is the last step before 1.0.
 
 This is the canonical roadmap for the project. It captures the direction, the locked decisions, the architecture, and the increment-by-increment plan from the first foundation through v1.0. Each `0.x` is an independently valuable, fully-tested slice; we build them in order, no skipping.
 
@@ -108,12 +108,13 @@ Each increment below delivers working, tested software and runs OIDF conformance
 - **Deliver:** the `claims` request parameter; `acr` levels with `acr_values_supported` and essential `acr`; the Config OP plan in CI next to Basic OP; the mandatory features of OpenID Connect Core §15.1 checked one by one; `end_session_endpoint` ([RP-Initiated Logout 1.0](https://openid.net/specs/openid-connect-rpinitiated-1_0.html)): `id_token_hint`, exact `post_logout_redirect_uri`, `state`, a confirmation page when the request does not prove who it is for.
 - **Accept:** these two plans and `oidcc-rp-initiated-logout-certification-test-plan` complete without a failure or a warning.
 
-### v0.11 — API review
+### v0.11 — API review ✅
 - **Deliver:** every public type marked as supported or internal, enforced by a test; the supported types compared with the latest release in CI; [stability and upgrade promises](stability.md).
 - **Accept:** an incompatible change to a supported type fails CI unless it is explained.
 
 ### v1.0 — API freeze + certification
-- **Deliver, in this order:** a second security review covering everything since `0.9.0`; `@API(STABLE)` on the supported types; then, as the last step, **OpenID certification** for the plans that run in CI.
+- **Done:** a security review of the whole code; its fixes are in `0.11.0`.
+- **Deliver, in this order:** `@API(STABLE)` on the supported types; then, as the last step, **OpenID certification** for the plans that run in CI.
 - **Accept:** the whole v1 design, conformant, certified, documented.
 
 ## Deferred (post-v1)

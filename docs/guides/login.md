@@ -203,7 +203,8 @@ and returns HTML. Extend `DefaultInteractionRenderer` to change only some pages.
 ## Before production
 
 - Serve over `https`; the cookies then get the `Secure` flag and the `__Host-` prefix.
-- **Throttle `/login`**, including `/login/callback/*`. The library does not: do it at your proxy, or in the `UserStore` or your own step. This limits
+- **Throttle `/login`**, including `/login/callback/*`. The library does not: do it at your proxy, or in the `UserStore` (a
+  successful login looks the user up twice) or your own step. This limits
   password guessing, and logins through a slow external provider, which occupy a thread for up to 10 seconds per
   call, with up to four calls per login. Limit `/token`, `/introspect` and `/revoke` too: checking a client secret is deliberately slow.
 - Use a `GrantStore` and key stores shared by all instances. The in-memory ones are for development.
