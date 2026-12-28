@@ -1179,10 +1179,19 @@ register: clients, keys, grant types, claims.</p>
 <td>Login through other OpenID Connect providers</td>
 <td>0.9</td>
 </tr>
+<tr>
+<td>Single claims (<code>claims</code> parameter) and authentication levels (<code>acr</code>)</td>
+<td>0.10</td>
+</tr>
+<tr>
+<td>Logout started by the client</td>
+<td>0.10</td>
+</tr>
 </tbody>
 </table>
-<p>Every module of the OpenID Foundation's Basic OP test plan completes without a failure; see
-<a href="conformance/">Conformance</a>. Next: OpenID certification and the stable 1.0 API; see the <a href="ROADMAP/">roadmap</a>.</p>
+<p>Every module of the OpenID Foundation's Basic OP, Config OP and RP-Initiated Logout OP test plans
+completes without a failure or a warning; see <a href="conformance/">Conformance</a>. Next: the stable 1.0 API; see the
+<a href="ROADMAP/">roadmap</a>.</p>
 <h2 id="design-in-one-picture">Design in one picture<a class="headerlink" href="#design-in-one-picture" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>adapters/              Spring Boot starter (endpoints + bean discovery)
    │

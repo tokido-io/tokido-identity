@@ -1192,7 +1192,9 @@
 <code>IdentityEngine.builder().register(...)</code>.</p>
 <h2 id="claimsenricher">ClaimsEnricher<a class="headerlink" href="#claimsenricher" title="Permanent link">&para;</a></h2>
 <p>Adds claims to a token while it is minted. The context tells you which token, grant, client, subject and
-scopes are involved. Protocol claims (<code>iss</code>, <code>sub</code>, <code>aud</code>, <code>nonce</code>, <code>scope</code>, ...) cannot be set or overridden.</p>
+scopes are involved. Protocol claims (<code>iss</code>, <code>sub</code>, <code>aud</code>, <code>nonce</code>, <code>scope</code>, ...) cannot be set or overridden.
+Your value wins over one a client requested with the <code>claims</code> parameter, so you can mask or reformat a user claim in ID
+tokens; <code>/userinfo</code> returns what the <code>UserStore</code> holds.</p>
 <div class="highlight"><pre><span></span><code><span class="nd">@Bean</span>
 <span class="n">ClaimsEnricher</span><span class="w"> </span><span class="nf">tenantClaim</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">ctx</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"tenant"</span><span class="p">,</span><span class="w"> </span><span class="n">tenantOf</span><span class="p">(</span><span class="n">ctx</span><span class="p">.</span><span class="na">client</span><span class="p">().</span><span class="na">clientId</span><span class="p">()));</span>
@@ -1204,7 +1206,7 @@ scopes are involved. Protocol claims (<code>iss</code>, <code>sub</code>, <code>
 <a href="https://github.com/tokido-io/tokido-identity/blob/main/examples/idp-spring/src/main/java/io/tokido/identity/example/ApiKeyGrantHandler.java"><code>ApiKeyGrantHandler</code></a>.</p>
 <p>To drop built-in grants, use the engine builder's <code>grantHandlers(...)</code>, which replaces the whole list.</p>
 <h2 id="eventlistener">EventListener<a class="headerlink" href="#eventlistener" title="Permanent link">&para;</a></h2>
-<p>Receives logins, failed logins, consent answers, issued, refused and revoked tokens, and detected token theft. Use it for audit
+<p>Receives logins, failed logins, logouts, consent answers, issued, refused and revoked tokens, and detected token theft. Use it for audit
 logs, metrics and alerts. Events never contain tokens or passwords.</p>
 <div class="highlight"><pre><span></span><code><span class="nd">@Bean</span>
 <span class="n">EventListener</span><span class="w"> </span><span class="nf">alertOnTheft</span><span class="p">(</span><span class="n">Alerts</span><span class="w"> </span><span class="n">alerts</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>

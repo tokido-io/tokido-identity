@@ -651,6 +651,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#mandatory-features" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mandatory features
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-it-yourself" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1069,6 +1080,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#mandatory-features" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mandatory features
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-it-yourself" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1101,9 +1123,9 @@
 
 <h1 id="conformance">Conformance<a class="headerlink" href="#conformance" title="Permanent link">&para;</a></h1>
 <p>Every pull request runs the OpenID Foundation
-<a href="https://gitlab.com/openid/conformance-suite">conformance suite</a>, plan <code>oidcc-basic-certification-test-plan</code>, against
-the example IdP.</p>
-<p>Result for 0.9.0 with suite 5.3.6, 35 modules, <strong>no failures</strong>:</p>
+<a href="https://gitlab.com/openid/conformance-suite">conformance suite</a>, plans <code>oidcc-basic-certification-test-plan</code>,
+<code>oidcc-config-certification-test-plan</code> and <code>oidcc-rp-initiated-logout-certification-test-plan</code>, against the example IdP.</p>
+<p>Result for 0.10.0 with suite 5.3.6, 47 modules, <strong>no failures and no warnings</strong>:</p>
 <table>
 <thead>
 <tr>
@@ -1115,18 +1137,13 @@ the example IdP.</p>
 <tbody>
 <tr>
 <td>Passed</td>
-<td>28</td>
+<td>34</td>
 <td></td>
 </tr>
 <tr>
 <td>Review</td>
-<td>4</td>
-<td>Passed, and a person must look at a screenshot (login page shown again, error page shown)</td>
-</tr>
-<tr>
-<td>Warning</td>
-<td>2</td>
-<td><code>acr_values</code> and the <code>claims</code> parameter are optional and not supported</td>
+<td>12</td>
+<td>Passed, and a person must look at a screenshot (login, error or logout page shown)</td>
 </tr>
 <tr>
 <td>Skipped</td>
@@ -1135,8 +1152,49 @@ the example IdP.</p>
 </tr>
 </tbody>
 </table>
-<p>The Foundation accepts all four results for certification. <strong>Tokido Identity is not certified yet</strong>; that is planned
-for 1.0.</p>
+<p>The Foundation accepts all three results for certification. <strong>Tokido Identity is not certified yet</strong>; that is the
+last step before 1.0.</p>
+<h2 id="mandatory-features">Mandatory features<a class="headerlink" href="#mandatory-features" title="Permanent link">&para;</a></h2>
+<p>What <a href="https://openid.net/specs/openid-connect-core-1_0.html#ImplementationConsiderations">OpenID Connect Core §15.1</a>
+requires of every provider:</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Support</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ID tokens signed with RS256</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>prompt</code></td>
+<td><code>none</code>, <code>login</code> and <code>consent</code>; <code>select_account</code> shows the login page</td>
+</tr>
+<tr>
+<td><code>display</code></td>
+<td>Accepted; the pages adapt to the screen by themselves</td>
+</tr>
+<tr>
+<td><code>ui_locales</code>, <code>claims_locales</code></td>
+<td>Accepted. Login steps can read <code>ui_locales</code>; the built-in pages are in English</td>
+</tr>
+<tr>
+<td><code>auth_time</code></td>
+<td>In every ID token</td>
+</tr>
+<tr>
+<td><code>max_age</code></td>
+<td>Enforced</td>
+</tr>
+<tr>
+<td><code>acr_values</code></td>
+<td>See <a href="../guides/login/#authentication-levels">authentication levels</a></td>
+</tr>
+</tbody>
+</table>
 <h2 id="run-it-yourself">Run it yourself<a class="headerlink" href="#run-it-yourself" title="Permanent link">&para;</a></h2>
 <p>Needs Docker on Linux:</p>
 <div class="highlight"><pre><span></span><code>mvn<span class="w"> </span>install<span class="w"> </span>-DskipTests

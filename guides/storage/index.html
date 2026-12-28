@@ -1208,7 +1208,10 @@ it like any other secret:</p>
 <p>Copy
 <a href="https://github.com/tokido-io/tokido-identity/blob/main/adapters/tokido-identity-jdbc/src/main/resources/io/tokido/identity/jdbc/schema.sql"><code>schema.sql</code></a>
 into your Flyway or Liquibase migrations. For development, <code>tokido.identity.jdbc.create-schema: true</code> creates missing
-tables at startup.</p>
+tables and columns at startup.</p>
+<p><strong>Upgrading from 0.9</strong>: run the <code>alter table</code> statements at the end of <code>schema.sql</code> before starting 0.10. Instances
+of 0.9 keep working with the new columns, but they ignore the <code>claims</code> parameter, lose it when they refresh a token, and
+have no <code>/end_session</code>. Let clients use these only once every instance runs 0.10.</p>
 <h2 id="clients-and-users">Clients and users<a class="headerlink" href="#clients-and-users" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="nd">@Bean</span>
 <span class="n">ApplicationRunner</span><span class="w"> </span><span class="nf">registerApp</span><span class="p">(</span><span class="n">JdbcClientStore</span><span class="w"> </span><span class="n">clients</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
