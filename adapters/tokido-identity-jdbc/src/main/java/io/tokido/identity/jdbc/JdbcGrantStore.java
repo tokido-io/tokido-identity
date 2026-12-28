@@ -70,10 +70,10 @@ public final class JdbcGrantStore implements GrantStore {
     public void saveRefreshToken(RefreshToken token) {
         jdbc.update("""
                         insert into tokido_refresh_token (token_hash, grant_id, client_id, scopes, subject, auth_time,
-                        acr, amr, issued_at, expires_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        acr, amr, granted_at, expires_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 token.tokenHash(), token.grantId(), token.clientId(), Jdbc.list(token.scopes()),
                 token.authentication().subject(), token.authentication().authTime(), token.authentication().acr(),
-                Jdbc.list(token.authentication().amr()), token.issuedAt(), token.expiresAt());
+                Jdbc.list(token.authentication().amr()), token.grantedAt(), token.expiresAt());
     }
 
     @Override
@@ -146,7 +146,7 @@ public final class JdbcGrantStore implements GrantStore {
 
     private static RefreshToken refreshToken(ResultSet row) throws SQLException {
         return new RefreshToken(row.getString("token_hash"), row.getString("grant_id"), row.getString("client_id"),
-                Jdbc.set(row, "scopes"), Jdbc.authentication(row), Jdbc.instant(row, "issued_at"),
+                Jdbc.set(row, "scopes"), Jdbc.authentication(row), Jdbc.instant(row, "granted_at"),
                 Jdbc.instant(row, "expires_at"));
     }
 }

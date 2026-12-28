@@ -34,7 +34,7 @@ public class TokidoIdentityFederationAutoConfiguration {
         @ConditionalOnBean(JdbcUserStore.class)
         @ConditionalOnMissingBean
         FederatedAccounts tokidoFederatedAccounts(JdbcUserStore users) {
-            return new JustInTimeUsers(users, users::save);
+            return new JustInTimeUsers(users, users::save, users::updateClaims);
         }
     }
 
@@ -44,7 +44,7 @@ public class TokidoIdentityFederationAutoConfiguration {
         @ConditionalOnBean(InMemoryUserStore.class)
         @ConditionalOnMissingBean
         FederatedAccounts tokidoInMemoryFederatedAccounts(InMemoryUserStore users) {
-            return new JustInTimeUsers(users, users::save);
+            return new JustInTimeUsers(users, users::save, users::updateClaims);
         }
     }
 
@@ -56,7 +56,7 @@ public class TokidoIdentityFederationAutoConfiguration {
             FederatedAccounts found = accounts.getIfAvailable();
             if (found == null || users.getIfAvailable() == null) {
                 throw new IllegalStateException("tokido.identity.federation needs a UserStore and a FederatedAccounts "
-                        + "bean that finds or creates the local user, e.g. new JustInTimeUsers(users, users::save)");
+                        + "bean that finds or creates the local user, e.g. new JustInTimeUsers(users, users::save, users::updateClaims)");
             }
             if (p.getIssuer() == null || p.getClientId() == null) {
                 throw new IllegalStateException("tokido.identity.federation." + id + " needs issuer and client-id");

@@ -4,7 +4,6 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import io.tokido.identity.client.ClientStore;
 import io.tokido.identity.engine.signing.OwnTokens;
 import io.tokido.identity.grant.GrantStore;
-import io.tokido.identity.user.User;
 import io.tokido.identity.user.UserStore;
 
 import java.time.Clock;
@@ -34,7 +33,7 @@ public final class ActiveTokens {
 
     /**
      * Claims of an access token that we issued and that has not expired or been revoked, whose client still exists and
-     * whose user, if it belongs to a login, is enabled.
+     * whose user, if it belongs to a login, is enabled and has not ended the logins of that time.
      */
     public Optional<JWTClaimsSet> find(String token) {
         return tokens.verifyAccessToken(token, clock.instant()).filter(claims -> {
@@ -48,7 +47,8 @@ public final class ActiveTokens {
                 return true;
             }
             return grants != null && users != null && !grants.isGrantRevoked(grantId)
-                    && users.findBySubject(claims.getSubject()).filter(User::enabled).isPresent();
+                    && users.findBySubject(claims.getSubject())
+                            .filter(u -> u.acceptsLoginFrom(claims.getIssueTime().toInstant())).isPresent();
         });
     }
 }

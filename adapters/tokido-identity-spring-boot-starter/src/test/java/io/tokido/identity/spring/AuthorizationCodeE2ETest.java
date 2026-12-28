@@ -11,11 +11,11 @@ import io.tokido.identity.engine.util.Hashes;
 import io.tokido.identity.user.PasswordHasher;
 import io.tokido.identity.user.UserStore;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 
 import java.net.CookieManager;
@@ -62,7 +62,7 @@ class AuthorizationCodeE2ETest {
         }
     }
 
-    @LocalServerPort
+    @Value("${local.server.port}")
     int port;
 
     private final HttpClient browser = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();

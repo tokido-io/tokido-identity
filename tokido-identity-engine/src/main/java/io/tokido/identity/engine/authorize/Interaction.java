@@ -22,9 +22,11 @@ import java.util.Set;
  * @param stepState      state per step id
  * @param pendingStep    step waiting for an external callback, or null
  * @param authentication result so far, or null
+ * @param authenticatedAt when {@code authentication} was accepted here, or null
  */
 record Interaction(String csrf, Instant expiresAt, Map<String, String> params, Set<String> completed,
-                   Map<String, Map<String, String>> stepState, String pendingStep, Authentication authentication) {
+                   Map<String, Map<String, String>> stepState, String pendingStep, Authentication authentication,
+                   Instant authenticatedAt) {
 
     static final String PURPOSE = "tokido-interaction";
 
@@ -40,6 +42,7 @@ record Interaction(String csrf, Instant expiresAt, Map<String, String> params, S
         }
         if (authentication != null) {
             m.put("auth", authToMap(authentication));
+            m.put("at", authenticatedAt.getEpochSecond());
         }
         return m;
     }
@@ -51,7 +54,8 @@ record Interaction(String csrf, Instant expiresAt, Map<String, String> params, S
         Object auth = m.get("auth");
         return new Interaction((String) m.get("csrf"), epoch(m.get("exp")), (Map<String, String>) m.get("req"),
                 new LinkedHashSet<>((List<String>) m.get("done")), steps, (String) m.get("wait"),
-                auth == null ? null : authFromMap((Map<String, Object>) auth));
+                auth == null ? null : authFromMap((Map<String, Object>) auth),
+                auth == null ? null : epoch(m.get("at")));
     }
 
     static Map<String, Object> authToMap(Authentication a) {

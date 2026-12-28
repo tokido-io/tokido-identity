@@ -33,6 +33,12 @@ public final class InMemoryUserStore implements UserStore {
         bySubject.put(user.subject(), user);
     }
 
+    /** Replace only the claims of an existing user. */
+    public void updateClaims(String subject, Map<String, Object> claims) {
+        bySubject.computeIfPresent(subject, (s, u) ->
+                new User(s, u.username(), u.passwordHash(), u.enabled(), u.loginsValidFrom(), claims));
+    }
+
     @Override
     public Optional<User> findBySubject(String subject) {
         return Optional.ofNullable(bySubject.get(Objects.requireNonNull(subject, "subject")));

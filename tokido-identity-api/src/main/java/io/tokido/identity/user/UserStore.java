@@ -5,7 +5,7 @@ import org.apiguardian.api.API;
 import java.util.Optional;
 
 /**
- * Storage SPI for end users. Return disabled users too; the engine checks {@link User#enabled()}.
+ * Storage SPI for end users. Return disabled users too; the engine checks {@link User#acceptsLoginFrom}.
  * Implementations must be safe for concurrent reads.
  */
 @API(status = API.Status.EXPERIMENTAL, since = "0.3.0")

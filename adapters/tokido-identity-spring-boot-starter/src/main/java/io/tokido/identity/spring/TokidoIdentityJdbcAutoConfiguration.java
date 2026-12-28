@@ -20,7 +20,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnSingleCandidate;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 
@@ -37,7 +36,9 @@ import java.util.List;
  * Stores in the application's database, if {@code tokido-identity-jdbc} is on the classpath and there is a
  * {@link DataSource}. Any store defined by the application wins.
  */
-@AutoConfiguration(after = DataSourceAutoConfiguration.class, before = TokidoIdentityAutoConfiguration.class)
+@AutoConfiguration(before = TokidoIdentityAutoConfiguration.class, afterName = {
+        "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration", // Spring Boot 4
+        "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration"}) // Spring Boot 3
 @ConditionalOnClass(JdbcGrantStore.class)
 @ConditionalOnSingleCandidate(DataSource.class)
 @EnableConfigurationProperties(TokidoIdentityProperties.class)

@@ -111,7 +111,7 @@ public final class AuthorizationEndpoint {
             AuthorizationRequest request = parsed.request();
             Optional<Authentication> session = openSession(browser.session());
             Interaction interaction = new Interaction(config.secrets().get(),
-                    config.clock().instant().plus(config.interactionTtl()), params, Set.of(), Map.of(), null, null);
+                    config.clock().instant().plus(config.interactionTtl()), params, Set.of(), Map.of(), null, null, null);
             if (session.isPresent() && satisfies(session.get(), request, params.get("id_token_hint"))) {
                 return finish(interaction, parsed, session.get(), browser.session(), null, false);
             }
@@ -161,6 +161,11 @@ public final class AuthorizationEndpoint {
                                 RequestParser.Parsed parsed, String session, boolean onLoginPage) {
         AuthorizationRequest request = parsed.request();
         Authentication authentication = interaction.authentication();
+        if (authentication != null && !accepts(authentication, interaction.authenticatedAt())) {
+            // Disabled or password reset since the first step: start over.
+            return run(new Interaction(interaction.csrf(), interaction.expiresAt(), interaction.params(), Set.of(),
+                    Map.of(), null, null, null), Map.of(), false, parsed, session, onLoginPage);
+        }
         Set<String> completed = new HashSet<>(interaction.completed());
         if (completed.containsAll(stepIds)) {
             return finish(interaction, parsed, authentication, session,
@@ -170,18 +175,30 @@ public final class AuthorizationEndpoint {
         Map<String, String> remaining = input;
         String failure = null;
 
-        for (AuthnStep step : inOrder(external ? interaction.pendingStep() : input.get(LoginOption.FIELD), external)) {
+        List<AuthnStep> queue = new ArrayList<>(
+                inOrder(external ? interaction.pendingStep() : input.get(LoginOption.FIELD), external));
+        List<AuthnStep> skipped = new ArrayList<>();
+        for (int i = 0; i < queue.size(); i++) {
+            AuthnStep step = queue.get(i);
             if (completed.contains(step.id())) {
                 continue;
             }
             Map<String, String> visible =
                     external && !step.id().equals(interaction.pendingStep()) ? Map.of() : remaining;
             AuthnResult result = step.authenticate(new AuthnContext(request, parsed.client(), visible,
-                    states.getOrDefault(step.id(), Map.of()), authentication, URI.create(config.callbackUri() + "/" + step.id()),
+                    states.getOrDefault(step.id(), Map.of()), authentication,
+                    URI.create(config.callbackUri() + "/" + step.id()),
                     config.clock().instant()));
             switch (result) {
-                case AuthnResult.Skip ignored -> { }
+                case AuthnResult.Skip ignored -> {
+                    if (authentication == null) {
+                        skipped.add(step);
+                    }
+                }
                 case AuthnResult.Success success -> {
+                    // A second factor that skipped because nobody was known yet gets its turn now.
+                    queue.addAll(skipped);
+                    skipped.clear();
                     authentication = success.authentication();
                     completed.add(step.id());
                     states.remove(step.id());
@@ -340,12 +357,17 @@ public final class AuthorizationEndpoint {
     private Optional<Authentication> openSession(String sealed) {
         return sealer.open(SESSION_PURPOSE, sealed)
                 .filter(m -> Interaction.epoch(m.get("exp")).isAfter(config.clock().instant()))
-                .map(Interaction::authFromMap)
-                .filter(a -> config.users().findBySubject(a.subject()).filter(User::enabled).isPresent());
+                .filter(m -> accepts(Interaction.authFromMap(m), Interaction.epoch(m.get("at"))))
+                .map(Interaction::authFromMap);
+    }
+
+    private boolean accepts(Authentication authentication, Instant at) {
+        return config.users().findBySubject(authentication.subject()).filter(u -> u.acceptsLoginFrom(at)).isPresent();
     }
 
     private String sealSession(Authentication authentication) {
         Map<String, Object> m = Interaction.authToMap(authentication);
+        m.put("at", config.clock().instant().getEpochSecond());
         m.put("exp", config.clock().instant().plus(config.sessionTtl()).getEpochSecond());
         return sealer.seal(SESSION_PURPOSE, m);
     }
@@ -357,8 +379,9 @@ public final class AuthorizationEndpoint {
 
     private String seal(Interaction from, Set<String> completed, Map<String, Map<String, String>> states,
                         String pendingStep, Authentication authentication, AuthorizationRequest request) {
+        Instant at = from.authentication() != null ? from.authenticatedAt() : config.clock().instant();
         String sealed = sealer.seal(Interaction.PURPOSE, new Interaction(from.csrf(), from.expiresAt(), from.params(),
-                completed, states, pendingStep, authentication).toMap());
+                completed, states, pendingStep, authentication, at).toMap());
         if (sealed.length() > MAX_SEALED_LENGTH) {
             throw new AuthorizeException(OAuthError.INVALID_REQUEST, "the request is too large",
                     request.redirectUri(), request.state());

@@ -76,6 +76,8 @@ good, taking revocation, disabled users and deleted clients into account. The AP
 curl -u my-api:secret -d token=$ACCESS_TOKEN https://idp.example.com/introspect
 ```
 
+Any client with a secret may ask about any token it holds, so an API must check `aud` in the answer itself.
+
 `POST /revoke` ([RFC 7009](https://www.rfc-editor.org/rfc/rfc7009)) lets a client give up its own tokens, e.g. on
 logout. Revoking a refresh token ends every token of that login; revoking an access token ends only that one.
 
@@ -89,7 +91,11 @@ scopes. Any client can force the page with `prompt=consent`.
 
 Login state and the session live in two encrypted cookies (`__Host-tokido-login`, `__Host-tokido-session`), so any
 instance can continue a login and no session table is needed. A session lasts 8 hours by default. Disabling a user ends
-their session and invalidates their tokens at `/userinfo`.
+their session and refresh tokens, and invalidates their access tokens at `/userinfo` and `/introspect`.
+
+**When a password is reset, end the earlier logins too**: `users.save(user.withPassword(hash, Instant.now()))`. This
+sets `loginsValidFrom`; sessions and tokens from before that instant stop working. To end them without a new password,
+set `loginsValidFrom` yourself. Your own `UserStore` must store this field for it to work.
 
 ## Your own login steps
 
@@ -99,7 +105,7 @@ more:
 
 ```java
 @Component
-@Order(10)   // after the built-in password step
+@Order(10)   // after the built-in password step, which has order 0
 class OneTimeCodeStep implements AuthnStep {
     public String id() { return "otp"; }
 
@@ -115,6 +121,11 @@ class OneTimeCodeStep implements AuthnStep {
 }
 ```
 
+A step that returns `Skip` because nobody is authenticated yet runs again once somebody is.
+
+**Count attempts on the server**, e.g. per user in your database. The `state` a step keeps between pages is encrypted in
+a cookie: users cannot read or change it, but can send an earlier one again, which resets a counter kept there.
+
 Set `tokido.identity.password-login=false` to remove the built-in password step.
 
 ## Your own pages
@@ -125,6 +136,7 @@ and returns HTML. Extend `DefaultInteractionRenderer` to change only some pages.
 ## Before production
 
 - Serve over `https`; the cookies then get the `Secure` flag and the `__Host-` prefix.
-- **Throttle password attempts.** The library does not: do it at your proxy, or in the `UserStore` or your own step.
+- **Throttle password attempts.** The library does not: do it at your proxy, or in the `UserStore` or your own step. Limit
+  `/token`, `/introspect` and `/revoke` too: checking a client secret is deliberately slow.
 - Use a `GrantStore` and key stores shared by all instances. The in-memory ones are for development.
 - If you use Spring Security in the same application, permit the endpoints above and disable its CSRF check for them.

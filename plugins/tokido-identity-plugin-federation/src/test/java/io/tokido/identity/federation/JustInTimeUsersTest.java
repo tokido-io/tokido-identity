@@ -5,6 +5,7 @@ import io.tokido.identity.user.UserStore;
 import org.junit.jupiter.api.Test;
 
 import java.net.URI;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -13,6 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class JustInTimeUsersTest {
 
+    private static final Instant NOW = Instant.parse("2026-06-26T00:00:00Z");
     private final Map<String, User> users = new HashMap<>();
     private int saves;
     private final JustInTimeUsers accounts = new JustInTimeUsers(new UserStore() {
@@ -26,7 +28,10 @@ class JustInTimeUsersTest {
     }, user -> {
         saves++;
         users.put(user.subject(), user);
-    });
+    }, (subject, claims) -> {
+        User u = users.get(subject);
+        users.put(subject, new User(subject, u.username(), u.passwordHash(), u.enabled(), u.loginsValidFrom(), claims));
+    }, () -> NOW);
 
     private String login(String issuer, String subject, Map<String, Object> claims) {
         return accounts.resolve(new FederatedIdentity("up", URI.create(issuer), subject, claims)).orElseThrow();
@@ -37,7 +42,7 @@ class JustInTimeUsersTest {
         Map<String, Object> claims = Map.of("email", "a@example.com", "roles", "admin", "nonce", "n");
         String subject = login("https://a", "1", claims);
         assertThat(users.get(subject)).isEqualTo(
-                new User(subject, subject, null, true, Map.of("email", "a@example.com")));
+                new User(subject, subject, null, true, NOW, Map.of("email", "a@example.com")));
         assertThat(login("https://a", "1", claims)).isEqualTo(subject);
         assertThat(saves).isEqualTo(1);
         login("https://a", "1", Map.of("email", "b@example.com"));

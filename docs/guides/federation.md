@@ -34,11 +34,13 @@ define a `FederatedAccounts` bean:
 ```java
 @Bean
 FederatedAccounts staffOnly(JdbcUserStore users) {
-    FederatedAccounts create = new JustInTimeUsers(users, users::save);
+    FederatedAccounts create = new JustInTimeUsers(users, users::save, users::updateClaims);
     // "hd" is Google's claim for the Workspace domain.
     return identity -> "example.com".equals(identity.claims().get("hd")) ? create.resolve(identity) : Optional.empty();
 }
 ```
+
+To keep someone out, disable their user. A deleted one is created again at the next login.
 
 Existing users are never linked because the email address matches: whoever could set that address at the other provider
 would take over the account.
@@ -47,6 +49,7 @@ would take over the account.
 
 Logins use the authorization code flow with PKCE, `state` and `nonce`. Each provider has its own callback path, so a
 response from one is never accepted for another. ID tokens must be signed with a published RSA or EC key. If your
-client asks for a fresh login (`prompt=login`, `max_age`), the request is passed on.
+client asks for a fresh login (`prompt=login`, `max_age`), the request is passed on, and the login fails unless the
+provider's `auth_time` confirms it. Providers that do not support this cannot serve such requests.
 
 When a login fails, the user returns to the login page and the reason is written to the log.

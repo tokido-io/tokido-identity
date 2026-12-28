@@ -4,6 +4,7 @@ import io.tokido.identity.user.User;
 import io.tokido.identity.user.UserStore;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -11,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Contract any {@link UserStore} must satisfy. */
 public abstract class UserStoreContract {
 
-    private static final User ALICE = new User("sub-1", "alice", "hash", true,
+    private static final User ALICE = new User("sub-1", "alice", "hash", true, Instant.parse("2026-01-02T03:04:05Z"),
             Map.of("name", "Alice", "email", "alice@example.com", "email_verified", true,
                     "address", Map.of("locality", "Bern")));
     private static final User BOB = new User("sub-2", "bob", null, false, Map.of());

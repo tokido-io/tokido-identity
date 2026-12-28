@@ -1,4 +1,4 @@
--- Tokido Identity 0.8.0. Tested on PostgreSQL and H2.
+-- Tokido Identity 1.0.0. Tested on PostgreSQL and H2.
 -- List columns hold {"v":["a","b"]}, claims a JSON object.
 
 create table if not exists tokido_client (
@@ -18,6 +18,7 @@ create table if not exists tokido_user (
     username        varchar      not null unique,
     password_hash   varchar,
     enabled         boolean      not null,
+    logins_valid_from timestamp(6) with time zone,
     claims          varchar      not null
 );
 
@@ -48,7 +49,7 @@ create table if not exists tokido_refresh_token (
     auth_time       timestamp(6) with time zone not null,
     acr             varchar,
     amr             varchar      not null,
-    issued_at       timestamp(6) with time zone not null,
+    granted_at      timestamp(6) with time zone not null,
     expires_at      timestamp(6) with time zone not null,
     redeemed        boolean      default false not null
 );
@@ -82,3 +83,6 @@ create table if not exists tokido_key (
     created_at      timestamp(6) with time zone not null,
     unique (key_use, generation)
 );
+
+create index if not exists tokido_code_subject on tokido_code (subject);
+create index if not exists tokido_refresh_token_subject on tokido_refresh_token (subject);

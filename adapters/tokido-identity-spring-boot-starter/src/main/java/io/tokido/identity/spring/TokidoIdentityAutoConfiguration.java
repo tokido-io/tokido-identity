@@ -36,6 +36,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.annotation.Order;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.servlet.HandlerExecutionChain;
 import org.springframework.web.servlet.HandlerMapping;
@@ -91,8 +92,9 @@ public class TokidoIdentityAutoConfiguration {
         return new DefaultInteractionRenderer();
     }
 
-    /** The built-in username and password step. Replace it by defining a {@link PasswordAuthnStep} bean. */
+    /** The built-in username and password step, before steps with a positive {@code @Order} or none. Replace it by defining a {@link PasswordAuthnStep} bean. */
     @Bean
+    @Order(0)
     @ConditionalOnBean(UserStore.class)
     @ConditionalOnMissingBean
     @ConditionalOnProperty(prefix = "tokido.identity", name = "password-login", matchIfMissing = true)

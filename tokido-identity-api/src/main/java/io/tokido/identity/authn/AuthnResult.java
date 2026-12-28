@@ -30,7 +30,8 @@ public sealed interface AuthnResult {
      * @param view  name of the page to render, e.g. {@code login}; non-null
      * @param model data for the page; must not contain secrets; non-null, immutable
      * @param error machine-readable reason to show, e.g. {@code invalid_credentials}, or null
-     * @param state small data this step wants back; stored encrypted in the browser; non-null, immutable
+     * @param state small data this step wants back; stored encrypted in the browser, which can replay an earlier one
+     *              ({@link AuthnContext#state()}); non-null, immutable
      */
     record Prompt(String view, Map<String, Object> model, String error, Map<String, String> state)
             implements AuthnResult {

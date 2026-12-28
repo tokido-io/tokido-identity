@@ -42,6 +42,7 @@
         </dependency>
         <dependency><groupId>io.tokido</groupId><artifactId>tokido-identity-example-idp-spring</artifactId><version>${tokido.version}</version><scope>test</scope></dependency>
         <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
+        <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId><scope>test</scope></dependency>
         <dependency><groupId>com.nimbusds</groupId><artifactId>nimbus-jose-jwt</artifactId><scope>test</scope></dependency>
     </dependencies>
 
@@ -62,7 +63,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
-                <version>3.5.4</version>
+                <version>${surefire.version}</version>
                 <executions>
                     <execution>
                         <goals>

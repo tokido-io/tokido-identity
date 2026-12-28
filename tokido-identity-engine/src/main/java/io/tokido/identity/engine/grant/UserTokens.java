@@ -54,10 +54,11 @@ public final class UserTokens {
      * @param scopes        scopes of the access and ID token
      * @param nonce         for the ID token, or null
      * @param refreshScopes scopes the refresh token keeps, or null to issue none
+     * @param grantedAt     when the user logged in or confirmed access
      */
     TokenResponse issue(TokenMinter minter, String grantType, RegisteredClient client, String grantId,
                         Authentication authentication, Set<String> scopes, String nonce, Set<String> refreshScopes,
-                        Instant now, Instant refreshExpiry) {
+                        Instant grantedAt, Instant refreshExpiry) {
         MintedToken accessToken = minter.mintAccessToken(new AccessTokenRequest(grantType, client,
                 authentication.subject(), scopes, Set.of(), Map.of(), grantId));
         String idToken = !scopes.contains("openid") ? null : minter.mintIdToken(new IdTokenRequest(grantType, client,
@@ -66,7 +67,7 @@ public final class UserTokens {
         if (refreshScopes != null) {
             refreshToken = secretSource.get();
             grants.saveRefreshToken(new RefreshToken(Hashes.sha256(refreshToken), grantId, client.clientId(),
-                    refreshScopes, authentication, now, refreshExpiry));
+                    refreshScopes, authentication, grantedAt, refreshExpiry));
         }
         return new TokenResponse(accessToken.value(), "Bearer",
                 Duration.between(accessToken.issuedAt(), accessToken.expiresAt()), scopes, idToken, refreshToken);

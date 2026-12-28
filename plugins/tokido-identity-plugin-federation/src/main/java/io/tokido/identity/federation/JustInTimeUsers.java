@@ -5,11 +5,13 @@ import io.tokido.identity.user.UserStore;
 import org.apiguardian.api.API;
 
 import java.nio.charset.StandardCharsets;
+import java.time.InstantSource;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
@@ -25,12 +27,25 @@ public final class JustInTimeUsers implements FederatedAccounts {
             "email", "email_verified");
 
     private final UserStore users;
-    private final Consumer<User> save;
+    private final Consumer<User> create;
+    private final BiConsumer<String, Map<String, Object>> updateClaims;
+    private final InstantSource clock;
 
-    /** @param save creates or replaces a user, e.g. {@code JdbcUserStore::save} */
-    public JustInTimeUsers(UserStore users, Consumer<User> save) {
+    /**
+     * @param create       creates a user, e.g. {@code JdbcUserStore::save}
+     * @param updateClaims replaces the claims of a user and nothing else, e.g. {@code JdbcUserStore::updateClaims}
+     */
+    public JustInTimeUsers(UserStore users, Consumer<User> create,
+                           BiConsumer<String, Map<String, Object>> updateClaims) {
+        this(users, create, updateClaims, InstantSource.system());
+    }
+
+    JustInTimeUsers(UserStore users, Consumer<User> create, BiConsumer<String, Map<String, Object>> updateClaims,
+                    InstantSource clock) {
         this.users = Objects.requireNonNull(users, "users");
-        this.save = Objects.requireNonNull(save, "save");
+        this.create = Objects.requireNonNull(create, "create");
+        this.updateClaims = Objects.requireNonNull(updateClaims, "updateClaims");
+        this.clock = clock;
     }
 
     @Override
@@ -40,10 +55,11 @@ public final class JustInTimeUsers implements FederatedAccounts {
         Map<String, Object> claims = new LinkedHashMap<>(identity.claims());
         claims.keySet().retainAll(COPIED);
         Optional<User> known = users.findBySubject(subject);
-        User user = known.map(u -> new User(subject, u.username(), u.passwordHash(), u.enabled(), claims))
-                .orElseGet(() -> new User(subject, subject, null, true, claims));
-        if (known.filter(user::equals).isEmpty()) {
-            save.accept(user);
+        if (known.isEmpty()) {
+            // If the user existed before and was deleted, logins of that time must not come back to life.
+            create.accept(new User(subject, subject, null, true, clock.instant(), claims));
+        } else if (!known.get().claims().equals(claims)) {
+            updateClaims.accept(subject, claims);
         }
         return Optional.of(subject);
     }

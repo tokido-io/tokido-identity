@@ -15,7 +15,7 @@ import java.util.Set;
  * @param clientId       client the token was issued to; non-null
  * @param scopes         granted scopes; non-null, immutable
  * @param authentication the original login; non-null
- * @param issuedAt       non-null
+ * @param grantedAt      when the user logged in or confirmed access; successors inherit it; non-null
  * @param expiresAt      end of the user authorization; successors inherit it; non-null
  */
 @API(status = API.Status.EXPERIMENTAL, since = "0.4.0")
@@ -25,7 +25,7 @@ public record RefreshToken(
         String clientId,
         Set<String> scopes,
         Authentication authentication,
-        Instant issuedAt,
+        Instant grantedAt,
         Instant expiresAt) {
 
     public RefreshToken {
@@ -34,7 +34,7 @@ public record RefreshToken(
         Objects.requireNonNull(clientId, "clientId");
         scopes = Set.copyOf(Objects.requireNonNull(scopes, "scopes"));
         Objects.requireNonNull(authentication, "authentication");
-        Objects.requireNonNull(issuedAt, "issuedAt");
+        Objects.requireNonNull(grantedAt, "grantedAt");
         Objects.requireNonNull(expiresAt, "expiresAt");
     }
 }

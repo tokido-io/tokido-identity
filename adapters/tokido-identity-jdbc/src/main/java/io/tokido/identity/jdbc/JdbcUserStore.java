@@ -8,6 +8,7 @@ import org.apiguardian.api.API;
 import javax.sql.DataSource;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -40,21 +41,34 @@ public final class JdbcUserStore implements UserStore {
      */
     public void save(User user) {
         jdbc.updateOrInsert("""
-                        update tokido_user set username = ?, password_hash = ?, enabled = ?, claims = ?
+                        update tokido_user set username = ?, password_hash = ?, enabled = ?, logins_valid_from = ?,
+                               claims = ?
                         where subject = ?""", """
-                        insert into tokido_user (username, password_hash, enabled, claims, subject)
-                        values (?, ?, ?, ?, ?)""",
-                user.username(), user.passwordHash(), user.enabled(), Json.write(user.claims()), user.subject());
+                        insert into tokido_user (username, password_hash, enabled, logins_valid_from, claims, subject)
+                        values (?, ?, ?, ?, ?, ?)""",
+                user.username(), user.passwordHash(), user.enabled(), user.loginsValidFrom(),
+                Json.write(user.claims()), user.subject());
     }
 
-    /** Delete the user and their consent. Their tokens stop passing introspection and UserInfo. */
+    /** Replace only the claims of an existing user. */
+    public void updateClaims(String subject, Map<String, Object> claims) {
+        jdbc.update("update tokido_user set claims = ? where subject = ?", Json.write(claims), subject);
+    }
+
+    /**
+     * Delete the user, their consent and their refresh tokens. Their access tokens stop passing introspection and
+     * UserInfo. A user of another login provider is created again at their next login; disable them instead.
+     */
     public void delete(String subject) {
+        jdbc.update("delete from tokido_code where subject = ?", subject);
+        jdbc.update("delete from tokido_refresh_token where subject = ?", subject);
         jdbc.update("delete from tokido_consent where subject = ?", subject);
         jdbc.update("delete from tokido_user where subject = ?", subject);
     }
 
     private static User map(ResultSet row) throws SQLException {
         return new User(row.getString("subject"), row.getString("username"), row.getString("password_hash"),
-                row.getBoolean("enabled"), Json.parse(row.getString("claims")));
+                row.getBoolean("enabled"), Jdbc.instant(row, "logins_valid_from"),
+                Json.parse(row.getString("claims")));
     }
 }

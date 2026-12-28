@@ -10,7 +10,6 @@ import io.tokido.identity.grant.OAuthError;
 import io.tokido.identity.grant.OAuthException;
 import io.tokido.identity.grant.Redemption;
 import io.tokido.identity.grant.TokenResponse;
-import io.tokido.identity.user.User;
 import io.tokido.identity.user.UserStore;
 
 import java.time.Clock;
@@ -70,7 +69,7 @@ public final class AuthorizationCodeGrantHandler implements GrantHandler {
         }
         verifyPkce(code, params.get("code_verifier"));
         String subject = code.authentication().subject();
-        if (users.findBySubject(subject).filter(User::enabled).isEmpty()) {
+        if (users.findBySubject(subject).filter(u -> u.acceptsLoginFrom(code.issuedAt())).isEmpty()) {
             throw invalidGrant();
         }
 
@@ -78,7 +77,7 @@ public final class AuthorizationCodeGrantHandler implements GrantHandler {
         boolean refreshable = code.scopes().contains("offline_access")
                 && client.allowedGrantTypes().contains(RefreshTokenGrantHandler.GRANT_TYPE);
         return tokens.issue(context.minter(), GRANT_TYPE, client, code.grantId(), code.authentication(), code.scopes(),
-                code.nonce(), refreshable ? code.scopes() : null, now, tokens.refreshExpiry(now));
+                code.nonce(), refreshable ? code.scopes() : null, code.issuedAt(), tokens.refreshExpiry(now));
     }
 
     private AuthorizationCode redeem(String presented, RegisteredClient client, Instant now) {

@@ -116,7 +116,13 @@ abstract class StoresTest {
             assertThat(store.findByUsername("alice")).isEmpty();
             JdbcConsentStore consents = new JdbcConsentStore(db());
             consents.save(new Consent("s1", "c", Set.of("openid"), clock.now));
+            JdbcGrantStore grants = new JdbcGrantStore(db(), clock);
+            grants.saveRefreshToken(new RefreshToken("r-del", "g", "c", Set.of(),
+                    new Authentication("s1", clock.now, null, Set.of()), clock.now, clock.now.plusSeconds(60)));
+            store.updateClaims("s1", Map.of("name", "A"));
+            assertThat(store.findBySubject("s1")).contains(new User("s1", "alice2", null, true, Map.of("name", "A")));
             store.delete("s1");
+            assertThat(grants.findRefreshToken("r-del")).isEmpty();
             assertThat(store.findBySubject("s1")).isEmpty();
             assertThat(consents.find("s1", "c")).isEmpty();
         }

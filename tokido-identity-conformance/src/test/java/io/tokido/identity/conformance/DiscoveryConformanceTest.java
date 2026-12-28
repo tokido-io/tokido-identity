@@ -3,9 +3,8 @@ package io.tokido.identity.conformance;
 import com.nimbusds.jose.jwk.JWKSet;
 import io.tokido.identity.example.IdpApplication;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
@@ -18,8 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
         properties = "tokido.identity.issuer=https://idp.example.com")
 class DiscoveryConformanceTest {
 
-    @LocalServerPort int port;
-    private final RestTemplate http = new RestTemplateBuilder().build();
+    @Value("${local.server.port}") int port;
+    private final RestTemplate http = new RestTemplate();
 
     @SuppressWarnings("unchecked")
     private Map<String, Object> discovery() {

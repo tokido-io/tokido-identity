@@ -111,6 +111,27 @@ class RefreshTokenTest {
     }
 
     @Test
+    void password_reset_ends_earlier_logins_only() {
+        TokenResponse first = login();
+        flow.clock.advance(Duration.ofMinutes(1));
+        String code = Flow.redirectParams(flow.authorize(Flow.request())).get("code");
+        TokenResponse before = success(flow.refresh(first.refreshToken()));
+        flow.clock.advance(Duration.ofSeconds(5));
+        User alice = flow.users.findBySubject("sub-alice").orElseThrow();
+        flow.users.save(alice.withPassword(flow.passwords.hash("new"), flow.clock.now));
+
+        assertError(flow.exchange(code), OAuthError.INVALID_GRANT);
+        assertError(flow.refresh(before.refreshToken()), OAuthError.INVALID_GRANT);
+        assertThat(flow.engine.userInfo(before.accessToken())).isInstanceOf(UserInfoResult.Error.class);
+        // The session is gone, too: the login page appears.
+        flow.authorize(Flow.request("scope", "openid offline_access"));
+        String fresh = Flow.redirectParams(flow.submit("username", "alice", "password", "new")).get("code");
+        TokenResponse after = success(flow.exchange(fresh));
+        assertThat(flow.refresh(after.refreshToken())).isInstanceOf(TokenResult.Success.class);
+        assertThat(flow.engine.userInfo(after.accessToken())).isNotInstanceOf(UserInfoResult.Error.class);
+    }
+
+    @Test
     void disabled_user_and_bad_requests_are_refused() {
         String token = login().refreshToken();
         flow.users.save(new User("sub-alice", "alice", null, false, Map.of()));

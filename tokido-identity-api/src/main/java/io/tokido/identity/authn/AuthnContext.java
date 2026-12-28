@@ -16,7 +16,9 @@ import java.util.Objects;
  * @param client         the requesting client; non-null
  * @param input          submitted form fields or, after a redirect this step asked for, callback parameters;
  *                       empty when nothing was submitted; non-null, immutable; untrusted
- * @param state          what this step stored with its previous result; empty at first; non-null, immutable; trusted
+ * @param state          what this step stored with its previous result; empty at first; non-null, immutable.
+ *                       Users cannot read or alter it, but can go back to an earlier one, so keep attempt counters and
+ *                       used one-time codes on the server
  * @param authentication result of earlier steps, or null while nobody is authenticated
  * @param callbackUri    where an external party must send the browser back to; differs per step; non-null
  * @param now            the engine's current time; non-null

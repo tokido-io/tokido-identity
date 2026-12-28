@@ -3,6 +3,22 @@
 All notable changes to `tokido-identity-*`. The project follows a single SemVer line; during `0.x`,
 minor versions may contain breaking changes, which are listed under **Breaking**.
 
+## 1.0.0 — unreleased
+
+### Security
+- A login step that skipped because nobody was authenticated yet now runs again once somebody is. Before, a second factor placed before the password step was silently skipped. The built-in password step now has `@Order(0)`.
+- `User.loginsValidFrom` ends the sessions and tokens of earlier logins; `User.withPassword` sets it.
+- Federation: `prompt=login` is verified with `auth_time`; profile updates no longer overwrite a concurrent `enabled=false`; responses have a total time limit; request values are cleaned before logging.
+- `JdbcUserStore.delete` also deletes the user's codes and refresh tokens.
+
+### Changed
+- Built with Spring Boot 4.2; Spring Boot 3.5 is tested as well. Nimbus JOSE + JWT 10.11.
+- `RefreshToken.issuedAt` is now `grantedAt`, the time of the login; successors keep it.
+
+### Breaking
+- Table `tokido_user` has the new column `logins_valid_from`, and `tokido_refresh_token.issued_at` is now `granted_at`.
+- `JustInTimeUsers` takes a function that updates only the claims.
+
 ## 0.9.0 — 2026-12-28
 
 ### Added

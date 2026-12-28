@@ -88,7 +88,7 @@ public final class OidcFederationStep implements AuthnStep {
     private AuthnResult start(AuthnContext context) {
         UpstreamClient.Metadata metadata = upstream.metadata(context.now());
         Map<String, String> secrets = Map.of("state", Values.random(), "nonce", Values.random(),
-                "verifier", Values.random());
+                "verifier", Values.random(), "started", String.valueOf(context.now().getEpochSecond()));
         Map<String, String> query = new LinkedHashMap<>();
         query.put("response_type", "code");
         query.put("client_id", provider.clientId());
@@ -102,10 +102,12 @@ public final class OidcFederationStep implements AuthnStep {
         // What our client demands of the login, the other provider has to deliver.
         if (context.request().prompts().contains("login")) {
             query.put("prompt", "login");
+            // Makes auth_time mandatory in the ID token, which shows whether the user really logged in again.
+            query.put("max_age", "0");
         } else if (context.request().prompts().contains("select_account")) {
             query.put("prompt", "select_account");
         }
-        if (context.request().maxAge() != null) {
+        if (context.request().maxAge() != null && !query.containsKey("max_age")) {
             query.put("max_age", String.valueOf(context.request().maxAge().toSeconds()));
         }
         if (context.request().loginHint() != null) {
@@ -124,13 +126,13 @@ public final class OidcFederationStep implements AuthnStep {
         UpstreamClient.Metadata metadata = upstream.metadata(context.now());
         String iss = input.get("iss");
         if (iss == null ? metadata.issParameter() : !iss.equals(provider.issuer().toString())) {
-            throw new FederationException("response comes from another issuer: " + iss);
+            throw new FederationException("response comes from another issuer: " + printable(iss));
         }
         if (input.containsKey("error")) {
             if ("access_denied".equals(input.get("error"))) {
                 return new AuthnResult.Failed(CANCELLED);
             }
-            throw new FederationException("the provider reported " + input.get("error"));
+            throw new FederationException("the provider reported " + printable(input.get("error")));
         }
         if (input.get("code") == null) {
             throw new FederationException("response without code");
@@ -154,7 +156,12 @@ public final class OidcFederationStep implements AuthnStep {
                 amr == null ? Set.of() : Set.copyOf(amr)));
     }
 
-    /** When the user really logged in, which may be long ago if the other provider has a session. */
+    /** Request values must not be able to forge log lines. */
+    private static String printable(String value) {
+        return value == null ? null : value.substring(0, Math.min(value.length(), 200)).replaceAll("[^ -~]", "?");
+    }
+
+    /** When the user really logged in, which may be long ago if the other provider has a session; now, if it does not say. */
     private static Instant authTime(JWTClaimsSet idToken, AuthnContext context) throws ParseException {
         Duration maxAge = context.request().maxAge();
         Instant claimed = idToken.getDateClaim("auth_time") == null ? null
@@ -162,6 +169,10 @@ public final class OidcFederationStep implements AuthnStep {
         if (maxAge != null && (claimed == null
                 || claimed.plus(maxAge).plus(UpstreamClient.CLOCK_SKEW).isBefore(context.now()))) {
             throw new FederationException("the login is older than the client allows");
+        }
+        if (context.request().prompts().contains("login") && (claimed == null || claimed.plus(UpstreamClient.CLOCK_SKEW)
+                .isBefore(Instant.ofEpochSecond(Long.parseLong(context.state().get("started")))))) {
+            throw new FederationException("the provider did not ask the user to log in again");
         }
         return claimed == null || claimed.isAfter(context.now()) ? context.now() : claimed;
     }

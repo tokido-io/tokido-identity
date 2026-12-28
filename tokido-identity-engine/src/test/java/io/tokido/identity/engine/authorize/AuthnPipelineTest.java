@@ -149,6 +149,32 @@ class AuthnPipelineTest {
     }
 
     @Test
+    void second_factor_is_not_lost_when_it_comes_before_the_first() {
+        AuthnStep otp = step("otp", null, ctx -> ctx.authentication() == null ? new AuthnResult.Skip()
+                : OTP.authenticate(ctx));
+        for (List<AuthnStep> steps : List.of(List.of(otp, PASSWORD), List.of(PASSWORD, otp))) {
+            Flow flow = new Flow(steps);
+            flow.authorize(Flow.request());
+            var page = (AuthorizeResult.Page) flow.submit("username", "alice", "password", "wonderland");
+            assertThat(page.view().name()).isEqualTo("otp");
+            assertThat(Flow.redirectParams(flow.submit("otp", "1"))).containsKey("code");
+        }
+    }
+
+    @Test
+    void password_reset_restarts_a_half_finished_login() {
+        Flow flow = new Flow(List.of(PASSWORD, OTP));
+        flow.authorize(Flow.request());
+        flow.submit("username", "alice", "password", "wonderland");
+        flow.clock.advance(java.time.Duration.ofMinutes(1));
+        flow.users.save(flow.users.findBySubject("sub-alice").orElseThrow().withPassword("x", flow.clock.now));
+        assertThat(((AuthorizeResult.Page) flow.submit("otp", "1")).view().name()).isEqualTo("login");
+        // A login after the reset is not affected.
+        flow.submit("username", "alice", "password", "wonderland");
+        assertThat(Flow.redirectParams(flow.submit("otp", "1"))).containsKey("code");
+    }
+
+    @Test
     void denial_is_reported_to_the_client() {
         Flow flow = new Flow(List.of(step("no", null, ctx -> new AuthnResult.Deny("blocked"))));
         assertThat(Flow.redirectParams(flow.authorize(Flow.request()))).containsEntry("error", "access_denied")

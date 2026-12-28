@@ -7,11 +7,12 @@ import io.tokido.identity.jdbc.JdbcClientStore;
 import io.tokido.identity.jdbc.JdbcGrantStore;
 import io.tokido.identity.jdbc.JdbcUserStore;
 import io.tokido.identity.user.UserStore;
+import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 
+import javax.sql.DataSource;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -21,10 +22,14 @@ class JdbcAutoConfigurationTest {
     private static final String KEY = "tokido.identity.jdbc.master-key=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
 
     private final WebApplicationContextRunner runner = new WebApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
-                    TokidoIdentityJdbcAutoConfiguration.class, TokidoIdentityAutoConfiguration.class))
-            .withPropertyValues("tokido.identity.issuer=http://localhost", "tokido.identity.jdbc.create-schema=true",
-                    "spring.datasource.generate-unique-name=false", "spring.datasource.url=jdbc:h2:mem:auto;DB_CLOSE_DELAY=-1");
+            .withConfiguration(AutoConfigurations.of(TokidoIdentityJdbcAutoConfiguration.class,
+                    TokidoIdentityAutoConfiguration.class))
+            .withBean(DataSource.class, () -> {
+                JdbcDataSource db = new JdbcDataSource();
+                db.setURL("jdbc:h2:mem:auto;DB_CLOSE_DELAY=-1");
+                return db;
+            })
+            .withPropertyValues("tokido.identity.issuer=http://localhost", "tokido.identity.jdbc.create-schema=true");
 
     @Test
     void uses_the_database_for_everything_and_keeps_keys_across_restarts() {

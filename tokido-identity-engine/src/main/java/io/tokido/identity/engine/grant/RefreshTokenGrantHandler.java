@@ -10,7 +10,6 @@ import io.tokido.identity.grant.OAuthException;
 import io.tokido.identity.grant.Redemption;
 import io.tokido.identity.grant.RefreshToken;
 import io.tokido.identity.grant.TokenResponse;
-import io.tokido.identity.user.User;
 import io.tokido.identity.user.UserStore;
 
 import java.time.Clock;
@@ -64,7 +63,8 @@ public final class RefreshTokenGrantHandler implements GrantHandler {
         RefreshToken token = redeem(presented, client, now);
         if (!token.clientId().equals(client.clientId()) || !token.expiresAt().isAfter(now)
                 || grants.isGrantRevoked(token.grantId())
-                || users.findBySubject(token.authentication().subject()).filter(User::enabled).isEmpty()) {
+                || users.findBySubject(token.authentication().subject())
+                        .filter(u -> u.acceptsLoginFrom(token.grantedAt())).isEmpty()) {
             throw invalidGrant();
         }
         requireSubset(requested, token.scopes());
@@ -72,7 +72,7 @@ public final class RefreshTokenGrantHandler implements GrantHandler {
         Set<String> scopes = new HashSet<>(requested.isEmpty() ? token.scopes() : requested);
         scopes.retainAll(client.allowedScopes());
         return tokens.issue(context.minter(), GRANT_TYPE, client, token.grantId(), token.authentication(), scopes,
-                null, token.scopes(), now, token.expiresAt());
+                null, token.scopes(), token.grantedAt(), token.expiresAt());
     }
 
     private RefreshToken redeem(String presented, RegisteredClient client, Instant now) {

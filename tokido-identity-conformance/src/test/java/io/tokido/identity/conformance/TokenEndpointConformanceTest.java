@@ -6,14 +6,14 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jwt.SignedJWT;
 import io.tokido.identity.example.IdpApplication;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
@@ -41,9 +41,12 @@ import static org.assertj.core.api.Assertions.assertThat;
         properties = "tokido.identity.issuer=https://idp.example.com")
 class TokenEndpointConformanceTest {
 
-    @LocalServerPort int port;
-    private final RestTemplate http = new RestTemplateBuilder()
-            .errorHandler(new NoOpErrorHandler()).build();
+    @Value("${local.server.port}") int port;
+    private final RestTemplate http = new RestTemplate(new JdkClientHttpRequestFactory());
+
+    {
+        http.setErrorHandler(response -> false); // return 4xx responses normally
+    }
 
     private String url() {
         return "http://localhost:" + port + "/token";
@@ -119,16 +122,5 @@ class TokenEndpointConformanceTest {
                         basicForm("demo-client", "demo-secret")), Map.class);
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(resp.getBody()).containsEntry("error", "unsupported_grant_type");
-    }
-
-    /** Lets 4xx responses return normally so the body can be asserted. */
-    private static final class NoOpErrorHandler
-            implements org.springframework.web.client.ResponseErrorHandler {
-        @Override public boolean hasError(org.springframework.http.client.ClientHttpResponse response) {
-            return false;
-        }
-
-        @Override public void handleError(org.springframework.http.client.ClientHttpResponse response) {
-        }
     }
 }

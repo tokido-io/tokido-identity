@@ -224,8 +224,15 @@ class OidcFederationStepTest {
     void demands_of_the_client_are_passed_on_and_enforced() {
         request = request(Set.of("login"), Duration.ofMinutes(5), "bob");
         assertThat(parse(start().location().getRawQuery())).containsEntry("prompt", "login")
-                .containsEntry("max_age", "300").containsEntry("login_hint", "bob");
+                .containsEntry("max_age", "0").containsEntry("login_hint", "bob");
         assertThat(login()).isEqualTo(FAILED); // no auth_time
+        idToken.put("auth_time", Date.from(NOW.minusSeconds(100))); // an old session was used in spite of prompt=login
+        assertThat(login()).isEqualTo(FAILED);
+        idToken.put("auth_time", Date.from(NOW));
+        assertThat(login()).isInstanceOf(AuthnResult.Success.class);
+
+        request = request(Set.of(), Duration.ofMinutes(5), null);
+        assertThat(parse(start().location().getRawQuery())).containsEntry("max_age", "300").doesNotContainKey("prompt");
         idToken.put("auth_time", Date.from(NOW.minusSeconds(3600)));
         assertThat(login()).isEqualTo(FAILED);
         idToken.put("auth_time", Date.from(NOW.minusSeconds(100)));
@@ -312,6 +319,12 @@ class OidcFederationStepTest {
             metadata.putAll(before);
         }
         server.stop(0);
+        assertThat(run(Map.of(LoginOption.FIELD, "up"), Map.of(), null)).isEqualTo(FAILED);
+    }
+
+    @Test
+    void oversized_responses_are_refused() {
+        metadata.put("padding", "x".repeat(1 << 20));
         assertThat(run(Map.of(LoginOption.FIELD, "up"), Map.of(), null)).isEqualTo(FAILED);
     }
 

@@ -14,12 +14,12 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.time.Duration;
@@ -28,6 +28,12 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Flow;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 
 /** Talks to one provider and checks what it returns (OpenID Connect Core §3.1.3). Caches its metadata and keys. */
@@ -205,21 +211,62 @@ final class UpstreamClient {
 
     private String send(HttpRequest.Builder builder) {
         HttpRequest request = builder.timeout(TIMEOUT).header("Accept", "application/json").build();
+        CompletableFuture<HttpResponse<String>> exchange = http.sendAsync(request, info -> new LimitedBody());
         try {
-            HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
-            try (InputStream in = response.body()) {
-                byte[] body = in.readNBytes(MAX_RESPONSE + 1);
-                if (response.statusCode() != 200 || body.length > MAX_RESPONSE) {
-                    throw new FederationException(request.uri() + " answered " + response.statusCode() + ", "
-                            + body.length + " bytes");
-                }
-                return new String(body, StandardCharsets.UTF_8);
+            // The timeout of HttpRequest ends when the headers arrive; this one covers the body, too.
+            HttpResponse<String> response = exchange.get(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+            if (response.statusCode() != 200) {
+                throw new FederationException(request.uri() + " answered " + response.statusCode());
             }
-        } catch (IOException e) {
-            throw new FederationException("could not reach " + request.uri(), e);
+            return response.body();
+        } catch (ExecutionException | TimeoutException e) {
+            exchange.cancel(true);
+            throw new FederationException("no usable response from " + request.uri(), e);
         } catch (InterruptedException e) {
+            exchange.cancel(true);
             Thread.currentThread().interrupt();
             throw new FederationException("interrupted", e);
+        }
+    }
+
+    /** Collects the body as text and gives up when it gets too large. */
+    private static final class LimitedBody implements HttpResponse.BodySubscriber<String> {
+
+        private final HttpResponse.BodySubscriber<String> text =
+                HttpResponse.BodySubscribers.ofString(StandardCharsets.UTF_8);
+        private Flow.Subscription subscription;
+        private long received;
+
+        @Override
+        public CompletionStage<String> getBody() {
+            return text.getBody();
+        }
+
+        @Override
+        public void onSubscribe(Flow.Subscription s) {
+            subscription = s;
+            text.onSubscribe(s);
+        }
+
+        @Override
+        public void onNext(List<ByteBuffer> buffers) {
+            received += buffers.stream().mapToLong(ByteBuffer::remaining).sum();
+            if (received > MAX_RESPONSE) {
+                subscription.cancel();
+                text.onError(new IOException("response is too large"));
+            } else {
+                text.onNext(buffers);
+            }
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            text.onError(t);
+        }
+
+        @Override
+        public void onComplete() {
+            text.onComplete();
         }
     }
 
