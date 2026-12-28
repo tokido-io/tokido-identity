@@ -47,4 +47,10 @@ capability list or modules change, `README.md`.
 Inherit the parent version, add it to the root `<modules>`, `tokido-identity-bom`, the module table in
 `README.md`, and the artifact check in `.github/workflows/release.yml`. Do not publish empty modules.
 
+## Versions and decisions
+
+All modules share one [SemVer](https://semver.org/) version. In `0.x`, a minor version may break the API; the changelog
+lists it under "Breaking". From 1.0, only major versions will. Maintainers ([CODEOWNERS](.github/CODEOWNERS)) decide by
+agreement on the issue or PR; decisions that shape the architecture get an [ADR](docs/adr/).
+
 Releases are cut by maintainers: [docs/RELEASE.md](docs/RELEASE.md).

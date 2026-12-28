@@ -28,6 +28,11 @@ jobs:
         # Builds tokido-identity-* reactor. See docs/ROADMAP.md for module details.
         run: mvn -B -U clean verify
 
+      - name: Starter on Spring Boot 3.5
+        run: >
+          mvn -B test -Dspring-boot.version=3.5.16 -Djacoco.skip -Dtest='io.tokido.identity.spring.**'
+          -Dsurefire.failIfNoSpecifiedTests=false -pl adapters/tokido-identity-spring-boot-starter -am
+
       - name: Upload coverage reports to Codecov
         if: success()
         uses: codecov/codecov-action@v5

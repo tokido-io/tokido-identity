@@ -3,23 +3,15 @@
 All notable changes to `tokido-identity-*`. The project follows a single SemVer line; during `0.x`,
 minor versions may contain breaking changes, which are listed under **Breaking**.
 
-## 1.0.0 — unreleased
+## 0.9.0 — 2026-12-28
+
+The first release since 0.1.0. The versions 0.2.0 to 0.8.0 below were development milestones and are included.
 
 ### Security
-- A login step that skipped because nobody was authenticated yet now runs again once somebody is. Before, a second factor placed before the password step was silently skipped. The built-in password step now has `@Order(0)`.
+- Fixes from a security review of the code developed since 0.1.0. A login step that skipped because nobody was authenticated yet runs again once somebody is, so a second factor cannot get lost by ordering; the built-in password step has `@Order(0)`.
 - `User.loginsValidFrom` ends the sessions and tokens of earlier logins; `User.withPassword` sets it.
-- Federation: `prompt=login` is verified with `auth_time`; profile updates no longer overwrite a concurrent `enabled=false`; responses have a total time limit; request values are cleaned before logging.
+- Federation verifies `prompt=login` with `auth_time`.
 - `JdbcUserStore.delete` also deletes the user's codes and refresh tokens.
-
-### Changed
-- Built with Spring Boot 4.2; Spring Boot 3.5 is tested as well. Nimbus JOSE + JWT 10.11.
-- `RefreshToken.issuedAt` is now `grantedAt`, the time of the login; successors keep it.
-
-### Breaking
-- Table `tokido_user` has the new column `logins_valid_from`, and `tokido_refresh_token.issued_at` is now `granted_at`.
-- `JustInTimeUsers` takes a function that updates only the claims.
-
-## 0.9.0 — 2026-12-28
 
 ### Added
 - `tokido-identity-plugin-federation`: login through other OpenID Connect providers, with users created on first login. Configured in Spring Boot with `tokido.identity.federation.<id>.*`.
@@ -27,10 +19,14 @@ minor versions may contain breaking changes, which are listed under **Breaking**
 
 ### Changed
 - A login step chosen by the user, or returned to by its external party, runs first, so the order of steps no longer matters for it.
+- Built with Spring Boot 4.2; Spring Boot 3.5 is tested as well. Nimbus JOSE + JWT 10.11.
+- `RefreshToken.issuedAt` is now `grantedAt`, the time of the login; successors keep it.
 
 ### Breaking
 - Callbacks moved from `/login/callback` to `/login/callback/<step id>`. Step ids may contain only letters, digits, `-` and `_`.
 - A custom `InteractionRenderer` that does not extend the default must handle the view `login_options`.
+- Table `tokido_user` has the new column `logins_valid_from`, and `tokido_refresh_token.issued_at` is now `granted_at`.
+- `JustInTimeUsers` takes a function that updates only the claims.
 
 ## 0.8.0 — 2026-12-28
 

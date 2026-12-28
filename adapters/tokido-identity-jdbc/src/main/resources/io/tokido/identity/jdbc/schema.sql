@@ -1,4 +1,4 @@
--- Tokido Identity 1.0.0. Tested on PostgreSQL and H2.
+-- Tokido Identity 0.9.0. Tested on PostgreSQL and H2.
 -- List columns hold {"v":["a","b"]}, claims a JSON object.
 
 create table if not exists tokido_client (

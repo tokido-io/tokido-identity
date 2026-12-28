@@ -2,7 +2,7 @@
 
 > A framework/SDK for building your own OIDC/OAuth 2.x identity provider in Java — pluggable, conformant, native-ready.
 
-> **Status (2026-12-28): v0.9 complete (`0.9.0`).** Authorization code flow with PKCE, ID tokens, UserInfo, refresh tokens, login and consent pages; all 35 modules of the OIDF Basic OP plan complete without a failure ([results](conformance.md)). **Next: v1.0 — hardening.**
+> **Status (2026-12-28): v0.9 complete (`0.9.0`).** Authorization code flow with PKCE, ID tokens, UserInfo, refresh tokens, login and consent pages; all 35 modules of the OIDF Basic OP plan complete without a failure ([results](conformance.md)). **Next: v1.0 — certification and API freeze.**
 
 This is the canonical roadmap for the project. It captures the direction, the locked decisions, the architecture, and the increment-by-increment plan from the first foundation through v1.0. Each `0.x` is an independently valuable, fully-tested slice; we build them in order, no skipping.
 
@@ -107,6 +107,7 @@ Each increment below delivers working, tested software and runs OIDF conformance
 ### v1.0 — Hardening + certification
 - **Deliver:** OIDF conformance green; **apply for OpenID Basic OP certification**; security pass; docs + 10-minute "hello IdP" quickstart; CONTRIBUTING / SECURITY.md / governance; native-readiness verification.
 - **Accept:** the whole v1 design, conformant, certified, documented.
+- **Status:** the security review, its fixes and the dependency upgrades shipped with `0.9.0`. What remains is the certification application and feedback from real use before the API is frozen.
 
 ## Deferred (post-v1)
 

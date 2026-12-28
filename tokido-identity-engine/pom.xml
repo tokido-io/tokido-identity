@@ -34,6 +34,8 @@
                         <configuration>
                             <imageName>tokido-native-smoke</imageName>
                             <mainClass>io.tokido.identity.engine.nativeimage.NativeSmokeMain</mainClass>
+                            <!-- No dependency needs it, and it demands a newer GraalVM than 21. -->
+                            <metadataRepository><enabled>false</enabled></metadataRepository>
                             <buildArgs>
                                 <buildArg>--no-fallback</buildArg>
                             </buildArgs>

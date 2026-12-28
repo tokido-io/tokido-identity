@@ -24,7 +24,7 @@ register: clients, keys, grant types, claims.
 | Login through other OpenID Connect providers | 0.9 |
 
 Every module of the OpenID Foundation's Basic OP test plan completes without a failure; see
-[Conformance](conformance.md). Next: hardening for 1.0; see the [roadmap](ROADMAP.md).
+[Conformance](conformance.md). Next: OpenID certification and the stable 1.0 API; see the [roadmap](ROADMAP.md).
 
 ## Design in one picture
 

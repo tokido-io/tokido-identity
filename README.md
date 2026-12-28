@@ -33,7 +33,7 @@ configure-and-run product like Keycloak.
 | Login through other OpenID Connect providers | 0.9 |
 
 Every module of the OpenID Foundation's Basic OP test plan completes without a failure
-([results](docs/conformance.md)). The project is not certified yet. Next: hardening for 1.0; see the
+([results](docs/conformance.md)). The project is not certified yet. Next: OpenID certification and the stable 1.0 API; see the
 [roadmap](docs/ROADMAP.md).
 
 ## Modules
