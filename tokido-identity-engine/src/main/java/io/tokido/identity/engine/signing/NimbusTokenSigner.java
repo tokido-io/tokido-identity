@@ -1,5 +1,6 @@
 package io.tokido.identity.engine.signing;
 
+import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.RSASSASigner;
@@ -21,11 +22,18 @@ public final class NimbusTokenSigner implements TokenSigner {
 
     @Override
     public String sign(String claimsJson, SigningKey key) {
+        return sign(claimsJson, key, null);
+    }
+
+    @Override
+    public String sign(String claimsJson, SigningKey key, String type) {
         try {
             JWTClaimsSet claims = JWTClaimsSet.parse(claimsJson);
-            SignedJWT jwt = new SignedJWT(
-                    new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.kid()).build(),
-                    claims);
+            JWSHeader.Builder header = new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.kid());
+            if (type != null) {
+                header.type(new JOSEObjectType(type));
+            }
+            SignedJWT jwt = new SignedJWT(header.build(), claims);
             jwt.sign(new RSASSASigner((RSAPrivateKey) key.privateKey()));
             return jwt.serialize();
         } catch (Exception e) {

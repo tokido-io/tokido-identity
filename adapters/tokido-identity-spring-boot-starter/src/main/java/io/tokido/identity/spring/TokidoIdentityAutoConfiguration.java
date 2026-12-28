@@ -1,21 +1,34 @@
 package io.tokido.identity.spring;
 
+import io.tokido.identity.authn.AuthnStep;
 import io.tokido.identity.claims.ClaimsEnricher;
 import io.tokido.identity.client.ClientStore;
 import io.tokido.identity.client.SecretHasher;
 import io.tokido.identity.config.DiscoveryConfig;
 import io.tokido.identity.dev.InMemoryClientStore;
+import io.tokido.identity.dev.InMemoryEncryptionKeyStore;
+import io.tokido.identity.dev.InMemoryGrantStore;
 import io.tokido.identity.dev.InMemoryKeyStore;
 import io.tokido.identity.engine.IdentityEngine;
+import io.tokido.identity.engine.authn.PasswordAuthnStep;
+import io.tokido.identity.engine.authn.Pbkdf2PasswordHasher;
 import io.tokido.identity.engine.client.Pbkdf2SecretHasher;
 import io.tokido.identity.engine.signing.NimbusTokenSigner;
+import io.tokido.identity.grant.GrantStore;
+import io.tokido.identity.http.DefaultInteractionRenderer;
+import io.tokido.identity.http.InteractionRenderer;
 import io.tokido.identity.http.Router;
+import io.tokido.identity.key.EncryptionKeyStore;
 import io.tokido.identity.key.KeyStore;
 import io.tokido.identity.signing.TokenSigner;
+import io.tokido.identity.user.PasswordHasher;
+import io.tokido.identity.user.UserStore;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 
@@ -23,7 +36,10 @@ import java.net.URI;
 import java.time.Clock;
 import java.util.Set;
 
-/** Wires discovery + JWKS and the client_credentials token endpoint from the Tokido engine. */
+/**
+ * Wires the Tokido engine and its endpoints. The interactive endpoints ({@code /authorize}, {@code /login}) are
+ * enabled by defining a {@link UserStore} bean.
+ */
 @AutoConfiguration
 @EnableConfigurationProperties(TokidoIdentityProperties.class)
 public class TokidoIdentityAutoConfiguration {
@@ -46,6 +62,48 @@ public class TokidoIdentityAutoConfiguration {
     @ConditionalOnMissingBean
     public SecretHasher tokidoSecretHasher() {
         return new Pbkdf2SecretHasher();
+    }
+
+    /** Default password hasher; PBKDF2-HMAC-SHA256, 600,000 iterations. */
+    @Bean
+    @ConditionalOnMissingBean
+    public PasswordHasher tokidoPasswordHasher() {
+        return new Pbkdf2PasswordHasher();
+    }
+
+    /** Default login, consent and error pages. */
+    @Bean
+    @ConditionalOnMissingBean
+    public InteractionRenderer tokidoInteractionRenderer() {
+        return new DefaultInteractionRenderer();
+    }
+
+    /** The built-in username and password step. Replace it by defining a {@link PasswordAuthnStep} bean. */
+    @Bean
+    @ConditionalOnBean(UserStore.class)
+    @ConditionalOnMissingBean
+    @ConditionalOnProperty(prefix = "tokido.identity", name = "password-login", matchIfMissing = true)
+    public PasswordAuthnStep tokidoPasswordAuthnStep(UserStore userStore, PasswordHasher passwordHasher) {
+        return new PasswordAuthnStep(userStore, passwordHasher);
+    }
+
+    /** Dev fallbacks for the stores of the interactive flow; only relevant once there is a {@link UserStore}. */
+    @ConditionalOnClass(InMemoryGrantStore.class)
+    @ConditionalOnBean(UserStore.class)
+    static class DevInteractiveConfiguration {
+
+        @Bean
+        @ConditionalOnMissingBean
+        @ConditionalOnProperty(prefix = "tokido.identity", name = "dev-keys", havingValue = "true")
+        EncryptionKeyStore tokidoEncryptionKeyStore(Clock clock) {
+            return new InMemoryEncryptionKeyStore(clock);
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
+        GrantStore tokidoGrantStore() {
+            return new InMemoryGrantStore();
+        }
     }
 
     /**
@@ -100,6 +158,10 @@ public class TokidoIdentityAutoConfiguration {
                                                TokenSigner tokenSigner,
                                                SecretHasher secretHasher,
                                                ObjectProvider<ClaimsEnricher> claimsEnrichers,
+                                               ObjectProvider<UserStore> userStore,
+                                               ObjectProvider<GrantStore> grantStore,
+                                               ObjectProvider<EncryptionKeyStore> encryptionKeyStore,
+                                               ObjectProvider<AuthnStep> authnSteps,
                                                Clock clock) {
         if (props.getIssuer() == null || props.getIssuer().isBlank()) {
             throw new IllegalStateException("tokido.identity.issuer is required");
@@ -130,18 +192,39 @@ public class TokidoIdentityAutoConfiguration {
         if (props.getTokenAudience() != null && !props.getTokenAudience().isBlank()) {
             builder.tokenAudiences(Set.of(props.getTokenAudience()));
         }
+        UserStore users = userStore.getIfAvailable();
+        if (users != null) {
+            builder.userStore(users)
+                    .grantStore(required(grantStore.getIfAvailable(), "GrantStore", "add tokido-identity-dev "
+                            + "(dev only)"))
+                    .encryptionKeyStore(required(encryptionKeyStore.getIfAvailable(), "EncryptionKeyStore",
+                            "add tokido-identity-dev and set tokido.identity.dev-keys=true (dev only)"))
+                    .authnSteps(authnSteps.orderedStream().toList())
+                    .idTokenTtl(props.getIdTokenTtl())
+                    .codeTtl(props.getCodeTtl())
+                    .interactionTtl(props.getInteractionTtl())
+                    .sessionTtl(props.getSessionTtl());
+        }
         return builder.build();
+    }
+
+    private static <T> T required(T bean, String type, String alternative) {
+        if (bean == null) {
+            throw new IllegalStateException("A UserStore bean enables the authorization code flow, which also needs a "
+                    + type + " bean. Define one, or " + alternative + ".");
+        }
+        return bean;
     }
 
     @Bean
     @ConditionalOnMissingBean
-    public Router tokidoRouter(IdentityEngine engine) {
-        return new Router(engine);
+    public Router tokidoRouter(IdentityEngine engine, InteractionRenderer renderer) {
+        return new Router(engine, renderer);
     }
 
     @Bean
-    @ConditionalOnMissingBean(DiscoveryController.class)
-    public DiscoveryController tokidoDiscoveryController(Router router) {
-        return new DiscoveryController(router);
+    @ConditionalOnMissingBean
+    public TokidoIdentityController tokidoIdentityController(Router router) {
+        return new TokidoIdentityController(router);
     }
 }

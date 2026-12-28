@@ -8,9 +8,8 @@ import java.util.List;
  * Source of token-signing keys for the engine. The single source of truth for
  * signing material; keys are external to the engine, never instance-local.
  *
- * <p>v0.1 is signing-only. The cookie-encryption key responsibility (parent
- * design D14) is a separate {@code EncryptionKeyStore} interface added in v0.3,
- * implemented by the same concrete store, so no encryption methods appear here.
+ * <p>Cookie-encryption keys are a separate interface, {@link EncryptionKeyStore}; one class may
+ * implement both.
  *
  * <p>Thread-safety: implementations must be safe for concurrent reads.
  */

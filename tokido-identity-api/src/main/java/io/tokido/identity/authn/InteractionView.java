@@ -1,0 +1,43 @@
+package io.tokido.identity.authn;
+
+import org.apiguardian.api.API;
+
+import io.tokido.identity.client.RegisteredClient;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Everything needed to render a page during an authorization request. All text that originates from the
+ * request or the client registration is untrusted and must be HTML-escaped.
+ *
+ * @param name         page name: {@code login}, {@code error}, or one chosen by an {@link AuthnStep}; non-null
+ * @param action       URL the form must POST to; null for {@code error}
+ * @param csrfToken    value to submit in the {@link #CSRF_FIELD} field; null for {@code error}
+ * @param client       the requesting client, or null if unknown
+ * @param request      the authorization request, or null if it was invalid
+ * @param model        page-specific data; non-null, immutable
+ * @param error        machine-readable error to show, or null
+ * @param loginOptions alternative ways to log in; non-null, immutable
+ */
+@API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
+public record InteractionView(
+        String name,
+        String action,
+        String csrfToken,
+        RegisteredClient client,
+        AuthorizationRequest request,
+        Map<String, Object> model,
+        String error,
+        List<LoginOption> loginOptions) {
+
+    /** Name of the hidden form field that carries {@link #csrfToken()}. */
+    public static final String CSRF_FIELD = "_csrf";
+
+    public InteractionView {
+        Objects.requireNonNull(name, "name");
+        model = model == null ? Map.of() : Map.copyOf(model);
+        loginOptions = loginOptions == null ? List.of() : List.copyOf(loginOptions);
+    }
+}

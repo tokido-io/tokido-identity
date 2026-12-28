@@ -7,6 +7,7 @@ import io.tokido.identity.protocol.DiscoveryDocument;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 
 /** Builds the {@link DiscoveryDocument} from issuer config and the key store. */
 public final class Discovery {
@@ -19,13 +20,22 @@ public final class Discovery {
     private Discovery() {
     }
 
-    /**
-     * @param grantTypesSupported             grant types actually wired (feature-derived); empty → omitted
-     * @param tokenEndpointAuthMethodsSupported token-endpoint auth methods actually wired; empty → omitted
-     */
+    /** Metadata of an engine without an authorization endpoint. */
     public static DiscoveryDocument build(DiscoveryConfig config, KeyStore store,
                                           List<String> grantTypesSupported,
                                           List<String> tokenEndpointAuthMethodsSupported) {
+        return build(config, store, grantTypesSupported, tokenEndpointAuthMethodsSupported, false);
+    }
+
+    /**
+     * @param grantTypesSupported             grant types actually wired (feature-derived); empty → omitted
+     * @param tokenEndpointAuthMethodsSupported token-endpoint auth methods actually wired; empty → omitted
+     * @param pkce whether the authorization endpoint is wired (it always supports PKCE and returns {@code iss})
+     */
+    public static DiscoveryDocument build(DiscoveryConfig config, KeyStore store,
+                                          List<String> grantTypesSupported,
+                                          List<String> tokenEndpointAuthMethodsSupported,
+                                          boolean pkce) {
         URI issuer = config.issuer();
         List<String> algs = store.verificationKeys().stream()
                 .map(VerificationKey::alg).map(Enum::name).distinct().toList();
@@ -46,11 +56,12 @@ public final class Discovery {
                 // ["authorization_code","implicit"], so we emit explicit values (or omit
                 // the key entirely when nothing is wired) rather than over-advertising.
                 grantTypesSupported,
-                List.of(),   // code_challenge_methods_supported — no spec default; arrives with PKCE in v0.3
-                tokenEndpointAuthMethodsSupported);
+                pkce ? List.of("S256") : List.of(),
+                tokenEndpointAuthMethodsSupported,
+                pkce ? Map.of("authorization_response_iss_parameter_supported", true) : Map.of());
     }
 
-    private static URI endpoint(URI issuer, String path) {
+    static URI endpoint(URI issuer, String path) {
         String base = issuer.toString();
         String sep = base.endsWith("/") ? "" : "/";
         return URI.create(base + sep + path);

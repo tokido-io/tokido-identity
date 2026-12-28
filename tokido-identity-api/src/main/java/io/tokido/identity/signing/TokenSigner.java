@@ -21,4 +21,18 @@ public interface TokenSigner {
      * @throws SigningException if signing fails
      */
     String sign(String claimsJson, SigningKey key);
+
+    /**
+     * Sign and set the JOSE {@code typ} header, e.g. {@code at+jwt} for access tokens (RFC 9068 §2.1).
+     * The default ignores {@code type}; signers should override it.
+     *
+     * @param claimsJson JSON claims set payload
+     * @param key        the signing key
+     * @param type       the {@code typ} header value
+     * @return compact-serialized JWS
+     * @throws SigningException if signing fails
+     */
+    default String sign(String claimsJson, SigningKey key, String type) {
+        return sign(claimsJson, key);
+    }
 }

@@ -22,7 +22,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class AccessTokenMinterTest {
+class JwtTokenMinterTest {
 
     private static final RegisteredClient CLIENT = new RegisteredClient("c1", "hash",
             Set.of("client_credentials"), Set.of("read", "write"),
@@ -32,9 +32,9 @@ class AccessTokenMinterTest {
     private final KeyStore keyStore = Fixtures.singleKeyStore(Fixtures.rsaSigningKey("kid-1"));
     private final DiscoveryConfig config = new DiscoveryConfig(URI.create("https://idp.example.com"));
 
-    private AccessTokenMinter minter(List<ClaimsEnricher> enrichers, Set<String> defaultAud) {
-        return new AccessTokenMinter(new NimbusTokenSigner(), keyStore, config, clock,
-                Duration.ofHours(1), defaultAud, () -> "jti-123", enrichers);
+    private JwtTokenMinter minter(List<ClaimsEnricher> enrichers, Set<String> defaultAud) {
+        return new JwtTokenMinter(new NimbusTokenSigner(), keyStore, config, clock,
+                Duration.ofHours(1), Duration.ofMinutes(5), defaultAud, () -> "jti-123", enrichers);
     }
 
     private static AccessTokenRequest request(Set<String> scopes, Set<String> aud) {

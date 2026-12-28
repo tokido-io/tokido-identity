@@ -1,0 +1,44 @@
+package io.tokido.identity.dev;
+
+import io.tokido.identity.grant.AuthorizationCode;
+import io.tokido.identity.grant.GrantStore;
+import io.tokido.identity.grant.Redemption;
+
+import java.time.Instant;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/** DEV-ONLY in-memory {@link GrantStore}. Nothing is ever purged, and instances do not share state. */
+public final class InMemoryGrantStore implements GrantStore {
+
+    private record Entry<T>(T value, AtomicBoolean used) {
+        Redemption<T> redeem() {
+            return used.compareAndSet(false, true) ? new Redemption.Redeemed<>(value) : new Redemption.Replayed<>(value);
+        }
+    }
+
+    private final Map<String, Entry<AuthorizationCode>> codes = new ConcurrentHashMap<>();
+    private final Map<String, Instant> revokedGrants = new ConcurrentHashMap<>();
+
+    @Override
+    public void saveCode(AuthorizationCode code) {
+        codes.put(code.codeHash(), new Entry<>(code, new AtomicBoolean()));
+    }
+
+    @Override
+    public Redemption<AuthorizationCode> redeemCode(String codeHash) {
+        Entry<AuthorizationCode> entry = codes.get(codeHash);
+        return entry == null ? new Redemption.Unknown<>() : entry.redeem();
+    }
+
+    @Override
+    public void revokeGrant(String grantId, Instant revokedAt) {
+        revokedGrants.putIfAbsent(grantId, revokedAt);
+    }
+
+    @Override
+    public boolean isGrantRevoked(String grantId) {
+        return revokedGrants.containsKey(grantId);
+    }
+}

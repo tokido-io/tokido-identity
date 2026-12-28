@@ -59,8 +59,11 @@ public final class ClientAuthenticator {
         if (basicPresent) {
             return viaBasic(authorizationHeader, form);
         }
-        if (postPresent) {
+        if (postPresent && form.containsKey("client_secret")) {
             return viaPost(form);
+        }
+        if (postPresent) {
+            return viaPublicClientId(form.get("client_id"));
         }
         throw new OAuthException(OAuthError.INVALID_CLIENT, "no client credentials presented");
     }
@@ -83,13 +86,20 @@ public final class ClientAuthenticator {
         return verify(clientId, secret, ClientAuthenticationMethod.CLIENT_SECRET_POST, false);
     }
 
+    /** A bare {@code client_id} identifies a public client; its proof is the PKCE verifier. */
+    private RegisteredClient viaPublicClientId(String clientId) {
+        return store.findById(clientId)
+                .filter(RegisteredClient::isPublic)
+                .orElseThrow(() -> new OAuthException(OAuthError.INVALID_CLIENT, "client authentication required"));
+    }
+
     private RegisteredClient verify(String clientId, String secret,
                                     ClientAuthenticationMethod method, boolean basicChallenge) {
         if (clientId == null || clientId.isBlank() || secret == null) {
             throw new OAuthException(OAuthError.INVALID_CLIENT, "invalid client credentials", basicChallenge);
         }
         Optional<RegisteredClient> found = store.findById(clientId);
-        if (found.isEmpty()) {
+        if (found.isEmpty() || found.get().isPublic()) {
             // Perform an equivalent-cost comparison so an unknown client_id is not
             // distinguishable from a wrong secret by response time.
             hasher.matches(secret, dummyHash);

@@ -1,0 +1,308 @@
+package io.tokido.identity.engine.authorize;
+
+import io.tokido.identity.authn.Authentication;
+import io.tokido.identity.authn.AuthnContext;
+import io.tokido.identity.authn.AuthnResult;
+import io.tokido.identity.authn.AuthnStep;
+import io.tokido.identity.authn.AuthorizationRequest;
+import io.tokido.identity.authn.InteractionView;
+import io.tokido.identity.authn.LoginOption;
+import io.tokido.identity.client.ClientStore;
+import io.tokido.identity.client.RegisteredClient;
+import io.tokido.identity.engine.IdTokenHints;
+import io.tokido.identity.engine.util.Hashes;
+import io.tokido.identity.grant.AuthorizationCode;
+import io.tokido.identity.grant.GrantStore;
+import io.tokido.identity.grant.OAuthError;
+import io.tokido.identity.key.EncryptionKeyStore;
+import io.tokido.identity.user.User;
+import io.tokido.identity.user.UserStore;
+
+import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+
+/**
+ * The interactive half of the authorization code flow: validates the request, authenticates the user by running the
+ * {@link AuthnStep} pipeline across as many round trips as it needs, and issues a code. Holds no state between
+ * calls; everything lives in the browser, sealed by {@link StateSealer}.
+ */
+public final class AuthorizationEndpoint {
+
+    /** Browsers drop cookies above 4096 bytes including name and attributes. */
+    private static final int MAX_SEALED_LENGTH = 3800;
+    private static final String SESSION_PURPOSE = "tokido-session";
+    private static final System.Logger LOG = System.getLogger(AuthorizationEndpoint.class.getName());
+
+    /**
+     * Collaborators and settings.
+     *
+     * @param issuer         issuer identifier, returned as {@code iss} (RFC 9207)
+     * @param loginUri       page that renders and accepts the login form
+     * @param callbackUri    where external identity providers return to
+     * @param secrets        source of unguessable values
+     * @param codeTtl        lifetime of an authorization code
+     * @param interactionTtl time the user has to log in
+     * @param sessionTtl     absolute lifetime of a login session
+     */
+    public record Config(URI issuer, URI loginUri, URI callbackUri, ClientStore clients, UserStore users,
+                         GrantStore grants, EncryptionKeyStore encryptionKeys, List<AuthnStep> steps,
+                         IdTokenHints hints, Clock clock, Supplier<String> secrets,
+                         Duration codeTtl, Duration interactionTtl, Duration sessionTtl) {
+    }
+
+    private final Config config;
+    private final RequestParser parser;
+    private final StateSealer sealer;
+    private final List<LoginOption> loginOptions;
+
+    public AuthorizationEndpoint(Config config) {
+        this.config = Objects.requireNonNull(config, "config");
+        this.parser = new RequestParser(config.clients());
+        this.sealer = new StateSealer(config.encryptionKeys());
+        Set<String> ids = new HashSet<>();
+        for (AuthnStep step : config.steps()) {
+            if (!ids.add(step.id())) {
+                throw new IllegalArgumentException("duplicate AuthnStep id: " + step.id());
+            }
+        }
+        if (ids.isEmpty()) {
+            throw new IllegalArgumentException("at least one AuthnStep is required");
+        }
+        this.loginOptions = config.steps().stream().map(AuthnStep::loginOption).flatMap(Optional::stream).toList();
+    }
+
+    /** Handle a request to the authorization endpoint. */
+    public AuthorizeResult authorize(Map<String, String> params, Set<String> duplicates, BrowserState browser) {
+        return guarded(browser, () -> {
+            RequestParser.Parsed parsed = parser.parse(params, duplicates);
+            AuthorizationRequest request = parsed.request();
+            Optional<Authentication> session = openSession(browser.session());
+            if (session.isPresent() && satisfies(session.get(), request, params.get("id_token_hint"))) {
+                return issueCode(parsed, session.get(), new BrowserState(browser.session(), null));
+            }
+            if (request.prompts().contains("none")) {
+                throw new AuthorizeException(OAuthError.LOGIN_REQUIRED, "the user is not logged in",
+                        request.redirectUri(), request.state());
+            }
+            Interaction interaction = new Interaction(config.secrets().get(),
+                    config.clock().instant().plus(config.interactionTtl()), params, Set.of(), Map.of(), null, null);
+            return run(interaction, Map.of(), false, parsed, browser.session(), false);
+        });
+    }
+
+    /** Show the page for the login in progress, e.g. after a reload. */
+    public AuthorizeResult resume(BrowserState browser) {
+        return guarded(browser, () -> {
+            Interaction interaction = openInteraction(browser).orElseThrow(AuthorizationEndpoint::expired);
+            return run(interaction, Map.of(), false, reparse(interaction), browser.session(), true);
+        });
+    }
+
+    /** Handle a submitted login form. */
+    public AuthorizeResult submit(Map<String, String> form, BrowserState browser) {
+        return guarded(browser, () -> {
+            Interaction interaction = openInteraction(browser).orElseThrow(AuthorizationEndpoint::expired);
+            String csrf = form.get(InteractionView.CSRF_FIELD);
+            if (csrf == null || !Hashes.equal(csrf, interaction.csrf())) {
+                throw expired();
+            }
+            return run(interaction, form, false, reparse(interaction), browser.session(), true);
+        });
+    }
+
+    /** Handle the return from an external party that a step redirected to. Only that step sees the parameters. */
+    public AuthorizeResult callback(Map<String, String> params, BrowserState browser) {
+        return guarded(browser, () -> {
+            Interaction interaction = openInteraction(browser)
+                    .filter(i -> i.pendingStep() != null).orElseThrow(AuthorizationEndpoint::expired);
+            return run(interaction, params, true, reparse(interaction), browser.session(), true);
+        });
+    }
+
+    private AuthorizeResult run(Interaction interaction, Map<String, String> input, boolean external,
+                                RequestParser.Parsed parsed, String session, boolean onLoginPage) {
+        AuthorizationRequest request = parsed.request();
+        Authentication authentication = interaction.authentication();
+        Set<String> completed = new HashSet<>(interaction.completed());
+        Map<String, Map<String, String>> states = new HashMap<>(interaction.stepState());
+        Map<String, String> remaining = input;
+
+        for (AuthnStep step : config.steps()) {
+            if (completed.contains(step.id())) {
+                continue;
+            }
+            Map<String, String> visible =
+                    external && !step.id().equals(interaction.pendingStep()) ? Map.of() : remaining;
+            AuthnResult result = step.authenticate(new AuthnContext(request, parsed.client(), visible,
+                    states.getOrDefault(step.id(), Map.of()), authentication, config.callbackUri(),
+                    config.clock().instant()));
+            switch (result) {
+                case AuthnResult.Skip ignored -> { }
+                case AuthnResult.Success success -> {
+                    authentication = success.authentication();
+                    completed.add(step.id());
+                    states.remove(step.id());
+                    remaining = Map.of();
+                }
+                case AuthnResult.Deny deny -> throw new AuthorizeException(OAuthError.ACCESS_DENIED, deny.reason(),
+                        request.redirectUri(), request.state());
+                case AuthnResult.Redirect redirect -> {
+                    states.put(step.id(), redirect.state());
+                    return new AuthorizeResult.Redirect(redirect.location().toString(), new BrowserState(session,
+                            seal(interaction, completed, states, step.id(), authentication, request)));
+                }
+                case AuthnResult.Prompt prompt -> {
+                    states.put(step.id(), prompt.state());
+                    BrowserState browser = new BrowserState(session,
+                            seal(interaction, completed, states, null, authentication, request));
+                    if (!onLoginPage) {
+                        return new AuthorizeResult.Redirect(config.loginUri().toString(), browser);
+                    }
+                    return new AuthorizeResult.Page(new InteractionView(prompt.view(), config.loginUri().toString(),
+                            interaction.csrf(), parsed.client(), request, prompt.model(), prompt.error(),
+                            authentication == null ? loginOptions : List.of()), browser);
+                }
+            }
+        }
+        if (authentication == null) {
+            throw new IllegalStateException("every AuthnStep was skipped; nobody is authenticated");
+        }
+        String hint = interaction.params().get("id_token_hint");
+        if (hint != null && config.hints().subject(hint).filter(Predicate.not(authentication.subject()::equals))
+                .isPresent()) {
+            throw new AuthorizeException(OAuthError.LOGIN_REQUIRED, "a different user logged in than the client expects",
+                    request.redirectUri(), request.state());
+        }
+        return issueCode(parsed, authentication, new BrowserState(sealSession(authentication), null));
+    }
+
+    private AuthorizeResult issueCode(RequestParser.Parsed parsed, Authentication authentication,
+                                      BrowserState browser) {
+        AuthorizationRequest request = parsed.request();
+        if (config.users().findBySubject(authentication.subject()).filter(User::enabled).isEmpty()) {
+            throw new AuthorizeException(OAuthError.ACCESS_DENIED, "the user account is not available",
+                    request.redirectUri(), request.state());
+        }
+        String code = config.secrets().get();
+        Instant now = config.clock().instant();
+        config.grants().saveCode(new AuthorizationCode(Hashes.sha256(code), config.secrets().get(),
+                request.clientId(), request.redirectUri(), request.scopes(), request.nonce(),
+                request.codeChallenge(), authentication, now, now.plus(config.codeTtl())));
+        Map<String, String> response = new LinkedHashMap<>();
+        response.put("code", code);
+        response.put("state", request.state());
+        response.put("iss", config.issuer().toString());
+        return new AuthorizeResult.Redirect(append(request.redirectUri(), response), browser);
+    }
+
+    private boolean satisfies(Authentication session, AuthorizationRequest request, String idTokenHint) {
+        if (request.prompts().contains("login") || request.prompts().contains("select_account")) {
+            return false;
+        }
+        if (request.maxAge() != null) {
+            Duration age = Duration.between(session.authTime(), config.clock().instant());
+            if (request.maxAge().isZero() || age.compareTo(request.maxAge()) > 0) {
+                return false;
+            }
+        }
+        // A hint for another user means the client expects a different login (OpenID Connect Core §3.1.2.1).
+        return idTokenHint == null
+                || config.hints().subject(idTokenHint).filter(session.subject()::equals).isPresent();
+    }
+
+    private Optional<Authentication> openSession(String sealed) {
+        return sealer.open(SESSION_PURPOSE, sealed)
+                .filter(m -> Interaction.epoch(m.get("exp")).isAfter(config.clock().instant()))
+                .map(Interaction::authFromMap)
+                .filter(a -> config.users().findBySubject(a.subject()).filter(User::enabled).isPresent());
+    }
+
+    private String sealSession(Authentication authentication) {
+        Map<String, Object> m = Interaction.authToMap(authentication);
+        m.put("exp", config.clock().instant().plus(config.sessionTtl()).getEpochSecond());
+        return sealer.seal(SESSION_PURPOSE, m);
+    }
+
+    private Optional<Interaction> openInteraction(BrowserState browser) {
+        return sealer.open(Interaction.PURPOSE, browser.interaction()).map(Interaction::fromMap)
+                .filter(i -> i.expiresAt().isAfter(config.clock().instant()));
+    }
+
+    private String seal(Interaction from, Set<String> completed, Map<String, Map<String, String>> states,
+                        String pendingStep, Authentication authentication, AuthorizationRequest request) {
+        String sealed = sealer.seal(Interaction.PURPOSE, new Interaction(from.csrf(), from.expiresAt(), from.params(),
+                completed, states, pendingStep, authentication).toMap());
+        if (sealed.length() > MAX_SEALED_LENGTH) {
+            throw new AuthorizeException(OAuthError.INVALID_REQUEST, "the request is too large",
+                    request.redirectUri(), request.state());
+        }
+        return sealed;
+    }
+
+    private RequestParser.Parsed reparse(Interaction interaction) {
+        return parser.parse(interaction.params(), Set.of());
+    }
+
+    private AuthorizeResult guarded(BrowserState browser, Supplier<AuthorizeResult> action) {
+        BrowserState done = new BrowserState(browser.session(), null);
+        try {
+            return action.get();
+        } catch (AuthorizeException e) {
+            if (e.redirectUri != null) {
+                return redirectError(e.error, e.getMessage(), e.redirectUri, e.state, done);
+            }
+            return failure(e.error, e.getMessage(), done);
+        } catch (RuntimeException e) {
+            LOG.log(System.Logger.Level.WARNING, "unexpected error handling authorization request", e);
+            return failure(OAuthError.SERVER_ERROR, "internal error", done);
+        }
+    }
+
+    private AuthorizeResult redirectError(OAuthError error, String description, String redirectUri, String state,
+                                          BrowserState browser) {
+        Map<String, String> response = new LinkedHashMap<>();
+        response.put("error", error.code());
+        response.put("error_description", description);
+        response.put("state", state);
+        response.put("iss", config.issuer().toString());
+        return new AuthorizeResult.Redirect(append(redirectUri, response), browser);
+    }
+
+    private static AuthorizeResult failure(OAuthError error, String description, BrowserState browser) {
+        return new AuthorizeResult.Failure(new InteractionView("error", null, null, null, null,
+                Map.of("description", description), error.code(), List.of()), browser);
+    }
+
+    private static AuthorizeException expired() {
+        return new AuthorizeException(OAuthError.INVALID_REQUEST,
+                "this login has expired; go back to the application and try again", null, null);
+    }
+
+    /** Append parameters to a redirect URI, keeping its own query. Null values are left out. */
+    private static String append(String uri, Map<String, String> params) {
+        StringBuilder out = new StringBuilder(uri);
+        char separator = uri.indexOf('?') < 0 ? '?' : '&';
+        for (Map.Entry<String, String> e : params.entrySet()) {
+            if (e.getValue() != null) {
+                out.append(separator).append(e.getKey()).append('=')
+                        .append(URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8));
+                separator = '&';
+            }
+        }
+        return out.toString();
+    }
+}

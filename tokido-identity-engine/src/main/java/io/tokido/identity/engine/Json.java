@@ -14,6 +14,19 @@ public final class Json {
     private Json() {
     }
 
+    /**
+     * Parse a JSON object.
+     *
+     * @throws IllegalArgumentException if {@code json} is not a JSON object
+     */
+    public static Map<String, Object> parse(String json) {
+        try {
+            return JSONObjectUtils.parse(json);
+        } catch (java.text.ParseException e) {
+            throw new IllegalArgumentException("not a JSON object", e);
+        }
+    }
+
     /** Serialize an ordered map to a JSON object string. */
     public static String write(Map<String, Object> map) {
         return JSONObjectUtils.toJSONString(map);

@@ -1,36 +1,48 @@
 package io.tokido.identity.engine;
 
+import io.tokido.identity.authn.AuthnStep;
 import io.tokido.identity.claims.ClaimsEnricher;
 import io.tokido.identity.client.ClientAuthenticationMethod;
 import io.tokido.identity.client.ClientStore;
 import io.tokido.identity.client.SecretHasher;
 import io.tokido.identity.config.DiscoveryConfig;
+import io.tokido.identity.engine.authn.PasswordAuthnStep;
+import io.tokido.identity.engine.authn.Pbkdf2PasswordHasher;
+import io.tokido.identity.engine.authorize.AuthorizationEndpoint;
 import io.tokido.identity.engine.client.ClientAuthenticator;
-import io.tokido.identity.engine.grant.AccessTokenMinter;
+import io.tokido.identity.engine.grant.AuthorizationCodeGrantHandler;
+import io.tokido.identity.engine.grant.JwtTokenMinter;
 import io.tokido.identity.engine.grant.ClientCredentialsGrantHandler;
 import io.tokido.identity.engine.grant.GrantRegistry;
 import io.tokido.identity.engine.grant.TokenEndpoint;
 import io.tokido.identity.engine.grant.TokenResult;
+import io.tokido.identity.engine.util.RandomTokens;
 import io.tokido.identity.grant.GrantHandler;
+import io.tokido.identity.grant.GrantStore;
 import io.tokido.identity.grant.TokenMinter;
+import io.tokido.identity.key.EncryptionKeyStore;
 import io.tokido.identity.key.KeyStore;
 import io.tokido.identity.protocol.DiscoveryDocument;
 import io.tokido.identity.protocol.JsonWebKeySet;
 import io.tokido.identity.signing.TokenSigner;
+import io.tokido.identity.user.PasswordHasher;
+import io.tokido.identity.user.UserStore;
 
+import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
  * The framework-free, deterministic protocol engine. Serves discovery and JWKS and,
- * when wired via {@link #builder()}, mints {@code client_credentials} access tokens
- * at the token endpoint. The injected {@link Clock} is the single time source (no
+ * when wired via {@link #builder()}, the token endpoint and the interactive authorization endpoint. The injected {@link Clock} is the single time source (no
  * wall-clock calls anywhere in the engine).
  *
  * <p>The legacy three-argument constructor wires a discovery/JWKS-only engine; its
@@ -45,21 +57,24 @@ public final class IdentityEngine {
     private final TokenEndpoint tokenEndpoint; // null when discovery/JWKS-only
     private final List<String> grantTypesSupported;
     private final List<String> tokenEndpointAuthMethodsSupported;
+    private final AuthorizationEndpoint authorizationEndpoint; // null when interactive login is not wired
 
     /** Discovery/JWKS-only engine (no token endpoint). */
     public IdentityEngine(DiscoveryConfig config, KeyStore keyStore, Clock clock) {
-        this(config, keyStore, clock, null, List.of(), List.of());
+        this(config, keyStore, clock, null, List.of(), List.of(), null);
     }
 
     private IdentityEngine(DiscoveryConfig config, KeyStore keyStore, Clock clock,
                            TokenEndpoint tokenEndpoint, List<String> grantTypesSupported,
-                           List<String> tokenEndpointAuthMethodsSupported) {
+                           List<String> tokenEndpointAuthMethodsSupported,
+                           AuthorizationEndpoint authorizationEndpoint) {
         this.config = Objects.requireNonNull(config, "config");
         this.keyStore = Objects.requireNonNull(keyStore, "keyStore");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.tokenEndpoint = tokenEndpoint;
         this.grantTypesSupported = List.copyOf(grantTypesSupported);
         this.tokenEndpointAuthMethodsSupported = List.copyOf(tokenEndpointAuthMethodsSupported);
+        this.authorizationEndpoint = authorizationEndpoint;
     }
 
     public static Builder builder() {
@@ -67,7 +82,8 @@ public final class IdentityEngine {
     }
 
     public DiscoveryDocument discovery() {
-        return Discovery.build(config, keyStore, grantTypesSupported, tokenEndpointAuthMethodsSupported);
+        return Discovery.build(config, keyStore, grantTypesSupported, tokenEndpointAuthMethodsSupported,
+                authorizationEndpoint != null);
     }
 
     public JsonWebKeySet jwks() {
@@ -97,6 +113,19 @@ public final class IdentityEngine {
         return tokenEndpoint.handle(authorizationHeader, formParams);
     }
 
+    /**
+     * The authorization endpoint, present if a {@code UserStore}, {@code GrantStore} and
+     * {@code EncryptionKeyStore} were configured.
+     */
+    public Optional<AuthorizationEndpoint> authorization() {
+        return Optional.ofNullable(authorizationEndpoint);
+    }
+
+    /** The issuer identifier. */
+    public URI issuer() {
+        return config.issuer();
+    }
+
     public Clock clock() {
         return clock;
     }
@@ -120,9 +149,17 @@ public final class IdentityEngine {
         private Duration accessTokenTtl = Duration.ofHours(1);
         private Set<String> tokenAudiences;
         private Supplier<String> jtiSource = () -> UUID.randomUUID().toString();
-        private Set<ClientAuthenticationMethod> tokenEndpointAuthMethods =
-                Set.of(ClientAuthenticationMethod.CLIENT_SECRET_BASIC,
-                        ClientAuthenticationMethod.CLIENT_SECRET_POST);
+        private Set<ClientAuthenticationMethod> tokenEndpointAuthMethods;
+        private UserStore userStore;
+        private GrantStore grantStore;
+        private EncryptionKeyStore encryptionKeyStore;
+        private PasswordHasher passwordHasher;
+        private List<AuthnStep> authnSteps;
+        private Supplier<String> secretSource = new RandomTokens();
+        private Duration idTokenTtl = Duration.ofMinutes(5);
+        private Duration codeTtl = Duration.ofMinutes(1);
+        private Duration interactionTtl = Duration.ofMinutes(15);
+        private Duration sessionTtl = Duration.ofHours(8);
 
         private Builder() {
         }
@@ -187,6 +224,65 @@ public final class IdentityEngine {
             return this;
         }
 
+        /** End users. Together with a grant store and encryption keys this enables the authorization code flow. */
+        public Builder userStore(UserStore userStore) {
+            this.userStore = userStore;
+            return this;
+        }
+
+        public Builder grantStore(GrantStore grantStore) {
+            this.grantStore = grantStore;
+            return this;
+        }
+
+        /** Keys for the login and session cookies. */
+        public Builder encryptionKeyStore(EncryptionKeyStore encryptionKeyStore) {
+            this.encryptionKeyStore = encryptionKeyStore;
+            return this;
+        }
+
+        /** Used by the built-in password step. Default: {@link Pbkdf2PasswordHasher}. */
+        public Builder passwordHasher(PasswordHasher passwordHasher) {
+            this.passwordHasher = passwordHasher;
+            return this;
+        }
+
+        /** The login pipeline, in order. Replaces the default, which is the {@link PasswordAuthnStep} alone. */
+        public Builder authnSteps(List<AuthnStep> authnSteps) {
+            this.authnSteps = authnSteps == null ? null : List.copyOf(authnSteps);
+            return this;
+        }
+
+        /** Source of codes and CSRF tokens; must be unguessable. Replace only in tests. */
+        public Builder secretSource(Supplier<String> secretSource) {
+            this.secretSource = Objects.requireNonNull(secretSource, "secretSource");
+            return this;
+        }
+
+        /** ID-token lifetime; default five minutes. */
+        public Builder idTokenTtl(Duration idTokenTtl) {
+            this.idTokenTtl = idTokenTtl;
+            return this;
+        }
+
+        /** Authorization-code lifetime; default one minute. */
+        public Builder codeTtl(Duration codeTtl) {
+            this.codeTtl = codeTtl;
+            return this;
+        }
+
+        /** Time the user has to log in; default 15 minutes. */
+        public Builder interactionTtl(Duration interactionTtl) {
+            this.interactionTtl = interactionTtl;
+            return this;
+        }
+
+        /** Absolute lifetime of a login session; default 8 hours. */
+        public Builder sessionTtl(Duration sessionTtl) {
+            this.sessionTtl = sessionTtl;
+            return this;
+        }
+
         public IdentityEngine build() {
             Objects.requireNonNull(config, "config");
             Objects.requireNonNull(keyStore, "keyStore");
@@ -194,24 +290,53 @@ public final class IdentityEngine {
             Objects.requireNonNull(clientStore, "clientStore");
             Objects.requireNonNull(secretHasher, "secretHasher");
 
-            List<GrantHandler> handlers = grantHandlers == null
-                    ? List.of(new ClientCredentialsGrantHandler())
-                    : List.copyOf(grantHandlers);
+            boolean interactive = userStore != null && grantStore != null && encryptionKeyStore != null;
+            if (!interactive && (userStore != null || grantStore != null || encryptionKeyStore != null)) {
+                throw new IllegalStateException("the authorization code flow needs all of userStore, grantStore and "
+                        + "encryptionKeyStore; missing:" + (userStore == null ? " userStore" : "")
+                        + (grantStore == null ? " grantStore" : "")
+                        + (encryptionKeyStore == null ? " encryptionKeyStore" : ""));
+            }
+            List<GrantHandler> handlers = new ArrayList<>();
+            if (grantHandlers != null) {
+                handlers.addAll(grantHandlers);
+            } else {
+                handlers.add(new ClientCredentialsGrantHandler());
+                if (interactive) {
+                    handlers.add(new AuthorizationCodeGrantHandler(grantStore, userStore, clock));
+                }
+            }
             Set<String> audiences = tokenAudiences == null
                     ? Set.of(config.issuer().toString())
                     : Set.copyOf(tokenAudiences);
 
-            TokenMinter minter = new AccessTokenMinter(tokenSigner, keyStore, config, clock,
-                    accessTokenTtl, audiences, jtiSource, claimsEnrichers);
+            TokenMinter minter = new JwtTokenMinter(tokenSigner, keyStore, config, clock,
+                    accessTokenTtl, idTokenTtl, audiences, jtiSource, claimsEnrichers);
             ClientAuthenticator authenticator = new ClientAuthenticator(clientStore, secretHasher);
             GrantRegistry registry = new GrantRegistry(handlers);
             TokenEndpoint endpoint = new TokenEndpoint(authenticator, registry, minter);
 
             List<String> grantTypes = List.copyOf(registry.grantTypes());
-            List<String> authMethods = tokenEndpointAuthMethods.stream()
+            Set<ClientAuthenticationMethod> methods = tokenEndpointAuthMethods != null ? tokenEndpointAuthMethods
+                    : interactive ? Set.of(ClientAuthenticationMethod.values())
+                    : Set.of(ClientAuthenticationMethod.CLIENT_SECRET_BASIC,
+                            ClientAuthenticationMethod.CLIENT_SECRET_POST);
+            List<String> authMethods = methods.stream()
                     .map(ClientAuthenticationMethod::wireValue).sorted().toList();
 
-            return new IdentityEngine(config, keyStore, clock, endpoint, grantTypes, authMethods);
+            return new IdentityEngine(config, keyStore, clock, endpoint, grantTypes, authMethods,
+                    interactive ? authorizationEndpoint() : null);
+        }
+
+        private AuthorizationEndpoint authorizationEndpoint() {
+            List<AuthnStep> steps = authnSteps != null ? authnSteps : List.of(new PasswordAuthnStep(userStore,
+                    passwordHasher != null ? passwordHasher : new Pbkdf2PasswordHasher()));
+            return new AuthorizationEndpoint(new AuthorizationEndpoint.Config(config.issuer(),
+                    Discovery.endpoint(config.issuer(), "login"),
+                    Discovery.endpoint(config.issuer(), "login/callback"),
+                    clientStore, userStore, grantStore, encryptionKeyStore, steps,
+                    new IdTokenHints(config.issuer(), keyStore), clock, secretSource,
+                    codeTtl, interactionTtl, sessionTtl));
         }
     }
 }

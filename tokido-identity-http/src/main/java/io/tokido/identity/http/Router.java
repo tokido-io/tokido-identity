@@ -1,14 +1,21 @@
 package io.tokido.identity.http;
 
+import io.tokido.identity.authn.InteractionView;
 import io.tokido.identity.engine.IdentityEngine;
 import io.tokido.identity.engine.Json;
+import io.tokido.identity.engine.authorize.AuthorizationEndpoint;
+import io.tokido.identity.engine.authorize.AuthorizeResult;
+import io.tokido.identity.engine.authorize.BrowserState;
 import io.tokido.identity.engine.grant.TokenResult;
 import io.tokido.identity.grant.OAuthError;
 import io.tokido.identity.grant.TokenResponse;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Supplier;
 
@@ -22,17 +29,43 @@ public final class Router {
     private static final String DISCOVERY = "/.well-known/openid-configuration";
     private static final String JWKS = "/jwks";
     private static final String TOKEN = "/token";
-    // /token is a real POST route as of v0.2; /authorize and /userinfo are still unbuilt.
-    private static final java.util.Set<String> NOT_YET_IMPLEMENTED = java.util.Set.of("/authorize", "/userinfo");
+    private static final String AUTHORIZE = "/authorize";
+    private static final String LOGIN = "/login";
+    private static final String LOGIN_CALLBACK = "/login/callback";
+    private static final Set<String> NOT_YET_IMPLEMENTED = Set.of(AUTHORIZE, "/userinfo");
     private static final String CACHE = "public, max-age=300";
     private static final String NOT_IMPLEMENTED_BODY =
             "{\"error\":\"not_implemented\",\"error_description\":"
             + "\"endpoint planned; not implemented in this version\"}";
 
     private final IdentityEngine engine;
+    private final InteractionRenderer renderer;
+    private final AuthorizationEndpoint authorization;
+    private final String sessionCookie;
+    private final String loginCookie;
+    private final String cookieAttributes;
 
     public Router(IdentityEngine engine) {
+        this(engine, new DefaultInteractionRenderer());
+    }
+
+    /** @param renderer renders login and error pages */
+    public Router(IdentityEngine engine, InteractionRenderer renderer) {
         this.engine = Objects.requireNonNull(engine, "engine");
+        this.renderer = Objects.requireNonNull(renderer, "renderer");
+        this.authorization = engine.authorization().orElse(null);
+        // The __Host- prefix makes browsers insist on Secure, Path=/ and no Domain. A loopback http issuer cannot
+        // use Secure cookies in every browser, so local development does without.
+        boolean secure = "https".equals(engine.issuer().getScheme());
+        String prefix = secure ? "__Host-" : "";
+        this.sessionCookie = prefix + "tokido-session";
+        this.loginCookie = prefix + "tokido-login";
+        this.cookieAttributes = "; Path=/; HttpOnly; SameSite=Lax" + (secure ? "; Secure" : "");
+    }
+
+    /** Every path this router serves, for adapters that must register routes up front. */
+    public static List<String> paths() {
+        return List.of(DISCOVERY, JWKS, TOKEN, AUTHORIZE, LOGIN, LOGIN_CALLBACK, "/userinfo");
     }
 
     public HttpResponse route(HttpRequest req) {
@@ -45,6 +78,27 @@ public final class Router {
         }
         if (TOKEN.equals(path)) {
             return token(req);
+        }
+        if (authorization != null) {
+            BrowserState browser = new BrowserState(req.cookies().get(sessionCookie), req.cookies().get(loginCookie));
+            boolean get = "GET".equals(req.method());
+            boolean post = "POST".equals(req.method());
+            switch (path) {
+                case AUTHORIZE -> {
+                    return !get && !post ? methodNotAllowed("GET, POST") : respond(authorization.authorize(
+                            get ? req.queryParams() : req.formParams(), req.duplicateParameters(), browser), browser);
+                }
+                case LOGIN -> {
+                    return !get && !post ? methodNotAllowed("GET, POST") : respond(
+                            get ? authorization.resume(browser) : authorization.submit(req.formParams(), browser),
+                            browser);
+                }
+                case LOGIN_CALLBACK -> {
+                    return !get ? methodNotAllowed("GET")
+                            : respond(authorization.callback(req.queryParams(), browser), browser);
+                }
+                default -> { }
+            }
         }
         if (NOT_YET_IMPLEMENTED.contains(path)) {
             // Functionality is entirely unimplemented, so 501 for every method.
@@ -60,11 +114,52 @@ public final class Router {
             headers.put("Allow", "POST");
             return new HttpResponse(HttpStatus.METHOD_NOT_ALLOWED, "{\"error\":\"method_not_allowed\"}", headers);
         }
+        if (!req.duplicateParameters().isEmpty()) {
+            return error(new TokenResult.Error(OAuthError.INVALID_REQUEST, "a parameter is repeated", false));
+        }
         TokenResult result = engine.token(req.header("Authorization").orElse(null), req.formParams());
         return switch (result) {
             case TokenResult.Success success -> success(success.response());
             case TokenResult.Error error -> error(error);
         };
+    }
+
+    private HttpResponse respond(AuthorizeResult result, BrowserState before) {
+        List<String> cookies = new ArrayList<>();
+        addCookie(cookies, sessionCookie, before.session(), result.browser().session());
+        addCookie(cookies, loginCookie, before.interaction(), result.browser().interaction());
+        return switch (result) {
+            case AuthorizeResult.Redirect redirect -> new HttpResponse(HttpStatus.SEE_OTHER, "",
+                    Map.of("Location", redirect.location(), "Cache-Control", "no-store",
+                            "Referrer-Policy", "no-referrer"), cookies);
+            case AuthorizeResult.Page page -> page(HttpStatus.OK, page.view(), cookies);
+            case AuthorizeResult.Failure failure -> page("server_error".equals(failure.view().error())
+                    ? HttpStatus.SERVER_ERROR : HttpStatus.BAD_REQUEST, failure.view(), cookies);
+        };
+    }
+
+    private HttpResponse page(HttpStatus status, InteractionView view, List<String> cookies) {
+        return new HttpResponse(status, renderer.render(view), Map.of(
+                "Content-Type", MediaType.TEXT_HTML,
+                "Cache-Control", "no-store",
+                "Content-Security-Policy", renderer.contentSecurityPolicy(),
+                "X-Frame-Options", "DENY",
+                "X-Content-Type-Options", "nosniff",
+                "Referrer-Policy", "no-referrer"), cookies);
+    }
+
+    /** Session cookies: the browser drops them when it closes; the sealed value carries the real expiry. */
+    private void addCookie(List<String> cookies, String name, String before, String after) {
+        if (after != null && !after.equals(before)) {
+            cookies.add(name + "=" + after + cookieAttributes);
+        } else if (after == null && before != null) {
+            cookies.add(name + "=; Max-Age=0" + cookieAttributes);
+        }
+    }
+
+    private static HttpResponse methodNotAllowed(String allow) {
+        return new HttpResponse(HttpStatus.METHOD_NOT_ALLOWED, "{\"error\":\"method_not_allowed\"}", Map.of(
+                "Content-Type", MediaType.APPLICATION_JSON, "Cache-Control", "no-store", "Allow", allow));
     }
 
     private static HttpResponse success(TokenResponse response) {
@@ -73,6 +168,12 @@ public final class Router {
         body.put("token_type", response.tokenType());
         body.put("expires_in", response.expiresIn().toSeconds());
         body.put("scope", String.join(" ", new TreeSet<>(response.scope())));
+        if (response.idToken() != null) {
+            body.put("id_token", response.idToken());
+        }
+        if (response.refreshToken() != null) {
+            body.put("refresh_token", response.refreshToken());
+        }
         return new HttpResponse(HttpStatus.OK, Json.write(body), tokenHeaders());
     }
 
@@ -111,11 +212,6 @@ public final class Router {
         if ("GET".equals(req.method())) {
             return HttpResponse.json(HttpStatus.OK, body.get(), CACHE);
         }
-        Map<String, String> headers = new LinkedHashMap<>();
-        headers.put("Content-Type", MediaType.APPLICATION_JSON);
-        headers.put("Cache-Control", "no-store");
-        headers.put("Allow", "GET");
-        return new HttpResponse(HttpStatus.METHOD_NOT_ALLOWED,
-                "{\"error\":\"method_not_allowed\"}", headers);
+        return methodNotAllowed("GET");
     }
 }

@@ -20,6 +20,61 @@ public class TokidoIdentityProperties {
     /** Access-token audience ({@code aud}); when unset, defaults to the issuer. */
     private String tokenAudience;
 
+    /** ID-token lifetime. */
+    private Duration idTokenTtl = Duration.ofMinutes(5);
+
+    /** Authorization-code lifetime. */
+    private Duration codeTtl = Duration.ofMinutes(1);
+
+    /** Time the user has to log in. */
+    private Duration interactionTtl = Duration.ofMinutes(15);
+
+    /** Absolute lifetime of a login session. */
+    private Duration sessionTtl = Duration.ofHours(8);
+
+    /** Whether to register the built-in password login when a UserStore bean exists. */
+    private boolean passwordLogin = true;
+
+    public Duration getIdTokenTtl() {
+        return idTokenTtl;
+    }
+
+    public void setIdTokenTtl(Duration idTokenTtl) {
+        this.idTokenTtl = idTokenTtl;
+    }
+
+    public Duration getCodeTtl() {
+        return codeTtl;
+    }
+
+    public void setCodeTtl(Duration codeTtl) {
+        this.codeTtl = codeTtl;
+    }
+
+    public Duration getInteractionTtl() {
+        return interactionTtl;
+    }
+
+    public void setInteractionTtl(Duration interactionTtl) {
+        this.interactionTtl = interactionTtl;
+    }
+
+    public Duration getSessionTtl() {
+        return sessionTtl;
+    }
+
+    public void setSessionTtl(Duration sessionTtl) {
+        this.sessionTtl = sessionTtl;
+    }
+
+    public boolean isPasswordLogin() {
+        return passwordLogin;
+    }
+
+    public void setPasswordLogin(boolean passwordLogin) {
+        this.passwordLogin = passwordLogin;
+    }
+
     public String getIssuer() {
         return issuer;
     }
