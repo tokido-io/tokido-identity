@@ -152,7 +152,9 @@ final class RequestParser {
         Object value = claim.get("value");
         Object values = claim.get("values");
         Object essential = claim.get("essential");
-        check.that((value == null || value instanceof String) && (essential == null || essential instanceof Boolean)
+        // An explicit null is what a client sends whose expected value is unset; that is not "any value".
+        boolean unset = value == null && claim.containsKey("value") || values == null && claim.containsKey("values");
+        check.that(!unset && (value == null || value instanceof String) && (essential == null || essential instanceof Boolean)
                 && (values == null || value == null && values instanceof List<?> list && !list.isEmpty()
                         && list.stream().allMatch(String.class::isInstance)),
                 OAuthError.INVALID_REQUEST, "claims is malformed");

@@ -149,10 +149,20 @@ class ClaimsParameterTest {
             "{\"id_token\":{\"acr\":{\"essential\":true,\"values\":[]}}}",
             "{\"id_token\":{\"acr\":{\"essential\":true,\"values\":\"2\"}}}",
             "{\"id_token\":{\"acr\":{\"essential\":true,\"value\":2}}}",
-            "{\"id_token\":{\"acr\":{\"essential\":\"true\",\"value\":\"2\"}}}"})
+            "{\"id_token\":{\"acr\":{\"essential\":\"true\",\"value\":\"2\"}}}",
+            "{\"id_token\":{\"acr\":{\"essential\":true,\"value\":null}}}",
+            "{\"id_token\":{\"acr\":{\"essential\":true,\"values\":null}}}",
+            "{\"id_token\":{\"sub\":{\"value\":null}}}"})
     void malformed_requests_are_rejected(String claims) {
         assertThat(Flow.redirectParams(flow.authorize(Flow.request("claims", claims))))
                 .containsEntry("error", "invalid_request");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"id_token\":{\"acr\":null,\"sub\":null}}", "{\"id_token\":{\"acr\":{\"essential\":true}}}",
+            "{}", "{\"userinfo\":null}"})
+    void requests_without_a_value_demand_nothing(String claims) {
+        assertThat(flow.login(Flow.request("claims", claims))).containsKey("code");
     }
 
     @Test

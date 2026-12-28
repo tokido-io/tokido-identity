@@ -192,7 +192,8 @@ public final class AuthorizationEndpoint {
         Map<String, Map<String, String>> states = new HashMap<>(interaction.stepState());
         Map<String, String> remaining = input;
         String failure = null;
-        String last = completed.stream().findFirst().orElse(null);
+        String last = config.steps().stream().map(AuthnStep::id).filter(completed::contains)
+                .reduce((first, second) -> second).orElse(null);
 
         List<AuthnStep> queue = new ArrayList<>(
                 inOrder(external ? interaction.pendingStep() : input.get(LoginOption.FIELD), external));
