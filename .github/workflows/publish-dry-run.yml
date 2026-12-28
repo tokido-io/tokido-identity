@@ -28,8 +28,8 @@ jobs:
           gpg --batch --gen-key keydef
       - name: Build, sign, and stage (no portal upload)
         run: mvn -B -P release verify -DskipITs
-        # verify runs maven-gpg-plugin (sign) + sources + javadoc; central-publishing
-        # plugin with autoPublish=false does not push during `verify`. No portal creds set.
+        # verify runs maven-gpg-plugin (sign) + sources + javadoc; the central-publishing
+        # plugin uploads only during `deploy`. No portal creds set.
       - name: Assert signed artifacts exist
         run: |
           set -euo pipefail

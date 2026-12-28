@@ -1,8 +1,7 @@
 # Quickstart
 
 !!! note "Availability"
-    `0.x` releases are staged on Maven Central by hand and may lag behind the GitHub release. If an
-    artifact does not resolve, run `mvn install -DskipTests` from a checkout of the matching tag.
+    A new release can take a while to appear on Maven Central. If an artifact does not resolve, run `mvn install -DskipTests` from a checkout of the matching tag.
 
 ## 1. Add the dependencies
 
