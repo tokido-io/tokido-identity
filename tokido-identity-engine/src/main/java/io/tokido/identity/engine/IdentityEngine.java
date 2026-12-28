@@ -19,6 +19,8 @@ import io.tokido.identity.engine.grant.RefreshTokenGrantHandler;
 import io.tokido.identity.engine.grant.TokenEndpoint;
 import io.tokido.identity.engine.grant.TokenResult;
 import io.tokido.identity.engine.grant.UserTokens;
+import io.tokido.identity.engine.management.ActiveTokens;
+import io.tokido.identity.engine.management.TokenManagementEndpoint;
 import io.tokido.identity.engine.signing.OwnTokens;
 import io.tokido.identity.engine.userinfo.ScopeClaims;
 import io.tokido.identity.engine.userinfo.UserInfoEndpoint;
@@ -40,6 +42,7 @@ import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -68,17 +71,18 @@ public final class IdentityEngine {
     private final AuthorizationEndpoint authorizationEndpoint; // null when interactive login is not wired
     private final UserInfoEndpoint userInfoEndpoint; // null together with authorizationEndpoint
     private final ScopeClaims scopeClaims; // null together with authorizationEndpoint
+    private final TokenManagementEndpoint tokenManagement; // null when discovery/JWKS-only
 
     /** Discovery/JWKS-only engine (no token endpoint). */
     public IdentityEngine(DiscoveryConfig config, KeyStore keyStore, Clock clock) {
-        this(config, keyStore, clock, null, List.of(), List.of(), null, null, null);
+        this(config, keyStore, clock, null, List.of(), List.of(), null, null, null, null);
     }
 
     private IdentityEngine(DiscoveryConfig config, KeyStore keyStore, Clock clock,
                            TokenEndpoint tokenEndpoint, List<String> grantTypesSupported,
                            List<String> tokenEndpointAuthMethodsSupported,
                            AuthorizationEndpoint authorizationEndpoint, UserInfoEndpoint userInfoEndpoint,
-                           ScopeClaims scopeClaims) {
+                           ScopeClaims scopeClaims, TokenManagementEndpoint tokenManagement) {
         this.config = Objects.requireNonNull(config, "config");
         this.keyStore = Objects.requireNonNull(keyStore, "keyStore");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -88,6 +92,7 @@ public final class IdentityEngine {
         this.authorizationEndpoint = authorizationEndpoint;
         this.userInfoEndpoint = userInfoEndpoint;
         this.scopeClaims = scopeClaims;
+        this.tokenManagement = tokenManagement;
     }
 
     public static Builder builder() {
@@ -95,8 +100,22 @@ public final class IdentityEngine {
     }
 
     public DiscoveryDocument discovery() {
+        Map<String, Object> more = new LinkedHashMap<>();
+        if (authorizationEndpoint != null) {
+            more.put("authorization_response_iss_parameter_supported", true);
+        }
+        if (tokenManagement != null) {
+            // Introspection is not open to public clients.
+            more.put("introspection_endpoint", Discovery.endpoint(config.issuer(), "introspect").toString());
+            more.put("introspection_endpoint_auth_methods_supported",
+                    tokenEndpointAuthMethodsSupported.stream().filter(m -> !m.equals("none")).toList());
+            if (tokenManagement.supportsRevocation()) {
+                more.put("revocation_endpoint", Discovery.endpoint(config.issuer(), "revoke").toString());
+                more.put("revocation_endpoint_auth_methods_supported", tokenEndpointAuthMethodsSupported);
+            }
+        }
         return Discovery.build(config, keyStore, grantTypesSupported, tokenEndpointAuthMethodsSupported,
-                scopeClaims);
+                scopeClaims, more);
     }
 
     public JsonWebKeySet jwks() {
@@ -144,6 +163,11 @@ public final class IdentityEngine {
             throw new IllegalStateException("UserInfo needs a userStore, grantStore and encryptionKeyStore");
         }
         return userInfoEndpoint.handle(accessToken);
+    }
+
+    /** Introspection and revocation; empty if this engine issues no tokens. */
+    public Optional<TokenManagementEndpoint> tokenManagement() {
+        return Optional.ofNullable(tokenManagement);
     }
 
     /** The issuer identifier. */
@@ -369,7 +393,8 @@ public final class IdentityEngine {
             Objects.requireNonNull(secretHasher, "secretHasher");
 
             boolean interactive = userStore != null && grantStore != null && encryptionKeyStore != null;
-            if (!interactive && (userStore != null || grantStore != null || encryptionKeyStore != null)) {
+            // A grant store alone is fine: it makes tokens of machine clients revocable.
+            if (!interactive && (userStore != null || encryptionKeyStore != null)) {
                 throw new IllegalStateException("the authorization code flow needs all of userStore, grantStore and "
                         + "encryptionKeyStore; missing:" + (userStore == null ? " userStore" : "")
                         + (grantStore == null ? " grantStore" : "")
@@ -406,14 +431,18 @@ public final class IdentityEngine {
             List<String> authMethods = methods.stream()
                     .map(ClientAuthenticationMethod::wireValue).sorted().toList();
 
+            OwnTokens ownTokens = new OwnTokens(config.issuer(), keyStore);
+            ActiveTokens activeTokens = new ActiveTokens(ownTokens, clientStore, grantStore, userStore, clock);
+            TokenManagementEndpoint management = new TokenManagementEndpoint(authenticator, activeTokens, ownTokens,
+                    grantStore, events, clock);
             if (!interactive) {
-                return new IdentityEngine(config, keyStore, clock, endpoint, grantTypes, authMethods, null, null, null);
+                return new IdentityEngine(config, keyStore, clock, endpoint, grantTypes, authMethods, null, null, null,
+                        management);
             }
             ScopeClaims userClaims = new ScopeClaims(scopeClaims);
-            UserInfoEndpoint userInfo = new UserInfoEndpoint(config.issuer(),
-                    new OwnTokens(config.issuer(), keyStore), grantStore, userStore, userClaims, clock);
+            UserInfoEndpoint userInfo = new UserInfoEndpoint(config.issuer(), activeTokens, userStore, userClaims);
             return new IdentityEngine(config, keyStore, clock, endpoint, grantTypes, authMethods,
-                    authorizationEndpoint(events), userInfo, userClaims);
+                    authorizationEndpoint(events), userInfo, userClaims, management);
         }
 
         private AuthorizationEndpoint authorizationEndpoint(Events events) {

@@ -28,9 +28,10 @@ configure-and-run product like Keycloak.
 | Refresh tokens with rotation and reuse detection | 0.4 |
 | Consent for third-party clients | 0.5 |
 | Security events (`EventListener`) and custom grants as beans | 0.6 |
+| Token introspection and revocation | 0.7 |
 
 Every module of the OpenID Foundation's Basic OP test plan completes without a failure
-([results](docs/conformance.md)). The project is not certified yet. Next: introspection and revocation; see the
+([results](docs/conformance.md)). The project is not certified yet. Next: JPA persistence; see the
 [roadmap](docs/ROADMAP.md).
 
 ## Modules

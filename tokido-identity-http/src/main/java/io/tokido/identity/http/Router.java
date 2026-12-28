@@ -7,6 +7,8 @@ import io.tokido.identity.engine.authorize.AuthorizationEndpoint;
 import io.tokido.identity.engine.authorize.AuthorizeResult;
 import io.tokido.identity.engine.authorize.BrowserState;
 import io.tokido.identity.engine.grant.TokenResult;
+import io.tokido.identity.engine.management.ManagementResult;
+import io.tokido.identity.engine.management.TokenManagementEndpoint;
 import io.tokido.identity.engine.userinfo.UserInfoResult;
 import io.tokido.identity.grant.OAuthError;
 import io.tokido.identity.grant.TokenResponse;
@@ -18,6 +20,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
 /**
@@ -34,8 +37,10 @@ public final class Router {
     private static final String LOGIN = "/login";
     private static final String LOGIN_CALLBACK = "/login/callback";
     private static final String USERINFO = "/userinfo";
+    private static final String INTROSPECT = "/introspect";
+    private static final String REVOKE = "/revoke";
     /** Called by scripts of browser-based clients. None of these reads a cookie, so any origin may call them. */
-    private static final Set<String> CORS = Set.of(DISCOVERY, JWKS, TOKEN, USERINFO);
+    private static final Set<String> CORS = Set.of(DISCOVERY, JWKS, TOKEN, USERINFO, REVOKE);
     private static final String CACHE = "public, max-age=300";
     private static final String NOT_IMPLEMENTED_BODY =
             "{\"error\":\"not_implemented\",\"error_description\":"
@@ -69,6 +74,12 @@ public final class Router {
     /** Every path this router serves, for adapters that must register routes up front. */
     public List<String> paths() {
         List<String> paths = new ArrayList<>(List.of(DISCOVERY, JWKS, TOKEN, AUTHORIZE, USERINFO));
+        engine.tokenManagement().ifPresent(management -> {
+            paths.add(INTROSPECT);
+            if (management.supportsRevocation()) {
+                paths.add(REVOKE);
+            }
+        });
         if (authorization != null) {
             paths.addAll(List.of(LOGIN, LOGIN_CALLBACK));
         }
@@ -103,6 +114,13 @@ public final class Router {
         }
         if (TOKEN.equals(path)) {
             return token(req);
+        }
+        TokenManagementEndpoint management = engine.tokenManagement().orElse(null);
+        if (management != null && INTROSPECT.equals(path)) {
+            return clientPost(req, management::introspect);
+        }
+        if (management != null && management.supportsRevocation() && REVOKE.equals(path)) {
+            return clientPost(req, management::revoke);
         }
         if (authorization != null) {
             BrowserState browser = new BrowserState(req.cookies().get(sessionCookie), req.cookies().get(loginCookie));
@@ -148,6 +166,21 @@ public final class Router {
         return switch (result) {
             case TokenResult.Success success -> success(success.response());
             case TokenResult.Error error -> error(error);
+        };
+    }
+
+    private static HttpResponse clientPost(HttpRequest req,
+                                           BiFunction<String, Map<String, String>, ManagementResult> action) {
+        if (!"POST".equals(req.method())) {
+            return methodNotAllowed("POST");
+        }
+        if (!req.duplicateParameters().isEmpty()) {
+            return error(new TokenResult.Error(OAuthError.INVALID_REQUEST, "a parameter is repeated", false));
+        }
+        return switch (action.apply(req.header("Authorization").orElse(null), req.formParams())) {
+            case ManagementResult.Success success ->
+                    new HttpResponse(HttpStatus.OK, Json.write(success.body()), tokenHeaders());
+            case ManagementResult.Failure failure -> error(failure.error());
         };
     }
 

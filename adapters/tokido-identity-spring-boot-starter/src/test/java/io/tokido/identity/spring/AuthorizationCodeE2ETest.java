@@ -114,6 +114,9 @@ class AuthorizationCodeE2ETest {
         assertThat(userInfo.body()).isEqualTo("{\"sub\":\"sub-1\",\"groups\":[\"admin\"]}");
         assertThat(post("/token", Map.of("grant_type", "refresh_token", "client_id", "spa",
                 "refresh_token", JsonPath.read(tokens.body(), "$.refresh_token"))).statusCode()).isEqualTo(200);
+        assertThat(post("/revoke", Map.of("client_id", "spa", "token",
+                JsonPath.read(tokens.body(), "$.access_token"))).statusCode()).isEqualTo(200);
+        assertThat(post("/introspect", Map.of("client_id", "spa", "token", "x")).statusCode()).isEqualTo(400);
 
         // Single sign-on: the second request needs no login page.
         assertThat(get(authorize + "&prompt=none").headers().firstValue("Location").orElseThrow())

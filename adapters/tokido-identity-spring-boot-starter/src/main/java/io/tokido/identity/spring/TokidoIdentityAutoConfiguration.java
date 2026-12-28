@@ -229,6 +229,8 @@ public class TokidoIdentityAutoConfiguration {
                     .interactionTtl(props.getInteractionTtl())
                     .sessionTtl(props.getSessionTtl())
                     .scopeClaims(props.getScopeClaims());
+        } else {
+            grantStore.ifAvailable(builder::grantStore); // makes tokens of machine clients revocable
         }
         return builder.build();
     }

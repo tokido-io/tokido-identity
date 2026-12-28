@@ -25,7 +25,7 @@ To drop built-in grants, use the engine builder's `grantHandlers(...)`, which re
 
 ## EventListener
 
-Receives logins, failed logins, consent answers, issued and refused tokens, and detected token theft. Use it for audit
+Receives logins, failed logins, consent answers, issued, refused and revoked tokens, and detected token theft. Use it for audit
 logs, metrics and alerts. Events never contain tokens or passwords.
 
 ```java

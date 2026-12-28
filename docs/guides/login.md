@@ -65,7 +65,19 @@ A client gets a refresh token when it may use the `refresh_token` grant and the 
 Each refresh token works once and the response contains the next one. If an old one is used again, someone copied it:
 every token of that login is revoked and the user must log in again. A client must therefore store the new token before
 using it, and must not refresh from two threads at once. Access tokens are signed JWTs; an API that only checks the
-signature accepts a revoked one until it expires, so keep `access-token-ttl` short.
+signature accepts a revoked one until it expires, so keep `access-token-ttl` short or let the API ask `/introspect`.
+
+## Introspection and revocation
+
+`POST /introspect` ([RFC 7662](https://www.rfc-editor.org/rfc/rfc7662)) tells an API whether an access token is still
+good, taking revocation, disabled users and deleted clients into account. The API needs its own client with a secret:
+
+```bash
+curl -u my-api:secret -d token=$ACCESS_TOKEN https://idp.example.com/introspect
+```
+
+`POST /revoke` ([RFC 7009](https://www.rfc-editor.org/rfc/rfc7009)) lets a client give up its own tokens, e.g. on
+logout. Revoking a refresh token ends every token of that login; revoking an access token ends only that one.
 
 ## Consent
 

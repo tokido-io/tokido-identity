@@ -48,6 +48,7 @@ class RouterLoginTest {
         InMemoryClientStore clients = new InMemoryClientStore(Fixtures.stubSecretHasher());
         clients.registerHashed(RegisteredClient.builder("spa").clientName("<b>App</b>")
                 .redirectUris("https://app.example.com/cb").grantTypes("authorization_code").scopes("openid", "email", "read").build());
+        clients.registerHashed(RegisteredClient.builder("api").secretHash("stub:s3cret").build());
         return new Router(IdentityEngine.builder().discoveryConfig(new DiscoveryConfig(URI.create(issuer)))
                 .keyStore(Fixtures.singleKeyStore(Fixtures.rsaSigningKey("k"))).clock(clock)
                 .tokenSigner(new NimbusTokenSigner()).clientStore(clients).secretHasher(Fixtures.stubSecretHasher())
@@ -157,8 +158,30 @@ class RouterLoginTest {
     }
 
     @Test
+    void tokens_can_be_introspected_and_revoked() {
+        String token = accessToken("openid");
+        Map<String, String> ask = Map.of("client_id", "api", "client_secret", "s3cret", "token", token);
+        HttpResponse active = send("POST", "/introspect", ask);
+        assertThat(active.status()).isEqualTo(HttpStatus.OK);
+        assertThat(active.headers()).containsEntry("Cache-Control", "no-store");
+        assertThat(active.body()).contains("\"active\":true", "\"sub\":\"sub-1\"");
+
+        assertThat(send("POST", "/revoke", ask).body()).contains("invalid_grant");
+        assertThat(send("POST", "/revoke", Map.of("client_id", "spa", "token", token)).status())
+                .isEqualTo(HttpStatus.OK);
+        assertThat(send("POST", "/introspect", ask).body()).isEqualTo("{\"active\":false}");
+
+        assertThat(send("GET", "/introspect", ask).status()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
+        HttpResponse unauthenticated = router.route(new HttpRequest("POST", "/introspect",
+                Map.of("authorization", "Basic eDp5"), Map.of("token", token)));
+        assertThat(unauthenticated.status()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(router.route(new HttpRequest("POST", "/revoke", Map.of(), Map.of("token", token), Map.of(),
+                Map.of(), Set.of("token"))).body()).contains("invalid_request");
+    }
+
+    @Test
     void scripts_of_any_origin_may_call_the_cookieless_endpoints_only() {
-        for (String path : List.of("/token", "/userinfo", "/jwks", "/.well-known/openid-configuration")) {
+        for (String path : List.of("/token", "/userinfo", "/revoke", "/jwks", "/.well-known/openid-configuration")) {
             HttpResponse preflight = router.route(new HttpRequest("OPTIONS", path));
             assertThat(preflight.status()).isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(preflight.headers()).containsEntry("Access-Control-Allow-Origin", "*")
@@ -166,7 +189,7 @@ class RouterLoginTest {
             assertThat(router.route(new HttpRequest("GET", path)).headers())
                     .containsEntry("Access-Control-Allow-Origin", "*");
         }
-        for (String path : List.of("/authorize", "/login")) {
+        for (String path : List.of("/authorize", "/login", "/introspect")) {
             assertThat(router.route(new HttpRequest("GET", path)).headers())
                     .doesNotContainKey("Access-Control-Allow-Origin");
         }

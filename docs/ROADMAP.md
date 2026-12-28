@@ -2,7 +2,7 @@
 
 > A framework/SDK for building your own OIDC/OAuth 2.x identity provider in Java — pluggable, conformant, native-ready.
 
-> **Status (2026-12-28): v0.6 complete (`0.6.0`).** Authorization code flow with PKCE, ID tokens, UserInfo, refresh tokens, login and consent pages; all 35 modules of the OIDF Basic OP plan complete without a failure ([results](conformance.md)). **Next: v0.7 — introspection and revocation.**
+> **Status (2026-12-28): v0.7 complete (`0.7.0`).** Authorization code flow with PKCE, ID tokens, UserInfo, refresh tokens, login and consent pages; all 35 modules of the OIDF Basic OP plan complete without a failure ([results](conformance.md)). **Next: v0.8 — JPA persistence.**
 
 This is the canonical roadmap for the project. It captures the direction, the locked decisions, the architecture, and the increment-by-increment plan from the first foundation through v1.0. Each `0.x` is an independently valuable, fully-tested slice; we build them in order, no skipping.
 
@@ -92,7 +92,7 @@ Each increment below delivers working, tested software and runs OIDF conformance
 - **Deliver:** finalize all four extension SPIs; programmatic `.register()` builder + Spring auto-discovery; `EventListener` pipeline (sync, ordered, failure-isolated); reserved-claim allowlist; a sample custom `GrantHandler` proving extensibility.
 - **Accept:** a dropped-in plugin bean is live; events stream to a listener; custom grant works without touching core.
 
-### v0.7 — Introspection + Revocation
+### v0.7 — Introspection + Revocation ✅
 - **Deliver:** `/introspect` (RFC 7662) + `/revoke` (RFC 7009); revocation of single access tokens in `GrantStore`. Code-replay revocation shipped in v0.3.
 - **Accept:** a resource server introspects tokens; a client revokes. OIDF has no plan for either, so our own tests cover the RFCs.
 

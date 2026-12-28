@@ -7,6 +7,7 @@ import io.tokido.identity.grant.RefreshToken;
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -21,6 +22,7 @@ public final class InMemoryGrantStore implements GrantStore {
 
     private final Map<String, Entry<AuthorizationCode>> codes = new ConcurrentHashMap<>();
     private final Map<String, Entry<RefreshToken>> refreshTokens = new ConcurrentHashMap<>();
+    private final Map<String, Instant> revokedAccessTokens = new ConcurrentHashMap<>();
     private final Map<String, Instant> revokedGrants = new ConcurrentHashMap<>();
 
     @Override
@@ -43,6 +45,21 @@ public final class InMemoryGrantStore implements GrantStore {
     public Redemption<RefreshToken> redeemRefreshToken(String tokenHash) {
         Entry<RefreshToken> entry = refreshTokens.get(tokenHash);
         return entry == null ? new Redemption.Unknown<>() : entry.redeem();
+    }
+
+    @Override
+    public Optional<RefreshToken> findRefreshToken(String tokenHash) {
+        return Optional.ofNullable(refreshTokens.get(tokenHash)).map(Entry::value);
+    }
+
+    @Override
+    public void revokeAccessToken(String jti, Instant expiresAt) {
+        revokedAccessTokens.put(jti, expiresAt);
+    }
+
+    @Override
+    public boolean isAccessTokenRevoked(String jti) {
+        return revokedAccessTokens.containsKey(jti);
     }
 
     @Override

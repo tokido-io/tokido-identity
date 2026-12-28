@@ -19,9 +19,10 @@ register: clients, keys, grant types, claims.
 | Refresh tokens with rotation and reuse detection | 0.4 |
 | Consent for third-party clients | 0.5 |
 | Security events (`EventListener`) and custom grants as beans | 0.6 |
+| Token introspection and revocation | 0.7 |
 
 Every module of the OpenID Foundation's Basic OP test plan completes without a failure; see
-[Conformance](conformance.md). Next: introspection and revocation; see the [roadmap](ROADMAP.md).
+[Conformance](conformance.md). Next: JPA persistence; see the [roadmap](ROADMAP.md).
 
 ## Design in one picture
 

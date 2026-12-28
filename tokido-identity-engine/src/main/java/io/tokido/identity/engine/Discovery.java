@@ -29,19 +29,21 @@ public final class Discovery {
     public static DiscoveryDocument build(DiscoveryConfig config, KeyStore store,
                                           List<String> grantTypesSupported,
                                           List<String> tokenEndpointAuthMethodsSupported) {
-        return build(config, store, grantTypesSupported, tokenEndpointAuthMethodsSupported, null);
+        return build(config, store, grantTypesSupported, tokenEndpointAuthMethodsSupported, null, Map.of());
     }
 
     /**
      * @param grantTypesSupported             grant types actually wired (feature-derived); empty → omitted
      * @param tokenEndpointAuthMethodsSupported token-endpoint auth methods actually wired; empty → omitted
      * @param userClaims user claims per scope if the authorization endpoint is wired, else null. That endpoint
-     *                   always supports PKCE and returns {@code iss}
+     *                   always supports PKCE
+     * @param additionalMetadata further members, for endpoints this document has no field for
      */
     public static DiscoveryDocument build(DiscoveryConfig config, KeyStore store,
                                           List<String> grantTypesSupported,
                                           List<String> tokenEndpointAuthMethodsSupported,
-                                          ScopeClaims userClaims) {
+                                          ScopeClaims userClaims,
+                                          Map<String, Object> additionalMetadata) {
         boolean interactive = userClaims != null;
         URI issuer = config.issuer();
         List<String> algs = store.verificationKeys().stream()
@@ -65,7 +67,7 @@ public final class Discovery {
                 grantTypesSupported,
                 interactive ? List.of("S256") : List.of(),
                 tokenEndpointAuthMethodsSupported,
-                interactive ? Map.of("authorization_response_iss_parameter_supported", true) : Map.of());
+                additionalMetadata);
     }
 
     private static List<String> concat(List<String> a, List<String> b) {

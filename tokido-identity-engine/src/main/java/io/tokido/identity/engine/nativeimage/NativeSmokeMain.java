@@ -164,6 +164,17 @@ public final class NativeSmokeMain {
             @Override public void saveRefreshToken(RefreshToken token) {
             }
 
+            @Override public Optional<RefreshToken> findRefreshToken(String tokenHash) {
+                return Optional.empty();
+            }
+
+            @Override public void revokeAccessToken(String jti, Instant expiresAt) {
+            }
+
+            @Override public boolean isAccessTokenRevoked(String jti) {
+                return false;
+            }
+
             @Override public Redemption<RefreshToken> redeemRefreshToken(String tokenHash) {
                 return new Redemption.Unknown<>();
             }

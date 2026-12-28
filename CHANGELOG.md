@@ -3,6 +3,17 @@
 All notable changes to `tokido-identity-*`. The project follows a single SemVer line; during `0.x`,
 minor versions may contain breaking changes, which are listed under **Breaking**.
 
+## 0.7.0 — 2026-12-28
+
+### Added
+- `/introspect` (RFC 7662) and `/revoke` (RFC 7009), advertised in discovery, and the `TokenRevoked` event.
+- UserInfo rejects revoked access tokens and tokens of deleted clients.
+- A `GrantStore` without a `UserStore` is allowed; it makes tokens of machine clients revocable.
+
+### Breaking
+- `GrantStore` has three new methods: `findRefreshToken`, `revokeAccessToken` and `isAccessTokenRevoked`.
+- `UserInfoEndpoint` takes an `ActiveTokens`; `Discovery.build` takes additional metadata.
+
 ## 0.6.0 — 2026-12-28
 
 ### Added

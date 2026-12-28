@@ -66,7 +66,7 @@ public interface IdentityEvent {
     }
 
     /**
-     * The token endpoint refused a request.
+     * The token, introspection or revocation endpoint refused a request.
      *
      * @param clientId the authenticated client, or null if authentication failed
      */
@@ -74,6 +74,19 @@ public interface IdentityEvent {
         public TokenRefused {
             Objects.requireNonNull(at, "at");
             Objects.requireNonNull(error, "error");
+        }
+    }
+
+    /**
+     * A client gave up a token.
+     *
+     * @param tokenType {@code access_token}, or {@code refresh_token}, which ends the whole login
+     */
+    record TokenRevoked(Instant at, String clientId, String subject, String tokenType) implements IdentityEvent {
+        public TokenRevoked {
+            require(at, clientId);
+            Objects.requireNonNull(subject, "subject");
+            Objects.requireNonNull(tokenType, "tokenType");
         }
     }
 

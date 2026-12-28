@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /** Self-test: a trivial synchronized store must satisfy the {@link GrantStoreContract}. */
@@ -19,6 +20,7 @@ class GrantStoreContractSelfTest extends GrantStoreContract {
         Map<String, AuthorizationCode> codes = new HashMap<>();
         Map<String, RefreshToken> refreshTokens = new HashMap<>();
         Set<String> used = new HashSet<>();
+        Set<String> revokedJtis = new HashSet<>();
         Set<String> revoked = new HashSet<>();
         return new GrantStore() {
             @Override public synchronized void saveCode(AuthorizationCode code) {
@@ -31,6 +33,18 @@ class GrantStoreContractSelfTest extends GrantStoreContract {
                     return new Redemption.Unknown<>();
                 }
                 return used.add(codeHash) ? new Redemption.Redeemed<>(code) : new Redemption.Replayed<>(code);
+            }
+
+            @Override public synchronized Optional<RefreshToken> findRefreshToken(String tokenHash) {
+                return Optional.ofNullable(refreshTokens.get(tokenHash));
+            }
+
+            @Override public synchronized void revokeAccessToken(String jti, Instant expiresAt) {
+                revokedJtis.add(jti);
+            }
+
+            @Override public synchronized boolean isAccessTokenRevoked(String jti) {
+                return revokedJtis.contains(jti);
             }
 
             @Override public synchronized void saveRefreshToken(RefreshToken token) {

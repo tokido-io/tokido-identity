@@ -12,7 +12,7 @@
     <dependency>
       <groupId>io.tokido</groupId>
       <artifactId>tokido-identity-bom</artifactId>
-      <version>0.6.0</version>
+      <version>0.7.0</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>

@@ -84,6 +84,25 @@ public abstract class GrantStoreContract {
     }
 
     @Test
+    protected void finding_a_refresh_token_does_not_use_it() {
+        assertThat(store.findRefreshToken("r4")).isEmpty();
+        store.saveRefreshToken(refreshToken("r4"));
+        assertThat(store.findRefreshToken("r4")).contains(refreshToken("r4"));
+        assertThat(store.redeemRefreshToken("r4")).isInstanceOf(Redemption.Redeemed.class);
+        assertThat(store.findRefreshToken("r4")).contains(refreshToken("r4"));
+    }
+
+    @Test
+    protected void access_tokens_are_revoked_one_by_one() {
+        assertThat(store.isAccessTokenRevoked("jti-1")).isFalse();
+        store.revokeAccessToken("jti-1", NOW.plusSeconds(3600));
+        store.revokeAccessToken("jti-1", NOW.plusSeconds(3600));
+        assertThat(store.isAccessTokenRevoked("jti-1")).isTrue();
+        assertThat(store.isAccessTokenRevoked("jti-2")).isFalse();
+        assertThat(store.isGrantRevoked("jti-1")).isFalse();
+    }
+
+    @Test
     protected void codes_and_refresh_tokens_are_separate() {
         store.saveRefreshToken(refreshToken("r2"));
         assertThat(store.redeemCode("r2")).isEqualTo(new Redemption.Unknown<>());
