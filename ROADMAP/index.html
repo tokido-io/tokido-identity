@@ -1,0 +1,1685 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Build your own OIDC/OAuth 2.x identity provider in Java.">
+      
+      
+      
+        <link rel="canonical" href="https://tokido-io.github.io/tokido-identity/ROADMAP/">
+      
+      
+        <link rel="prev" href="../guides/extending/">
+      
+      
+        <link rel="next" href="../conformance/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Roadmap - Tokido Identity</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#tokido-identity-roadmap" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Tokido Identity" class="md-header__button md-logo" aria-label="Tokido Identity" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Tokido Identity
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Roadmap
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/tokido-io/tokido-identity" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    tokido-io/tokido-identity
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Tokido Identity" class="md-nav__button md-logo" aria-label="Tokido Identity" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Tokido Identity
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/tokido-io/tokido-identity" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    tokido-io/tokido-identity
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/login/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User login
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/federation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Login through other providers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Database storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/extending/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extension points
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-this-is-and-isnt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What this is (and isn't)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#locked-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Locked decisions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#architecture-summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture (summary)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#increment-roadmap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Increment roadmap
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Increment roadmap">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#v01-discovery-jwks-signing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.1 — Discovery / JWKS + signing ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v02-client_credentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2 — client_credentials ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v03-authorization-code-pkce-userinfo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.3 — Authorization Code + PKCE + UserInfo ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v04-refresh_token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.4 — refresh_token ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v05-consent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.5 — Consent ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v06-plugin-system-events-di-discovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.6 — Plugin system + Events + DI discovery ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v07-introspection-revocation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.7 — Introspection + Revocation ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v08-database-persistence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.8 — Database persistence ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v09-federation-plugin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.9 — Federation plugin ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v10-hardening-certification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v1.0 — Hardening + certification
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deferred-post-v1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deferred (post-v1)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#engineering-ground-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Engineering ground rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conformance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RELEASE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release runbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decisions
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Decisions
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0001-duende-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duende as reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0002-sync-spis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Synchronous SPIs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0003-pure-function-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pure-function engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0004-release-cadence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release cadence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0005-conformance-first/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conformance first
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0006-split-spi-lock/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Split SPI lock
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0010-versioning-strategy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versioning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0013-readme-discipline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    README discipline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0014-jdbc-instead-of-jpa/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JDBC instead of JPA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-this-is-and-isnt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What this is (and isn't)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#locked-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Locked decisions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#architecture-summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture (summary)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#increment-roadmap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Increment roadmap
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Increment roadmap">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#v01-discovery-jwks-signing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.1 — Discovery / JWKS + signing ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v02-client_credentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.2 — client_credentials ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v03-authorization-code-pkce-userinfo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.3 — Authorization Code + PKCE + UserInfo ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v04-refresh_token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.4 — refresh_token ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v05-consent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.5 — Consent ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v06-plugin-system-events-di-discovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.6 — Plugin system + Events + DI discovery ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v07-introspection-revocation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.7 — Introspection + Revocation ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v08-database-persistence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.8 — Database persistence ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v09-federation-plugin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.9 — Federation plugin ✅
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#v10-hardening-certification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v1.0 — Hardening + certification
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deferred-post-v1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deferred (post-v1)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#engineering-ground-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Engineering ground rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="tokido-identity-roadmap">Tokido Identity — Roadmap<a class="headerlink" href="#tokido-identity-roadmap" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p>A framework/SDK for building your own OIDC/OAuth 2.x identity provider in Java — pluggable, conformant, native-ready.</p>
+<p><strong>Status (2026-12-28): v0.9 complete (<code>0.9.0</code>).</strong> Authorization code flow with PKCE, ID tokens, UserInfo, refresh tokens, login and consent pages; all 35 modules of the OIDF Basic OP plan complete without a failure (<a href="../conformance/">results</a>). <strong>Next: v1.0 — certification and API freeze.</strong></p>
+</blockquote>
+<p>This is the canonical roadmap for the project. It captures the direction, the locked decisions, the architecture, and the increment-by-increment plan from the first foundation through v1.0. Each <code>0.x</code> is an independently valuable, fully-tested slice; we build them in order, no skipping.</p>
+<hr />
+<h2 id="what-this-is-and-isnt">What this is (and isn't)<a class="headerlink" href="#what-this-is-and-isnt" title="Permanent link">&para;</a></h2>
+<p>Tokido Identity lets you build your own OIDC/OAuth provider (and a basic identity broker) <strong>in code</strong> — the way Duende IdentityServer does for .NET, for the Java ecosystem. You supply storage and authentication; the framework owns the protocol.</p>
+<p>It is a <strong>library/framework</strong>, not a configure-and-run product like Keycloak. Its core value is an <strong>extensible pipeline</strong>: authentication, grant handling, claims, and events are plugin extension points on a framework-free, deterministic protocol engine.</p>
+<p><strong>Differentiator vs. Spring Authorization Server</strong> (the incumbent for "build your own OIDC in Java"): a uniform, fully pluggable pipeline — including pluggable grant types — and a framework-free core designed for native-image / serverless portability, not bound to one web stack.</p>
+<h2 id="locked-decisions">Locked decisions<a class="headerlink" href="#locked-decisions" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>Build-your-own OIDC/OAuth provider + basic broker <strong>in code</strong>. Core is <strong>framework-free, dependency-injected, deterministic</strong> (calls injected storage SPIs synchronously).</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>v1 anchor = authorization server <strong>+</strong> one upstream-OIDC federation path.</td>
+</tr>
+<tr>
+<td>D3</td>
+<td><strong>Plugin system is the core value.</strong> Four extension SPIs: <code>AuthnStep</code>, <code>GrantHandler</code>, <code>ClaimsEnricher</code>, <code>EventListener</code>. Built-in grants are themselves <code>GrantHandler</code>s with secure, non-trivially-overridable defaults.</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>Persistence = storage SPIs + in-memory <strong>dev module</strong> + a <strong>JDBC</strong> module (<a href="../adr/0014-jdbc-instead-of-jpa/">ADR-0014</a>).</td>
+</tr>
+<tr>
+<td>D5</td>
+<td>Login/consent = <strong>sample, overridable</strong> UI in the Spring adapter; engine stays headless.</td>
+</tr>
+<tr>
+<td>D6</td>
+<td>Strict OAuth 2.x/OIDC compliance; standard endpoints only; <strong>OIDF conformance run continuously in CI from v0.1</strong>; pursue <strong>OpenID Basic OP certification</strong> at/after v1.0.</td>
+</tr>
+<tr>
+<td>D7</td>
+<td>v1 protocol surface = core flows <strong>+ introspection (RFC 7662) + revocation (RFC 7009)</strong>. Logout/session-management deferred.</td>
+</tr>
+<tr>
+<td>D8</td>
+<td>MFA deferred; returns post-v1 as <code>tokido-identity-plugin-mfa</code>. No standalone MFA library.</td>
+</tr>
+<tr>
+<td>D9</td>
+<td>First framework adapter = <strong>Spring Boot</strong>.</td>
+</tr>
+<tr>
+<td>D10</td>
+<td>OSS monorepo <strong><code>tokido-identity</code></strong>; single SemVer line + BOM; <code>groupId io.tokido</code>; Apache-2.0; Java 21; artifacts <code>tokido-identity-*</code>.</td>
+</tr>
+<tr>
+<td>D11</td>
+<td>v1 ships <strong>Spring Boot standalone only</strong>; <code>tokido-identity-http</code> + stateless state + native rules provision FaaS/native/Knative for later.</td>
+</tr>
+<tr>
+<td>D12</td>
+<td>Engine I/O = <strong>synchronous injected stores</strong> (fits standalone + Lambda/Azure/GCP/Knative; reactive out of scope).</td>
+</tr>
+<tr>
+<td>D13</td>
+<td>Session = <strong>hardened stateless cookie</strong> (no <code>SessionStore</code>; logout = cookie clear).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="architecture-summary">Architecture (summary)<a class="headerlink" href="#architecture-summary" title="Permanent link">&para;</a></h2>
+<p>Three layers; core is framework-free and deterministic (no HTTP/DI/framework imports — ArchUnit-enforced; no <code>ServiceLoader</code>/reflection).</p>
+<div class="highlight"><pre><span></span><code>adapters/  spring-boot-starter (endpoints + DI discovery + sample UI), jdbc (storage)
+   │
+tokido-identity-http   transport-neutral: HttpRequest → engine → HttpResponse
+   │
+tokido-identity-engine framework-free engine + pipelines (authn/grant/claims/events) + Nimbus signer
+   │  SPIs
+tokido-identity-api    Storage: ClientStore·UserStore·GrantStore·KeyStore·EncryptionKeyStore·ConsentStore
+                       Plugin:  AuthnStep·GrantHandler·ClaimsEnricher·EventListener
+                       Signing: TokenSigner + protocol value types
+</code></pre></div>
+<p><strong>Module map</strong></p>
+<table>
+<thead>
+<tr>
+<th>Family</th>
+<th>Artifacts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>core</td>
+<td><code>tokido-identity-api</code>, <code>tokido-identity-engine</code>, <code>tokido-identity-http</code>, <code>tokido-identity-dev</code> (in-memory, dev-only), <code>tokido-identity-test</code> (fixtures)</td>
+</tr>
+<tr>
+<td>adapters</td>
+<td><code>tokido-identity-spring-boot-starter</code>, <code>tokido-identity-jdbc</code></td>
+</tr>
+<tr>
+<td>plugins</td>
+<td><code>tokido-identity-plugin-federation</code> (v1), <code>tokido-identity-plugin-mfa</code> (post-v1)</td>
+</tr>
+<tr>
+<td>meta</td>
+<td><code>tokido-identity-bom</code>, <code>tokido-identity-conformance</code> (test-only), <code>examples/idp-spring</code></td>
+</tr>
+</tbody>
+</table>
+<p>Plugins are plain beans registered via a programmatic <code>.register()</code> builder; the Spring starter discovers them from DI and registers them — no reflection. Interaction state (login/consent) is carried in a hardened, encrypted <code>__Host-</code> cookie keyed from <code>EncryptionKeyStore</code>, so any instance/function resumes statelessly.</p>
+<h2 id="increment-roadmap">Increment roadmap<a class="headerlink" href="#increment-roadmap" title="Permanent link">&para;</a></h2>
+<p><strong>Phase 0 — Foundation &amp; wind-down</strong> <em>(done)</em>: rename <code>tokido-core → tokido-identity</code>, single-version monorepo + BOM, core module skeleton, ArchUnit/native-smoke/conformance scaffolds, CI green; in the private repo, pause SaaS and reframe the site as the framework homepage; harvest the working <code>auth-server</code> OAuth logic as the porting reference.</p>
+<p>Each increment below delivers working, tested software and runs OIDF conformance for its scope.</p>
+<h3 id="v01-discovery-jwks-signing">v0.1 — Discovery / JWKS + signing ✅<a class="headerlink" href="#v01-discovery-jwks-signing" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Deliver:</strong> <code>KeyStore</code> (signing keys, <code>kid</code>, rotation) + default Nimbus <code>TokenSigner</code>; <code>DiscoveryDocument</code> (full required field set) at <code>/.well-known/openid-configuration</code>; <code>jwks_uri</code>; minimal Spring starter wiring; dev in-memory <code>KeyStore</code>.</li>
+<li><strong>Accept:</strong> fetch valid, conformant discovery + JWKS; discovery conformance module green in CI; native-smoke + ArchUnit green.</li>
+</ul>
+<h3 id="v02-client_credentials">v0.2 — <code>client_credentials</code> ✅<a class="headerlink" href="#v02-client_credentials" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Deliver:</strong> <code>/token</code>; client authentication (<code>client_secret_basic</code>/<code>_post</code>); access-token minting (<code>jti</code>, <code>aud</code>); scopes; <code>ClaimsEnricher</code> SPI (targeted per token); <code>GrantHandler</code> pipeline (no UI).</li>
+<li><strong>Accept:</strong> a machine client receives a signed, scoped access token; token conformance modules green.</li>
+</ul>
+<h3 id="v03-authorization-code-pkce-userinfo">v0.3 — Authorization Code + PKCE + UserInfo ✅<a class="headerlink" href="#v03-authorization-code-pkce-userinfo" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Deliver:</strong> authn pipeline + built-in password <code>AuthnStep</code>; interactive <code>/authorize</code> + login UI; ID token (<code>nonce</code>, <code>at_hash</code>, <code>auth_time</code>, <code>acr</code>); <code>GrantStore</code> (codes, atomic single-use); encrypted interaction and session cookies; S256-only PKCE + downgrade rejection; authorize error/redirect rules (+ <code>iss</code>, RFC 9207); <code>/userinfo</code> with standard scope→claims mapping; CORS for browser clients.</li>
+<li><strong>Accept:</strong> full OIDC login end-to-end with a real client; OIDF Basic OP plan runs against the example IdP as a hard gate.</li>
+<li><em>Changed 2026-12-28:</em> UserInfo moved here from v0.4, because nearly every module of the Basic OP plan calls it. Code replay already revokes the grant (planned for v0.7).</li>
+</ul>
+<h3 id="v04-refresh_token">v0.4 — refresh_token ✅<a class="headerlink" href="#v04-refresh_token" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Deliver:</strong> <code>refresh_token</code> (rotation + family reuse-detection; <code>scope ⊆ original</code>; absolute expiry), issued for <code>offline_access</code>.</li>
+<li><strong>Accept:</strong> complete user token lifecycle; refresh conformance green.</li>
+</ul>
+<h3 id="v05-consent">v0.5 — Consent ✅<a class="headerlink" href="#v05-consent" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Deliver:</strong> <code>ConsentRequired</code> + sample consent UI (CSRF + anti-clickjacking) + <code>ConsentStore</code> (remembered consent); auto-grant for first-party clients.</li>
+<li><strong>Accept:</strong> third-party client consents once and skips on return; consent recorded.</li>
+</ul>
+<h3 id="v06-plugin-system-events-di-discovery">v0.6 — Plugin system + Events + DI discovery ✅<a class="headerlink" href="#v06-plugin-system-events-di-discovery" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Deliver:</strong> finalize all four extension SPIs; programmatic <code>.register()</code> builder + Spring auto-discovery; <code>EventListener</code> pipeline (sync, ordered, failure-isolated); reserved-claim allowlist; a sample custom <code>GrantHandler</code> proving extensibility.</li>
+<li><strong>Accept:</strong> a dropped-in plugin bean is live; events stream to a listener; custom grant works without touching core.</li>
+</ul>
+<h3 id="v07-introspection-revocation">v0.7 — Introspection + Revocation ✅<a class="headerlink" href="#v07-introspection-revocation" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Deliver:</strong> <code>/introspect</code> (RFC 7662) + <code>/revoke</code> (RFC 7009); revocation of single access tokens in <code>GrantStore</code>. Code-replay revocation shipped in v0.3.</li>
+<li><strong>Accept:</strong> a resource server introspects tokens; a client revokes. OIDF has no plan for either, so our own tests cover the RFCs.</li>
+</ul>
+<h3 id="v08-database-persistence">v0.8 — Database persistence ✅<a class="headerlink" href="#v08-database-persistence" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Deliver:</strong> <code>tokido-identity-jdbc</code> (<a href="../adr/0014-jdbc-instead-of-jpa/">not JPA</a>) implementing all stores against the final (post-revocation) contract; schema + optional migration scripts (Postgres); Testcontainers integration tests; private keys encrypted at rest.</li>
+<li><strong>Accept:</strong> the example app runs on Postgres and survives restart.</li>
+</ul>
+<h3 id="v09-federation-plugin">v0.9 — Federation plugin ✅<a class="headerlink" href="#v09-federation-plugin" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Deliver:</strong> <code>tokido-identity-plugin-federation</code> — an <code>AuthnStep</code> delegating to an upstream OIDC IdP with mix-up defenses (<code>state</code>/<code>nonce</code>/PKCE/<code>iss</code> validation), JIT provisioning, no auto-link by unverified email.</li>
+<li><strong>Accept:</strong> log in to your app through tokido via an upstream OIDC provider.</li>
+</ul>
+<h3 id="v10-hardening-certification">v1.0 — Hardening + certification<a class="headerlink" href="#v10-hardening-certification" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Deliver:</strong> OIDF conformance green; <strong>apply for OpenID Basic OP certification</strong>; security pass; docs + 10-minute "hello IdP" quickstart; CONTRIBUTING / SECURITY.md / governance; native-readiness verification.</li>
+<li><strong>Accept:</strong> the whole v1 design, conformant, certified, documented.</li>
+<li><strong>Status:</strong> the security review, its fixes and the dependency upgrades shipped with <code>0.9.0</code>. What remains is the certification application and feedback from real use before the API is frozen.</li>
+</ul>
+<h2 id="deferred-post-v1">Deferred (post-v1)<a class="headerlink" href="#deferred-post-v1" title="Permanent link">&para;</a></h2>
+<p>RP-initiated / back-channel logout + session management; MFA plugin; <code>private_key_jwt</code>/mTLS client auth; native standalone runtime + FaaS adapters (Lambda/Azure/GCP); Quarkus adapter; reactive runtime support; richer resource/audience modeling; admin tooling; community plugin registry.</p>
+<h2 id="engineering-ground-rules">Engineering ground rules<a class="headerlink" href="#engineering-ground-rules" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Every increment ships <strong>fully tested</strong>; no increment is "done" without tests. TDD throughout.</li>
+<li>Single SemVer line; BOM grows per increment; never publish empty modules.</li>
+<li>During <code>0.x</code>: no API-stability promise (revapi report-only for a drift changelog); <code>-api</code> treated as soft-stable for plugin authors with breaks called out.</li>
+<li>Strict standards: standard endpoints only; secure-by-default (S256 PKCE, exact <code>redirect_uri</code>, refresh rotation + reuse-detection, asymmetric signing + rotation, hashed secrets, CSRF/anti-clickjacking on sample UI).</li>
+<li>Core stays framework-free (ArchUnit) and native-friendly (native-smoke in CI from v0.1).</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.suggest"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
