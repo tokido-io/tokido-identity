@@ -48,11 +48,12 @@ public final class JdbcGrantStore implements GrantStore {
         purgeIfDue();
         jdbc.update("""
                         insert into tokido_code (code_hash, grant_id, client_id, redirect_uri, scopes, nonce,
-                        code_challenge, subject, auth_time, acr, amr, issued_at, expires_at)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        code_challenge, subject, auth_time, acr, amr, issued_at, expires_at, requested_claims)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 code.codeHash(), code.grantId(), code.clientId(), code.redirectUri(), Jdbc.list(code.scopes()),
                 code.nonce(), code.codeChallenge(), code.authentication().subject(), code.authentication().authTime(),
-                code.authentication().acr(), Jdbc.list(code.authentication().amr()), code.issuedAt(), code.expiresAt());
+                code.authentication().acr(), Jdbc.list(code.authentication().amr()), code.issuedAt(), code.expiresAt(),
+                Jdbc.claims(code.claims()));
     }
 
     @Override
@@ -63,17 +64,19 @@ public final class JdbcGrantStore implements GrantStore {
                 row -> new AuthorizationCode(row.getString("code_hash"), row.getString("grant_id"),
                         row.getString("client_id"), row.getString("redirect_uri"), Jdbc.set(row, "scopes"),
                         row.getString("nonce"), row.getString("code_challenge"), Jdbc.authentication(row),
-                        Jdbc.instant(row, "issued_at"), Jdbc.instant(row, "expires_at")), codeHash));
+                        Jdbc.instant(row, "issued_at"), Jdbc.instant(row, "expires_at"), Jdbc.claims(row)), codeHash));
     }
 
     @Override
     public void saveRefreshToken(RefreshToken token) {
         jdbc.update("""
                         insert into tokido_refresh_token (token_hash, grant_id, client_id, scopes, subject, auth_time,
-                        acr, amr, granted_at, expires_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        acr, amr, granted_at, expires_at, requested_claims)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 token.tokenHash(), token.grantId(), token.clientId(), Jdbc.list(token.scopes()),
                 token.authentication().subject(), token.authentication().authTime(), token.authentication().acr(),
-                Jdbc.list(token.authentication().amr()), token.grantedAt(), token.expiresAt());
+                Jdbc.list(token.authentication().amr()), token.grantedAt(), token.expiresAt(),
+                Jdbc.claims(token.claims()));
     }
 
     @Override
@@ -147,6 +150,6 @@ public final class JdbcGrantStore implements GrantStore {
     private static RefreshToken refreshToken(ResultSet row) throws SQLException {
         return new RefreshToken(row.getString("token_hash"), row.getString("grant_id"), row.getString("client_id"),
                 Jdbc.set(row, "scopes"), Jdbc.authentication(row), Jdbc.instant(row, "granted_at"),
-                Jdbc.instant(row, "expires_at"));
+                Jdbc.instant(row, "expires_at"), Jdbc.claims(row));
     }
 }

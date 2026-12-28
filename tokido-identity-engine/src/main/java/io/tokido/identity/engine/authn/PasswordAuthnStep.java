@@ -31,7 +31,15 @@ public final class PasswordAuthnStep implements AuthnStep {
     private final PasswordHasher hasher;
     private final String dummyHash;
 
+    private final String acr;
+
     public PasswordAuthnStep(UserStore users, PasswordHasher hasher) {
+        this(users, hasher, null);
+    }
+
+    /** @param acr authentication context class that a password login has in your policy, or null to claim none */
+    public PasswordAuthnStep(UserStore users, PasswordHasher hasher, String acr) {
+        this.acr = acr;
         this.users = Objects.requireNonNull(users, "users");
         this.hasher = Objects.requireNonNull(hasher, "hasher");
         this.dummyHash = hasher.hash("tokido-enumeration-guard");
@@ -40,6 +48,11 @@ public final class PasswordAuthnStep implements AuthnStep {
     @Override
     public String id() {
         return ID;
+    }
+
+    @Override
+    public Set<String> acrValues() {
+        return acr == null ? Set.of() : Set.of(acr);
     }
 
     @Override
@@ -63,7 +76,7 @@ public final class PasswordAuthnStep implements AuthnStep {
         if (!matches || hash == null || !user.get().enabled()) {
             return invalid(username);
         }
-        return new AuthnResult.Success(new Authentication(user.get().subject(), context.now(), null, Set.of("pwd")));
+        return new AuthnResult.Success(new Authentication(user.get().subject(), context.now(), acr, Set.of("pwd")));
     }
 
     private static AuthnResult invalid(String username) {

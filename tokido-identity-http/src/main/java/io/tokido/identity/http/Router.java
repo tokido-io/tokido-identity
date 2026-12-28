@@ -36,6 +36,7 @@ public final class Router {
     private static final String AUTHORIZE = "/authorize";
     private static final String LOGIN = "/login";
     private static final String LOGIN_CALLBACK = "/login/callback/";
+    private static final String END_SESSION = "/end_session";
     private static final String USERINFO = "/userinfo";
     private static final String INTROSPECT = "/introspect";
     private static final String REVOKE = "/revoke";
@@ -82,6 +83,7 @@ public final class Router {
         });
         if (authorization != null) {
             paths.add(LOGIN);
+            paths.add(END_SESSION);
             authorization.stepIds().forEach(id -> paths.add(LOGIN_CALLBACK + id));
         }
         return paths;
@@ -135,6 +137,11 @@ public final class Router {
                 case LOGIN -> {
                     return !get && !post ? methodNotAllowed("GET, POST") : respond(
                             get ? authorization.resume(browser) : authorization.submit(req.formParams(), browser),
+                            browser);
+                }
+                case END_SESSION -> {
+                    return !get && !post ? methodNotAllowed("GET, POST") : respond(authorization.logout(
+                            get ? req.queryParams() : req.formParams(), req.duplicateParameters(), post, browser),
                             browser);
                 }
                 case USERINFO -> {

@@ -47,9 +47,260 @@
           ]
         }
       ]
+    },
+    {
+      "match": "@ISSUER@/end_session*",
+      "tasks": [
+        {
+          "task": "Confirm the logout",
+          "optional": true,
+          "match": "@ISSUER@/end_session*",
+          "commands": [
+            ["click", "id", "logout", "optional"]
+          ]
+        },
+        {
+          "task": "Signed out",
+          "optional": true,
+          "match": "@ISSUER@/end_session*",
+          "commands": [
+            ["wait", "xpath", "//*", 10, "You are signed out", "update-image-placeholder-optional"]
+          ]
+        }
+      ]
     }
   ],
   "override": {
+    "oidcc-rp-initiated-logout-bad-id-token-hint": {
+      "browser": [
+        {
+          "match": "@ISSUER@/authorize*",
+          "tasks": [
+            {
+              "task": "Log in",
+              "optional": true,
+              "match": "@ISSUER@/login*",
+              "commands": [
+                ["text", "id", "username", "alice", "optional"],
+                ["text", "id", "password", "password", "optional"],
+                ["click", "id", "login", "optional"]
+              ]
+            },
+            {
+              "task": "Consent",
+              "optional": true,
+              "match": "@ISSUER@/login*",
+              "commands": [
+                ["click", "id", "allow", "optional"]
+              ]
+            },
+            {
+              "task": "Verify complete",
+              "match": "*/test/*/callback*",
+              "commands": [
+                ["wait", "id", "submission_complete", 10]
+              ]
+            }
+          ]
+        },
+        {
+          "match": "@ISSUER@/end_session*",
+          "tasks": [
+            {
+              "task": "Expect a question instead of a redirect",
+              "match": "@ISSUER@/end_session*",
+              "commands": [
+                ["wait", "xpath", "//*", 10, "To stay signed in", "update-image-placeholder"]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "oidcc-rp-initiated-logout-bad-post-logout-redirect-uri": {
+      "browser": [
+        {
+          "match": "@ISSUER@/authorize*",
+          "tasks": [
+            {
+              "task": "Log in",
+              "optional": true,
+              "match": "@ISSUER@/login*",
+              "commands": [
+                ["text", "id", "username", "alice", "optional"],
+                ["text", "id", "password", "password", "optional"],
+                ["click", "id", "login", "optional"]
+              ]
+            },
+            {
+              "task": "Consent",
+              "optional": true,
+              "match": "@ISSUER@/login*",
+              "commands": [
+                ["click", "id", "allow", "optional"]
+              ]
+            },
+            {
+              "task": "Verify complete",
+              "match": "*/test/*/callback*",
+              "commands": [
+                ["wait", "id", "submission_complete", 10]
+              ]
+            }
+          ]
+        },
+        {
+          "match": "@ISSUER@/end_session*",
+          "tasks": [
+            {
+              "task": "Expect a question instead of a redirect",
+              "match": "@ISSUER@/end_session*",
+              "commands": [
+                ["wait", "xpath", "//*", 10, "To stay signed in", "update-image-placeholder"]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "oidcc-rp-initiated-logout-modified-id-token-hint": {
+      "browser": [
+        {
+          "match": "@ISSUER@/authorize*",
+          "tasks": [
+            {
+              "task": "Log in",
+              "optional": true,
+              "match": "@ISSUER@/login*",
+              "commands": [
+                ["text", "id", "username", "alice", "optional"],
+                ["text", "id", "password", "password", "optional"],
+                ["click", "id", "login", "optional"]
+              ]
+            },
+            {
+              "task": "Consent",
+              "optional": true,
+              "match": "@ISSUER@/login*",
+              "commands": [
+                ["click", "id", "allow", "optional"]
+              ]
+            },
+            {
+              "task": "Verify complete",
+              "match": "*/test/*/callback*",
+              "commands": [
+                ["wait", "id", "submission_complete", 10]
+              ]
+            }
+          ]
+        },
+        {
+          "match": "@ISSUER@/end_session*",
+          "tasks": [
+            {
+              "task": "Expect a question instead of a redirect",
+              "match": "@ISSUER@/end_session*",
+              "commands": [
+                ["wait", "xpath", "//*", 10, "To stay signed in", "update-image-placeholder"]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "oidcc-rp-initiated-logout-no-id-token-hint": {
+      "browser": [
+        {
+          "match": "@ISSUER@/authorize*",
+          "tasks": [
+            {
+              "task": "Log in",
+              "optional": true,
+              "match": "@ISSUER@/login*",
+              "commands": [
+                ["text", "id", "username", "alice", "optional"],
+                ["text", "id", "password", "password", "optional"],
+                ["click", "id", "login", "optional"]
+              ]
+            },
+            {
+              "task": "Consent",
+              "optional": true,
+              "match": "@ISSUER@/login*",
+              "commands": [
+                ["click", "id", "allow", "optional"]
+              ]
+            },
+            {
+              "task": "Verify complete",
+              "match": "*/test/*/callback*",
+              "commands": [
+                ["wait", "id", "submission_complete", 10]
+              ]
+            }
+          ]
+        },
+        {
+          "match": "@ISSUER@/end_session*",
+          "tasks": [
+            {
+              "task": "Expect a question instead of a redirect",
+              "match": "@ISSUER@/end_session*",
+              "commands": [
+                ["wait", "xpath", "//*", 10, "To stay signed in", "update-image-placeholder"]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "oidcc-rp-initiated-logout-query-added-to-post-logout-redirect-uri": {
+      "browser": [
+        {
+          "match": "@ISSUER@/authorize*",
+          "tasks": [
+            {
+              "task": "Log in",
+              "optional": true,
+              "match": "@ISSUER@/login*",
+              "commands": [
+                ["text", "id", "username", "alice", "optional"],
+                ["text", "id", "password", "password", "optional"],
+                ["click", "id", "login", "optional"]
+              ]
+            },
+            {
+              "task": "Consent",
+              "optional": true,
+              "match": "@ISSUER@/login*",
+              "commands": [
+                ["click", "id", "allow", "optional"]
+              ]
+            },
+            {
+              "task": "Verify complete",
+              "match": "*/test/*/callback*",
+              "commands": [
+                ["wait", "id", "submission_complete", 10]
+              ]
+            }
+          ]
+        },
+        {
+          "match": "@ISSUER@/end_session*",
+          "tasks": [
+            {
+              "task": "Expect a question instead of a redirect",
+              "match": "@ISSUER@/end_session*",
+              "commands": [
+                ["wait", "xpath", "//*", 10, "To stay signed in", "update-image-placeholder"]
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "oidcc-ensure-registered-redirect-uri": {
       "browser": [
         {

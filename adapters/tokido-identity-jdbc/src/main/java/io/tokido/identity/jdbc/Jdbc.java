@@ -1,5 +1,6 @@
 package io.tokido.identity.jdbc;
 
+import io.tokido.identity.claims.ClaimsRequest;
 import io.tokido.identity.authn.Authentication;
 import io.tokido.identity.engine.Json;
 
@@ -16,6 +17,7 @@ import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -127,5 +129,23 @@ final class Jdbc {
     static Authentication authentication(ResultSet row) throws SQLException {
         return new Authentication(row.getString("subject"), instant(row, "auth_time"), row.getString("acr"),
                 set(row, "amr"));
+    }
+
+    /** @return null for the usual case that no claims were requested one by one */
+    static String claims(ClaimsRequest claims) {
+        return claims.equals(ClaimsRequest.NONE) ? null : Json.write(new TreeMap<>(Map.of(
+                "id_token", claims.idToken().stream().sorted().toList(),
+                "userinfo", claims.userInfo().stream().sorted().toList())));
+    }
+
+    @SuppressWarnings("unchecked")
+    static ClaimsRequest claims(ResultSet row) throws SQLException {
+        String json = row.getString("requested_claims");
+        if (json == null) {
+            return ClaimsRequest.NONE;
+        }
+        Map<String, Object> claims = Json.parse(json);
+        return new ClaimsRequest(Set.copyOf((List<String>) claims.get("userinfo")),
+                Set.copyOf((List<String>) claims.get("id_token")));
     }
 }

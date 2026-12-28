@@ -1,6 +1,6 @@
 # User login
 
-Define a `UserStore` bean and the starter enables `/authorize`, `/login` and `/userinfo`: the OpenID Connect
+Define a `UserStore` bean and the starter enables `/authorize`, `/login`, `/end_session` and `/userinfo`: the OpenID Connect
 authorization code flow with PKCE. Without one, those endpoints stay off.
 
 ## What you provide
@@ -50,7 +50,18 @@ tokido.identity.scope-claims:
   roles: groups, department
 ```
 
-ID tokens carry only protocol claims. To put more into them, use a [`ClaimsEnricher`](extending.md#claimsenricher).
+A client can also ask for single claims, at `/userinfo` or in the ID token, with the
+[`claims` parameter](https://openid.net/specs/openid-connect-core-1_0.html#ClaimsParameter):
+
+```json
+{"id_token": {"email": {"essential": true}}, "userinfo": {"name": null}}
+```
+
+It gets a claim only if one of its registered scopes releases it; others are ignored. On the consent page the user sees
+the scope the claim belongs to. Access tokens list claims requested for `/userinfo` in `userinfo_claims`.
+
+Otherwise ID tokens carry only protocol claims. To always put more into them, use a
+[`ClaimsEnricher`](extending.md#claimsenricher).
 
 ## Refresh tokens
 
@@ -97,6 +108,27 @@ their session and refresh tokens, and invalidates their access tokens at `/useri
 sets `loginsValidFrom`; sessions and tokens from before that instant stop working. To end them without a new password,
 set `loginsValidFrom` yourself. Your own `UserStore` must store this field for it to work.
 
+## Signing out
+
+To sign a user out, a client sends the browser to `/end_session`
+([RP-Initiated Logout](https://openid.net/specs/openid-connect-rpinitiated-1_0.html)) with the user's ID token, which
+may have expired:
+
+```
+/end_session?id_token_hint=eyJ...&post_logout_redirect_uri=https://app.example.com/bye&state=xyz
+```
+
+- Register each `post_logout_redirect_uri` with `.postLogoutRedirectUris(...)`; it is compared exactly. Without one, the
+  user stays on a "signed out" page.
+- The user is asked first if the request has no valid ID token of the signed-in user; otherwise any site could sign users
+  out. A plain link to `/end_session` therefore works too.
+- The user is also asked if the `post_logout_redirect_uri` is not registered. It is not followed.
+- This ends the session in this browser. Refresh tokens keep working until the client revokes them, other applications
+  keep their own sessions, and so does an upstream provider the user logged in with.
+
+There is no session table, so a copy of the session cookie would stay valid until it expires. To end every session of a
+user, set `loginsValidFrom` as described above.
+
 ## Your own login steps
 
 A login is a list of `AuthnStep`s. Each looks at the request and answers with `Skip`, `Success`, `Prompt` (show a
@@ -128,9 +160,26 @@ a cookie: users cannot read or change it, but can send an earlier one again, whi
 
 Set `tokido.identity.password-login=false` to remove the built-in password step.
 
+## Authentication levels
+
+`acr` in the ID token says how well the user was authenticated. The values are yours to define. Give the password step
+one with `tokido.identity.password-acr`, and return the levels your own step can reach from `AuthnStep.acrValues()`;
+discovery then lists them in `acr_values_supported`.
+
+A client asks for a level in two ways:
+
+- `acr_values=2` is a wish. The login succeeds at any level, an existing session is used as it is, and the client must
+  check `acr`.
+- `claims={"id_token":{"acr":{"essential":true,"values":["2"]}}}` is a demand. A session of another level is not
+  enough: the user logs in again. If the login does not reach the level either, the client gets the error
+  `unmet_authentication_requirements`.
+
+A step sees both in `context.request().acrValues()`, so the one-time code above could return `Skip` unless `"2"` is asked
+for. The `acr` of an upstream provider is not taken over, so a federated login alone never meets a demand.
+
 ## Your own pages
 
-Define an `InteractionRenderer` bean. It receives the view name (`login`, `login_options`, `consent`, `error`, or whatever your step prompts for)
+Define an `InteractionRenderer` bean. It receives the view name (`login`, `login_options`, `consent`, `logout`, `logged_out`, `error`, or whatever your step prompts for)
 and returns HTML. Extend `DefaultInteractionRenderer` to change only some pages. Escape every value.
 
 ## Before production

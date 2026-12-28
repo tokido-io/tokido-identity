@@ -28,7 +28,11 @@ tokido:
 Copy
 [`schema.sql`](https://github.com/tokido-io/tokido-identity/blob/main/adapters/tokido-identity-jdbc/src/main/resources/io/tokido/identity/jdbc/schema.sql)
 into your Flyway or Liquibase migrations. For development, `tokido.identity.jdbc.create-schema: true` creates missing
-tables at startup.
+tables and columns at startup.
+
+**Upgrading from 0.9**: run the `alter table` statements at the end of `schema.sql` before starting 0.10. Instances
+of 0.9 keep working with the new columns, but they ignore the `claims` parameter, lose it when they refresh a token, and
+have no `/end_session`. Let clients use these only once every instance runs 0.10.
 
 ## Clients and users
 

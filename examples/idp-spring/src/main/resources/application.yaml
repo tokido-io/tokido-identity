@@ -5,6 +5,7 @@ spring:
 tokido:
   identity:
     issuer: http://localhost:8080
+    password-acr: "1"
     dev-keys: true   # ephemeral cookie keys; the signing key is pinned in ExampleKeyConfig
 server:
   port: 8080

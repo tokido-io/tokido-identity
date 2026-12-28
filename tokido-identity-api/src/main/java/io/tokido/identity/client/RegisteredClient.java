@@ -28,6 +28,7 @@ import java.util.Set;
  * @param tokenEndpointAuthMethods  auth methods this client may use at the token endpoint; non-null, immutable
  * @param requirePkce               whether an authorization request without PKCE is rejected
  * @param requireConsent            whether users must allow the requested scopes; meant for third-party clients
+ * @param postLogoutRedirectUris    where users may be sent after a logout, compared by exact string match; non-null, immutable
  */
 @API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
 public record RegisteredClient(
@@ -39,7 +40,8 @@ public record RegisteredClient(
         Set<String> allowedScopes,
         Set<ClientAuthenticationMethod> tokenEndpointAuthMethods,
         boolean requirePkce,
-        boolean requireConsent) {
+        boolean requireConsent,
+        Set<String> postLogoutRedirectUris) {
 
     private static final Set<String> FORBIDDEN_SCHEMES = Set.of("javascript", "data", "vbscript", "file", "blob");
 
@@ -54,6 +56,9 @@ public record RegisteredClient(
         clientName = clientName == null || clientName.isBlank() ? clientId : clientName;
         redirectUris = Set.copyOf(Objects.requireNonNull(redirectUris, "redirectUris"));
         redirectUris.forEach(RegisteredClient::checkRedirectUri);
+        // Null for clients that a store saved before 0.10.
+        postLogoutRedirectUris = postLogoutRedirectUris == null ? Set.of() : Set.copyOf(postLogoutRedirectUris);
+        postLogoutRedirectUris.forEach(RegisteredClient::checkRedirectUri);
         allowedGrantTypes = Set.copyOf(Objects.requireNonNull(allowedGrantTypes, "allowedGrantTypes"));
         allowedScopes = Set.copyOf(Objects.requireNonNull(allowedScopes, "allowedScopes"));
         tokenEndpointAuthMethods =
@@ -71,6 +76,15 @@ public record RegisteredClient(
         } else if (tokenEndpointAuthMethods.contains(ClientAuthenticationMethod.NONE)) {
             throw new IllegalArgumentException("a client with a secret must not use the 'none' auth method");
         }
+    }
+
+    /** A client without post-logout redirect URIs. */
+    public RegisteredClient(String clientId, String secretHash, String clientName, Set<String> redirectUris,
+                            Set<String> allowedGrantTypes, Set<String> allowedScopes,
+                            Set<ClientAuthenticationMethod> tokenEndpointAuthMethods, boolean requirePkce,
+                            boolean requireConsent) {
+        this(clientId, secretHash, clientName, redirectUris, allowedGrantTypes, allowedScopes,
+                tokenEndpointAuthMethods, requirePkce, requireConsent, Set.of());
     }
 
     /** A client that needs no consent. */
@@ -129,6 +143,7 @@ public record RegisteredClient(
         private String secretHash;
         private String clientName;
         private Set<String> redirectUris = Set.of();
+        private Set<String> postLogoutRedirectUris = Set.of();
         private Set<String> grantTypes = Set.of();
         private Set<String> scopes = Set.of();
         private Set<ClientAuthenticationMethod> authMethods;
@@ -152,6 +167,12 @@ public record RegisteredClient(
 
         public Builder redirectUris(String... redirectUris) {
             this.redirectUris = new LinkedHashSet<>(java.util.List.of(redirectUris));
+            return this;
+        }
+
+        /** Where users may be sent after a logout. */
+        public Builder postLogoutRedirectUris(String... postLogoutRedirectUris) {
+            this.postLogoutRedirectUris = new LinkedHashSet<>(java.util.List.of(postLogoutRedirectUris));
             return this;
         }
 
@@ -191,7 +212,7 @@ public record RegisteredClient(
                                 ClientAuthenticationMethod.CLIENT_SECRET_POST);
             }
             return new RegisteredClient(clientId, secretHash, clientName, redirectUris, grantTypes, scopes,
-                    methods, requirePkce, requireConsent);
+                    methods, requirePkce, requireConsent, postLogoutRedirectUris);
         }
     }
 }

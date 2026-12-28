@@ -7,12 +7,17 @@ import io.tokido.identity.user.User;
 import io.tokido.identity.user.UserStore;
 
 import java.net.URI;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
 /** The UserInfo endpoint (OpenID Connect Core §5.3). */
 public final class UserInfoEndpoint {
+
+    /** Access token claim that lists the user claims requested one by one. */
+    public static final String REQUESTED_CLAIMS = "userinfo_claims";
 
     private static final UserInfoResult.Error INVALID = new UserInfoResult.Error(OAuthError.INVALID_TOKEN,
             "the access token is invalid, expired or revoked");
@@ -43,6 +48,12 @@ public final class UserInfoEndpoint {
             return INVALID;
         }
         Optional<User> user = users.findBySubject(token.getSubject()).filter(User::enabled);
-        return user.<UserInfoResult>map(u -> new UserInfoResult.Success(scopeClaims.select(u, scopes))).orElse(INVALID);
+        return user.<UserInfoResult>map(u -> {
+            Map<String, Object> claims = scopeClaims.select(u, scopes);
+            if (token.getClaim(REQUESTED_CLAIMS) instanceof List<?> names) {
+                ScopeClaims.values(u, names.stream().map(String::valueOf).toList()).forEach(claims::putIfAbsent);
+            }
+            return new UserInfoResult.Success(claims);
+        }).orElse(INVALID);
     }
 }

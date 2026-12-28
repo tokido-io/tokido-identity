@@ -1,6 +1,7 @@
 package io.tokido.identity.grant;
 
 import io.tokido.identity.authn.Authentication;
+import io.tokido.identity.claims.ClaimsRequest;
 import org.apiguardian.api.API;
 
 import java.time.Instant;
@@ -17,6 +18,7 @@ import java.util.Set;
  * @param authentication the original login; non-null
  * @param grantedAt      when the user logged in or confirmed access; successors inherit it; non-null
  * @param expiresAt      end of the user authorization; successors inherit it; non-null
+ * @param claims         user claims requested in addition to the scopes; successors inherit it; non-null
  */
 @API(status = API.Status.EXPERIMENTAL, since = "0.4.0")
 public record RefreshToken(
@@ -26,7 +28,8 @@ public record RefreshToken(
         Set<String> scopes,
         Authentication authentication,
         Instant grantedAt,
-        Instant expiresAt) {
+        Instant expiresAt,
+        ClaimsRequest claims) {
 
     public RefreshToken {
         Objects.requireNonNull(tokenHash, "tokenHash");
@@ -36,5 +39,12 @@ public record RefreshToken(
         Objects.requireNonNull(authentication, "authentication");
         Objects.requireNonNull(grantedAt, "grantedAt");
         Objects.requireNonNull(expiresAt, "expiresAt");
+        claims = claims == null ? ClaimsRequest.NONE : claims;
+    }
+
+    /** A token of a request without the {@code claims} parameter. */
+    public RefreshToken(String tokenHash, String grantId, String clientId, Set<String> scopes,
+                        Authentication authentication, Instant grantedAt, Instant expiresAt) {
+        this(tokenHash, grantId, clientId, scopes, authentication, grantedAt, expiresAt, ClaimsRequest.NONE);
     }
 }

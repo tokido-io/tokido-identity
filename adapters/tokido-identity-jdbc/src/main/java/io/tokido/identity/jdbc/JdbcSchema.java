@@ -23,7 +23,7 @@ public final class JdbcSchema {
         }
     }
 
-    /** Create missing tables. Meant for development and tests; it never changes an existing table. */
+    /** Create missing tables, and add missing columns to tables of 0.9.0 or later. Never deletes anything. */
     public static void create(DataSource dataSource) {
         Jdbc jdbc = new Jdbc(dataSource);
         for (String statement : sql().replaceAll("(?m)^--.*$", "").split(";")) {

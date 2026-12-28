@@ -22,9 +22,12 @@ register: clients, keys, grant types, claims.
 | Token introspection and revocation | 0.7 |
 | Database storage with encrypted, self-rotating keys | 0.8 |
 | Login through other OpenID Connect providers | 0.9 |
+| Single claims (`claims` parameter) and authentication levels (`acr`) | 0.10 |
+| Logout started by the client | 0.10 |
 
-Every module of the OpenID Foundation's Basic OP test plan completes without a failure; see
-[Conformance](conformance.md). Next: OpenID certification and the stable 1.0 API; see the [roadmap](ROADMAP.md).
+Every module of the OpenID Foundation's Basic OP, Config OP and RP-Initiated Logout OP test plans
+completes without a failure or a warning; see [Conformance](conformance.md). Next: the stable 1.0 API; see the
+[roadmap](ROADMAP.md).
 
 ## Design in one picture
 

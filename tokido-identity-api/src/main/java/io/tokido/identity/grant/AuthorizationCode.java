@@ -3,6 +3,7 @@ package io.tokido.identity.grant;
 import org.apiguardian.api.API;
 
 import io.tokido.identity.authn.Authentication;
+import io.tokido.identity.claims.ClaimsRequest;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -21,6 +22,7 @@ import java.util.Set;
  * @param authentication who logged in, and when; non-null
  * @param issuedAt       non-null
  * @param expiresAt      non-null
+ * @param claims         user claims requested in addition to the scopes; non-null
  */
 @API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
 public record AuthorizationCode(
@@ -33,7 +35,8 @@ public record AuthorizationCode(
         String codeChallenge,
         Authentication authentication,
         Instant issuedAt,
-        Instant expiresAt) {
+        Instant expiresAt,
+        ClaimsRequest claims) {
 
     public AuthorizationCode {
         Objects.requireNonNull(codeHash, "codeHash");
@@ -44,5 +47,14 @@ public record AuthorizationCode(
         Objects.requireNonNull(authentication, "authentication");
         Objects.requireNonNull(issuedAt, "issuedAt");
         Objects.requireNonNull(expiresAt, "expiresAt");
+        claims = claims == null ? ClaimsRequest.NONE : claims;
+    }
+
+    /** A code of a request without the {@code claims} parameter. */
+    public AuthorizationCode(String codeHash, String grantId, String clientId, String redirectUri, Set<String> scopes,
+                             String nonce, String codeChallenge, Authentication authentication, Instant issuedAt,
+                             Instant expiresAt) {
+        this(codeHash, grantId, clientId, redirectUri, scopes, nonce, codeChallenge, authentication, issuedAt,
+                expiresAt, ClaimsRequest.NONE);
     }
 }

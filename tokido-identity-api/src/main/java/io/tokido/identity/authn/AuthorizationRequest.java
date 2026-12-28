@@ -1,5 +1,6 @@
 package io.tokido.identity.authn;
 
+import io.tokido.identity.claims.ClaimsRequest;
 import org.apiguardian.api.API;
 
 import java.time.Duration;
@@ -21,6 +22,8 @@ import java.util.Set;
  * @param loginHint     who the client expects to log in, or null; untrusted input
  * @param acrValues     requested authentication context classes in preference order; non-null, immutable
  * @param uiLocales     preferred languages in order; non-null, immutable
+ * @param acrRequired   whether the login must reach one of {@code acrValues}; otherwise they are a wish
+ * @param claims        user claims requested in addition to the scopes; non-null
  */
 @API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
 public record AuthorizationRequest(
@@ -34,7 +37,9 @@ public record AuthorizationRequest(
         Duration maxAge,
         String loginHint,
         List<String> acrValues,
-        List<String> uiLocales) {
+        List<String> uiLocales,
+        boolean acrRequired,
+        ClaimsRequest claims) {
 
     public AuthorizationRequest {
         Objects.requireNonNull(clientId, "clientId");
@@ -43,6 +48,15 @@ public record AuthorizationRequest(
         prompts = prompts == null ? Set.of() : Set.copyOf(prompts);
         acrValues = acrValues == null ? List.of() : List.copyOf(acrValues);
         uiLocales = uiLocales == null ? List.of() : List.copyOf(uiLocales);
+        claims = claims == null ? ClaimsRequest.NONE : claims;
+    }
+
+    /** A request without the {@code claims} parameter. */
+    public AuthorizationRequest(String clientId, String redirectUri, Set<String> scopes, String state, String nonce,
+                                String codeChallenge, Set<String> prompts, Duration maxAge, String loginHint,
+                                List<String> acrValues, List<String> uiLocales) {
+        this(clientId, redirectUri, scopes, state, nonce, codeChallenge, prompts, maxAge, loginHint, acrValues,
+                uiLocales, false, ClaimsRequest.NONE);
     }
 
     /** Whether this is an OpenID Connect request (scope {@code openid}) rather than plain OAuth 2.0. */

@@ -14,6 +14,7 @@ import io.tokido.identity.consent.ConsentStore;
 import io.tokido.identity.engine.Events;
 import io.tokido.identity.engine.IdTokenHints;
 import io.tokido.identity.event.IdentityEvent;
+import io.tokido.identity.engine.userinfo.ScopeClaims;
 import io.tokido.identity.engine.util.Hashes;
 import io.tokido.identity.grant.AuthorizationCode;
 import io.tokido.identity.grant.GrantStore;
@@ -38,7 +39,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -60,6 +60,7 @@ public final class AuthorizationEndpoint {
      * @param loginUri       page that renders and accepts the login form
      * @param callbackUri    prefix of where external identity providers return to; the step id follows
      * @param consents       remembered consent, or null to ask every time
+     * @param scopeClaims    which claims a client may ask for
      * @param events         receives login and consent events
      * @param secrets        source of unguessable values
      * @param codeTtl        lifetime of an authorization code
@@ -68,20 +69,22 @@ public final class AuthorizationEndpoint {
      */
     public record Config(URI issuer, URI loginUri, URI callbackUri, ClientStore clients, UserStore users,
                          GrantStore grants, ConsentStore consents, EncryptionKeyStore encryptionKeys, List<AuthnStep> steps,
-                         IdTokenHints hints, Events events, Clock clock, Supplier<String> secrets,
+                         IdTokenHints hints, ScopeClaims scopeClaims, Events events, Clock clock, Supplier<String> secrets,
                          Duration codeTtl, Duration interactionTtl, Duration sessionTtl) {
     }
 
     private final Config config;
     private final RequestParser parser;
+    private final LogoutEndpoint logout;
     private final StateSealer sealer;
     private final Set<String> stepIds;
     private final List<LoginOption> loginOptions;
 
     public AuthorizationEndpoint(Config config) {
         this.config = Objects.requireNonNull(config, "config");
-        this.parser = new RequestParser(config.clients());
+        this.parser = new RequestParser(config.clients(), config.scopeClaims());
         this.sealer = new StateSealer(config.encryptionKeys());
+        this.logout = new LogoutEndpoint(config, sealer, this::openSession);
         Set<String> ids = new HashSet<>();
         for (AuthnStep step : config.steps()) {
             if (!step.id().matches("[A-Za-z0-9_-]+")) {
@@ -104,6 +107,11 @@ public final class AuthorizationEndpoint {
         return stepIds;
     }
 
+    /** Authentication context classes a login can reach. */
+    public List<String> acrValues() {
+        return config.steps().stream().flatMap(step -> step.acrValues().stream()).distinct().sorted().toList();
+    }
+
     /** Handle a request to the authorization endpoint. */
     public AuthorizeResult authorize(Map<String, String> params, Set<String> duplicates, BrowserState browser) {
         return guarded(browser, () -> {
@@ -112,7 +120,7 @@ public final class AuthorizationEndpoint {
             Optional<Authentication> session = openSession(browser.session());
             Interaction interaction = new Interaction(config.secrets().get(),
                     config.clock().instant().plus(config.interactionTtl()), params, Set.of(), Map.of(), null, null, null);
-            if (session.isPresent() && satisfies(session.get(), request, params.get("id_token_hint"))) {
+            if (session.isPresent() && satisfies(session.get(), parsed, params.get("id_token_hint"))) {
                 return finish(interaction, parsed, session.get(), browser.session(), null, false);
             }
             if (request.prompts().contains("none")) {
@@ -121,6 +129,16 @@ public final class AuthorizationEndpoint {
             }
             return run(interaction, Map.of(), false, parsed, browser.session(), false);
         });
+    }
+
+    /**
+     * Handle a request to the end-session endpoint, or the submitted confirmation page.
+     *
+     * @param post whether the parameters came in a form
+     */
+    public AuthorizeResult logout(Map<String, String> params, Set<String> duplicates, boolean post,
+                                  BrowserState browser) {
+        return guarded(browser, () -> logout.handle(params, duplicates, post, browser));
     }
 
     /** Show the page for the login in progress, e.g. after a reload. */
@@ -174,6 +192,8 @@ public final class AuthorizationEndpoint {
         Map<String, Map<String, String>> states = new HashMap<>(interaction.stepState());
         Map<String, String> remaining = input;
         String failure = null;
+        String last = config.steps().stream().map(AuthnStep::id).filter(completed::contains)
+                .reduce((first, second) -> second).orElse(null);
 
         List<AuthnStep> queue = new ArrayList<>(
                 inOrder(external ? interaction.pendingStep() : input.get(LoginOption.FIELD), external));
@@ -201,17 +221,18 @@ public final class AuthorizationEndpoint {
                     skipped.clear();
                     authentication = success.authentication();
                     completed.add(step.id());
+                    last = step.id();
                     states.remove(step.id());
                     remaining = Map.of();
                 }
                 case AuthnResult.Failed failed -> {
-                    loginFailed(request, step, authentication, failed.error());
+                    loginFailed(request, step.id(), authentication, failed.error());
                     failure = failed.error();
                     states.remove(step.id());
                     remaining = Map.of();
                 }
                 case AuthnResult.Deny deny -> {
-                    loginFailed(request, step, authentication, deny.reason());
+                    loginFailed(request, step.id(), authentication, deny.reason());
                     throw new AuthorizeException(OAuthError.ACCESS_DENIED, deny.reason(), request.redirectUri(),
                             request.state());
                 }
@@ -222,7 +243,7 @@ public final class AuthorizationEndpoint {
                 }
                 case AuthnResult.Prompt prompt -> {
                     if (prompt.error() != null) {
-                        loginFailed(request, step, authentication, prompt.error());
+                        loginFailed(request, step.id(), authentication, prompt.error());
                     }
                     states.put(step.id(), prompt.state());
                     BrowserState browser = new BrowserState(session,
@@ -249,10 +270,17 @@ public final class AuthorizationEndpoint {
             throw new IllegalStateException("every AuthnStep was skipped; nobody is authenticated");
         }
         String hint = interaction.params().get("id_token_hint");
-        if (hint != null && config.hints().subject(hint).filter(Predicate.not(authentication.subject()::equals))
-                .isPresent()) {
+        String expected = parsed.subject() != null || hint == null ? parsed.subject()
+                : config.hints().subject(hint).orElse(null);
+        if (expected != null && !expected.equals(authentication.subject())) {
+            loginFailed(request, last, authentication, "different_user");
             throw new AuthorizeException(OAuthError.LOGIN_REQUIRED, "a different user logged in than the client expects",
                     request.redirectUri(), request.state());
+        }
+        if (!reachesAcr(authentication, request)) {
+            loginFailed(request, last, authentication, "unmet_acr");
+            throw new AuthorizeException(OAuthError.UNMET_AUTHENTICATION_REQUIREMENTS,
+                    "the login does not reach the required acr", request.redirectUri(), request.state());
         }
         config.events().publish(new IdentityEvent.LoginSucceeded(config.clock().instant(), request.clientId(),
                 authentication.subject(), authentication.amr()));
@@ -273,8 +301,8 @@ public final class AuthorizationEndpoint {
         return steps;
     }
 
-    private void loginFailed(AuthorizationRequest request, AuthnStep step, Authentication known, String reason) {
-        config.events().publish(new IdentityEvent.LoginFailed(config.clock().instant(), request.clientId(), step.id(),
+    private void loginFailed(AuthorizationRequest request, String step, Authentication known, String reason) {
+        config.events().publish(new IdentityEvent.LoginFailed(config.clock().instant(), request.clientId(), step,
                 known == null ? null : known.subject(), reason));
     }
 
@@ -292,11 +320,13 @@ public final class AuthorizationEndpoint {
                         request.redirectUri(), request.state()));
         Set<String> allowed = config.consents() == null ? Set.of()
                 : config.consents().find(user.subject(), request.clientId()).map(Consent::scopes).orElse(Set.of());
+        Set<String> scopes = config.scopeClaims()
+                .withScopesOf(request.claims(), request.scopes(), allowed, parsed.client());
         boolean ask = request.prompts().contains("consent")
-                || parsed.client().requireConsent() && !allowed.containsAll(request.scopes());
+                || parsed.client().requireConsent() && !allowed.containsAll(scopes);
         if (ask && ("deny".equals(answer) || "allow".equals(answer))) {
             config.events().publish(new IdentityEvent.ConsentAnswered(config.clock().instant(), request.clientId(),
-                    user.subject(), request.scopes(), "allow".equals(answer)));
+                    user.subject(), scopes, "allow".equals(answer)));
         }
         if (ask && "deny".equals(answer)) {
             throw new AuthorizeException(OAuthError.ACCESS_DENIED, "the user denied the request",
@@ -314,13 +344,13 @@ public final class AuthorizationEndpoint {
             }
             return new AuthorizeResult.Page(new InteractionView("consent", config.loginUri().toString(),
                     interaction.csrf(), parsed.client(), request, Map.of("scopes",
-                    request.scopes().stream().sorted().toList(), "username", user.username()), null, List.of()),
+                    scopes.stream().sorted().toList(), "username", user.username()), null, List.of()),
                     browser);
         }
         if (ask && config.consents() != null) {
-            Set<String> scopes = new HashSet<>(allowed);
-            scopes.addAll(request.scopes());
-            config.consents().save(new Consent(user.subject(), request.clientId(), scopes, config.clock().instant()));
+            Set<String> remembered = new HashSet<>(allowed);
+            remembered.addAll(scopes);
+            config.consents().save(new Consent(user.subject(), request.clientId(), remembered, config.clock().instant()));
         }
         return issueCode(request, authentication, new BrowserState(session, null));
     }
@@ -331,7 +361,8 @@ public final class AuthorizationEndpoint {
         Instant now = config.clock().instant();
         config.grants().saveCode(new AuthorizationCode(Hashes.sha256(code), config.secrets().get(),
                 request.clientId(), request.redirectUri(), request.scopes(), request.nonce(),
-                request.codeChallenge(), authentication, now, now.plus(config.codeTtl())));
+                request.codeChallenge(), authentication, now, now.plus(config.codeTtl()),
+                request.claims()));
         Map<String, String> response = new LinkedHashMap<>();
         response.put("code", code);
         response.put("state", request.state());
@@ -339,7 +370,16 @@ public final class AuthorizationEndpoint {
         return new AuthorizeResult.Redirect(append(request.redirectUri(), response), browser);
     }
 
-    private boolean satisfies(Authentication session, AuthorizationRequest request, String idTokenHint) {
+    private static boolean reachesAcr(Authentication authentication, AuthorizationRequest request) {
+        return !request.acrRequired() || authentication.acr() != null
+                && request.acrValues().contains(authentication.acr());
+    }
+
+    private boolean satisfies(Authentication session, RequestParser.Parsed parsed, String idTokenHint) {
+        AuthorizationRequest request = parsed.request();
+        if (!reachesAcr(session, request) || parsed.subject() != null && !parsed.subject().equals(session.subject())) {
+            return false;
+        }
         if (request.prompts().contains("login") || request.prompts().contains("select_account")) {
             return false;
         }
@@ -429,7 +469,7 @@ public final class AuthorizationEndpoint {
     }
 
     /** Append parameters to a redirect URI, keeping its own query. Null values are left out. */
-    private static String append(String uri, Map<String, String> params) {
+    static String append(String uri, Map<String, String> params) {
         StringBuilder out = new StringBuilder(uri);
         char separator = uri.indexOf('?') < 0 ? '?' : '&';
         for (Map.Entry<String, String> e : params.entrySet()) {

@@ -226,6 +226,17 @@ public class TokidoIdentityProperties {
         this.passwordLogin = passwordLogin;
     }
 
+    /** Authentication context class (acr) that a password login has in your policy; none by default. */
+    private String passwordAcr;
+
+    public String getPasswordAcr() {
+        return passwordAcr;
+    }
+
+    public void setPasswordAcr(String passwordAcr) {
+        this.passwordAcr = passwordAcr;
+    }
+
     public String getIssuer() {
         return issuer;
     }

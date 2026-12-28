@@ -85,8 +85,8 @@ public record DiscoveryDocument(
         putIfNotEmpty(m, "token_endpoint_auth_methods_supported", tokenEndpointAuthMethodsSupported);
         m.put("request_uri_parameter_supported", false);
         m.put("request_parameter_supported", false);
-        m.put("claims_parameter_supported", false);
         additionalMetadata.forEach(m::putIfAbsent);
+        m.putIfAbsent("claims_parameter_supported", false);
         return m;
     }
 

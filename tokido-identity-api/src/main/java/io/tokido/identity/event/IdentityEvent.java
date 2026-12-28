@@ -36,7 +36,8 @@ public interface IdentityEvent {
      *
      * @param step    id of the {@link io.tokido.identity.authn.AuthnStep}
      * @param subject the user if an earlier step had already identified them, else null
-     * @param reason  the step's error code or reason
+     * @param reason  the step's error code or reason; {@code different_user} or {@code unmet_acr} if the login worked
+     *                but is not the one the client demanded
      */
     record LoginFailed(Instant at, String clientId, String step, String subject, String reason)
             implements IdentityEvent {
@@ -53,6 +54,18 @@ public interface IdentityEvent {
             require(at, clientId);
             Objects.requireNonNull(subject, "subject");
             scopes = Set.copyOf(scopes);
+        }
+    }
+
+    /**
+     * A user ended their login session. Refresh tokens of the session keep working until they are revoked.
+     *
+     * @param clientId the client that asked for it, or null if it did not say
+     */
+    record LoggedOut(Instant at, String clientId, String subject) implements IdentityEvent {
+        public LoggedOut {
+            Objects.requireNonNull(at, "at");
+            Objects.requireNonNull(subject, "subject");
         }
     }
 
