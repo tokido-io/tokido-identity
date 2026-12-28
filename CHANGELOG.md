@@ -3,6 +3,17 @@
 All notable changes to `tokido-identity-*`. The project follows a single SemVer line; during `0.x`,
 minor versions may contain breaking changes, which are listed under **Breaking**.
 
+## 0.6.0 — 2026-12-28
+
+### Added
+- `EventListener` receives login, consent, token and token-theft events.
+- `IdentityEngine.builder().register(...)` adds grants, login steps, claims enrichers and listeners to the defaults.
+- Spring Boot: `GrantHandler` and `EventListener` beans are picked up. The example has a custom grant and an audit log.
+
+### Breaking
+- Spring Boot: `GrantHandler` beans, ignored before, are now registered. One for a built-in grant type fails at startup.
+- `TokenEndpoint`, `UserTokens` and `AuthorizationEndpoint.Config` take an `Events`.
+
 ## 0.5.0 — 2026-12-28
 
 ### Added

@@ -2,7 +2,9 @@ package io.tokido.identity.engine.grant;
 
 import io.tokido.identity.authn.Authentication;
 import io.tokido.identity.client.RegisteredClient;
+import io.tokido.identity.engine.Events;
 import io.tokido.identity.engine.util.Hashes;
+import io.tokido.identity.event.IdentityEvent;
 import io.tokido.identity.grant.AccessTokenRequest;
 import io.tokido.identity.grant.GrantStore;
 import io.tokido.identity.grant.IdTokenRequest;
@@ -25,8 +27,11 @@ public final class UserTokens {
     private final Supplier<String> secretSource;
     private final Duration refreshTokenTtl;
 
+    private final Events events;
+
     /** @param refreshTokenTtl how long after the login refresh tokens work, counted from the first one */
-    public UserTokens(GrantStore grants, Supplier<String> secretSource, Duration refreshTokenTtl) {
+    public UserTokens(GrantStore grants, Supplier<String> secretSource, Duration refreshTokenTtl, Events events) {
+        this.events = Objects.requireNonNull(events, "events");
         this.grants = Objects.requireNonNull(grants, "grants");
         this.secretSource = Objects.requireNonNull(secretSource, "secretSource");
         this.refreshTokenTtl = Objects.requireNonNull(refreshTokenTtl, "refreshTokenTtl");
@@ -37,6 +42,12 @@ public final class UserTokens {
 
     Instant refreshExpiry(Instant now) {
         return now.plus(refreshTokenTtl);
+    }
+
+    /** A single-use credential came back: end the login it belongs to. */
+    void reused(String grantId, String clientId, String subject, String grantType, Instant now) {
+        grants.revokeGrant(grantId, now);
+        events.publish(new IdentityEvent.ReuseDetected(now, clientId, subject, grantId, grantType));
     }
 
     /**

@@ -27,9 +27,10 @@ configure-and-run product like Keycloak.
 | Pluggable login steps (`AuthnStep`) and pages (`InteractionRenderer`) | 0.3 |
 | Refresh tokens with rotation and reuse detection | 0.4 |
 | Consent for third-party clients | 0.5 |
+| Security events (`EventListener`) and custom grants as beans | 0.6 |
 
 Every module of the OpenID Foundation's Basic OP test plan completes without a failure
-([results](docs/conformance.md)). The project is not certified yet. Next: events and plugin registration; see the
+([results](docs/conformance.md)). The project is not certified yet. Next: introspection and revocation; see the
 [roadmap](docs/ROADMAP.md).
 
 ## Modules

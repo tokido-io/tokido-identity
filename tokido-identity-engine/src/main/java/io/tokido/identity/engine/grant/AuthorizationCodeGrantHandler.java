@@ -86,7 +86,8 @@ public final class AuthorizationCodeGrantHandler implements GrantHandler {
             case Redemption.Redeemed<AuthorizationCode>(AuthorizationCode code) -> code;
             case Redemption.Replayed<AuthorizationCode>(AuthorizationCode code) -> {
                 if (code.clientId().equals(client.clientId())) {
-                    grants.revokeGrant(code.grantId(), now);
+                    tokens.reused(code.grantId(), client.clientId(), code.authentication().subject(),
+                            GRANT_TYPE, now);
                 }
                 throw invalidGrant();
             }

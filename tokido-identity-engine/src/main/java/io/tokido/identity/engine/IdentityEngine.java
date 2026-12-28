@@ -24,6 +24,7 @@ import io.tokido.identity.engine.userinfo.ScopeClaims;
 import io.tokido.identity.engine.userinfo.UserInfoEndpoint;
 import io.tokido.identity.engine.userinfo.UserInfoResult;
 import io.tokido.identity.engine.util.RandomTokens;
+import io.tokido.identity.event.EventListener;
 import io.tokido.identity.grant.GrantHandler;
 import io.tokido.identity.grant.GrantStore;
 import io.tokido.identity.grant.TokenMinter;
@@ -169,6 +170,9 @@ public final class IdentityEngine {
         private ClientStore clientStore;
         private SecretHasher secretHasher;
         private List<GrantHandler> grantHandlers;
+        private final List<GrantHandler> extraGrantHandlers = new ArrayList<>();
+        private final List<AuthnStep> extraAuthnSteps = new ArrayList<>();
+        private final List<EventListener> eventListeners = new ArrayList<>();
         private List<ClaimsEnricher> claimsEnrichers = List.of();
         private Duration accessTokenTtl = Duration.ofHours(1);
         private Set<String> tokenAudiences;
@@ -223,6 +227,33 @@ public final class IdentityEngine {
             return this;
         }
 
+        /** Add a grant type to the built-in ones. */
+        public Builder register(GrantHandler grantHandler) {
+            extraGrantHandlers.add(Objects.requireNonNull(grantHandler, "grantHandler"));
+            return this;
+        }
+
+        /** Add a login step after the existing ones. */
+        public Builder register(AuthnStep authnStep) {
+            extraAuthnSteps.add(Objects.requireNonNull(authnStep, "authnStep"));
+            return this;
+        }
+
+        /** Add a claims enricher after the existing ones. */
+        public Builder register(ClaimsEnricher claimsEnricher) {
+            List<ClaimsEnricher> all = new ArrayList<>(claimsEnrichers);
+            all.add(Objects.requireNonNull(claimsEnricher, "claimsEnricher"));
+            claimsEnrichers = List.copyOf(all);
+            return this;
+        }
+
+        /** Add an event listener after the existing ones. */
+        public Builder register(EventListener eventListener) {
+            eventListeners.add(Objects.requireNonNull(eventListener, "eventListener"));
+            return this;
+        }
+
+        /** Replace the built-in grant types. To add one, use {@link #register(GrantHandler)}. */
         public Builder grantHandlers(List<GrantHandler> grantHandlers) {
             this.grantHandlers = grantHandlers;
             return this;
@@ -344,17 +375,19 @@ public final class IdentityEngine {
                         + (grantStore == null ? " grantStore" : "")
                         + (encryptionKeyStore == null ? " encryptionKeyStore" : ""));
             }
+            Events events = new Events(eventListeners);
             List<GrantHandler> handlers = new ArrayList<>();
             if (grantHandlers != null) {
                 handlers.addAll(grantHandlers);
             } else {
                 handlers.add(new ClientCredentialsGrantHandler());
                 if (interactive) {
-                    UserTokens userTokens = new UserTokens(grantStore, secretSource, refreshTokenTtl);
+                    UserTokens userTokens = new UserTokens(grantStore, secretSource, refreshTokenTtl, events);
                     handlers.add(new AuthorizationCodeGrantHandler(grantStore, userStore, userTokens, clock));
                     handlers.add(new RefreshTokenGrantHandler(grantStore, userStore, userTokens, clock));
                 }
             }
+            handlers.addAll(extraGrantHandlers);
             Set<String> audiences = tokenAudiences == null
                     ? Set.of(config.issuer().toString())
                     : Set.copyOf(tokenAudiences);
@@ -363,7 +396,7 @@ public final class IdentityEngine {
                     accessTokenTtl, idTokenTtl, audiences, jtiSource, claimsEnrichers);
             ClientAuthenticator authenticator = new ClientAuthenticator(clientStore, secretHasher);
             GrantRegistry registry = new GrantRegistry(handlers);
-            TokenEndpoint endpoint = new TokenEndpoint(authenticator, registry, minter);
+            TokenEndpoint endpoint = new TokenEndpoint(authenticator, registry, minter, events, clock);
 
             List<String> grantTypes = List.copyOf(registry.grantTypes());
             Set<ClientAuthenticationMethod> methods = tokenEndpointAuthMethods != null ? tokenEndpointAuthMethods
@@ -380,17 +413,18 @@ public final class IdentityEngine {
             UserInfoEndpoint userInfo = new UserInfoEndpoint(config.issuer(),
                     new OwnTokens(config.issuer(), keyStore), grantStore, userStore, userClaims, clock);
             return new IdentityEngine(config, keyStore, clock, endpoint, grantTypes, authMethods,
-                    authorizationEndpoint(), userInfo, userClaims);
+                    authorizationEndpoint(events), userInfo, userClaims);
         }
 
-        private AuthorizationEndpoint authorizationEndpoint() {
-            List<AuthnStep> steps = authnSteps != null ? authnSteps : List.of(new PasswordAuthnStep(userStore,
-                    passwordHasher != null ? passwordHasher : new Pbkdf2PasswordHasher()));
+        private AuthorizationEndpoint authorizationEndpoint(Events events) {
+            List<AuthnStep> steps = new ArrayList<>(authnSteps != null ? authnSteps : List.of(new PasswordAuthnStep(userStore,
+                    passwordHasher != null ? passwordHasher : new Pbkdf2PasswordHasher())));
+            steps.addAll(extraAuthnSteps);
             return new AuthorizationEndpoint(new AuthorizationEndpoint.Config(config.issuer(),
                     Discovery.endpoint(config.issuer(), "login"),
                     Discovery.endpoint(config.issuer(), "login/callback"),
-                    clientStore, userStore, grantStore, consentStore, encryptionKeyStore, steps,
-                    new IdTokenHints(config.issuer(), keyStore), clock, secretSource,
+                    clientStore, userStore, grantStore, consentStore, encryptionKeyStore, List.copyOf(steps),
+                    new IdTokenHints(config.issuer(), keyStore), events, clock, secretSource,
                     codeTtl, interactionTtl, sessionTtl));
         }
     }

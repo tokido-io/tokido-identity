@@ -1,7 +1,7 @@
 # Extension points
 
-Plugins are ordinary objects. In Spring Boot, declare them as beans; otherwise pass them to
-`IdentityEngine.builder()`.
+Plugins are ordinary objects. In Spring Boot, declare them as beans (`@Order` sets their order); otherwise pass them to
+`IdentityEngine.builder().register(...)`.
 
 ## ClaimsEnricher
 
@@ -17,9 +17,30 @@ ClaimsEnricher tenantClaim() {
 
 ## GrantHandler
 
-Implements a grant type. Built-in grants use the same interface. Signal protocol errors by throwing
-`OAuthException`. Pass handlers to `IdentityEngine.builder().grantHandlers(...)`; the list replaces the
-built-in one, so include `new ClientCredentialsGrantHandler()` if you still want it.
+Adds a grant type to the built-in ones, which use the same interface. Signal protocol errors by throwing
+`OAuthException`, and check that the client may use the grant. The example application has a complete one:
+[`ApiKeyGrantHandler`](https://github.com/tokido-io/tokido-identity/blob/main/examples/idp-spring/src/main/java/io/tokido/identity/example/ApiKeyGrantHandler.java).
+
+To drop built-in grants, use the engine builder's `grantHandlers(...)`, which replaces the whole list.
+
+## EventListener
+
+Receives logins, failed logins, consent answers, issued and refused tokens, and detected token theft. Use it for audit
+logs, metrics and alerts. Events never contain tokens or passwords.
+
+```java
+@Bean
+EventListener alertOnTheft(Alerts alerts) {
+    return event -> {
+        if (event instanceof IdentityEvent.ReuseDetected theft) {
+            alerts.send("Token reuse for user " + theft.subject());
+        }
+    };
+}
+```
+
+Listeners run on the request thread, so hand slow work to another thread. If one fails, the error is logged and the
+request continues.
 
 ## AuthnStep and InteractionRenderer
 
@@ -27,6 +48,6 @@ A login step and the pages it shows; see [User login](login.md#your-own-login-st
 
 ## Storage
 
-`ClientStore`, `KeyStore`, `UserStore`, `GrantStore` and `EncryptionKeyStore` are the storage interfaces.
+`ClientStore`, `KeyStore`, `UserStore`, `GrantStore`, `ConsentStore` and `EncryptionKeyStore` are the storage interfaces.
 `tokido-identity-test` ships a contract test for each, e.g. `GrantStoreContract`: extend it in your tests to check your
 implementation.

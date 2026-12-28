@@ -30,6 +30,21 @@ class IdpApplicationTest {
     }
 
     @Test
+    void custom_grant_works_like_a_built_in_one() throws Exception {
+        String basic = "Basic " + Base64.getEncoder()
+                .encodeToString("demo-client:demo-secret".getBytes(StandardCharsets.UTF_8));
+        mvc.perform(get("/.well-known/openid-configuration"))
+                .andExpect(jsonPath("$.grant_types_supported").value(org.hamcrest.Matchers.hasItem("urn:example:api-key")));
+        String token = com.jayway.jsonpath.JsonPath.read(mvc.perform(post("/token").header("Authorization", basic)
+                        .param("grant_type", "urn:example:api-key").param("api_key", "demo-api-key"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.access_token");
+        org.assertj.core.api.Assertions.assertThat(new String(Base64.getUrlDecoder().decode(token.split("[.]")[1]),
+                StandardCharsets.UTF_8)).contains("\"sub\":\"customer-42\"");
+        mvc.perform(post("/token").header("Authorization", basic).param("grant_type", "urn:example:api-key")
+                .param("api_key", "wrong")).andExpect(jsonPath("$.error").value("invalid_grant"));
+    }
+
+    @Test
     void demo_client_receives_a_signed_scoped_token() throws Exception {
         String basic = "Basic " + Base64.getEncoder()
                 .encodeToString("demo-client:demo-secret".getBytes(StandardCharsets.UTF_8));

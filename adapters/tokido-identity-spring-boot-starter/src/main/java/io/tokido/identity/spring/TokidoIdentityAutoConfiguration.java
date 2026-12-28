@@ -16,6 +16,8 @@ import io.tokido.identity.engine.authn.PasswordAuthnStep;
 import io.tokido.identity.engine.authn.Pbkdf2PasswordHasher;
 import io.tokido.identity.engine.client.Pbkdf2SecretHasher;
 import io.tokido.identity.engine.signing.NimbusTokenSigner;
+import io.tokido.identity.event.EventListener;
+import io.tokido.identity.grant.GrantHandler;
 import io.tokido.identity.grant.GrantStore;
 import io.tokido.identity.http.DefaultInteractionRenderer;
 import io.tokido.identity.http.InteractionRenderer;
@@ -178,6 +180,8 @@ public class TokidoIdentityAutoConfiguration {
                                                ObjectProvider<ConsentStore> consentStore,
                                                ObjectProvider<EncryptionKeyStore> encryptionKeyStore,
                                                ObjectProvider<AuthnStep> authnSteps,
+                                               ObjectProvider<GrantHandler> grantHandlers,
+                                               ObjectProvider<EventListener> eventListeners,
                                                Clock clock) {
         if (props.getIssuer() == null || props.getIssuer().isBlank()) {
             throw new IllegalStateException("tokido.identity.issuer is required");
@@ -205,6 +209,8 @@ public class TokidoIdentityAutoConfiguration {
                 .secretHasher(secretHasher)
                 .accessTokenTtl(props.getAccessTokenTtl())
                 .claimsEnrichers(claimsEnrichers.orderedStream().toList());
+        grantHandlers.orderedStream().forEach(builder::register);
+        eventListeners.orderedStream().forEach(builder::register);
         if (props.getTokenAudience() != null && !props.getTokenAudience().isBlank()) {
             builder.tokenAudiences(Set.of(props.getTokenAudience()));
         }

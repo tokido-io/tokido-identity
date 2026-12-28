@@ -11,7 +11,9 @@ import io.tokido.identity.client.ClientStore;
 import io.tokido.identity.client.RegisteredClient;
 import io.tokido.identity.consent.Consent;
 import io.tokido.identity.consent.ConsentStore;
+import io.tokido.identity.engine.Events;
 import io.tokido.identity.engine.IdTokenHints;
+import io.tokido.identity.event.IdentityEvent;
 import io.tokido.identity.engine.util.Hashes;
 import io.tokido.identity.grant.AuthorizationCode;
 import io.tokido.identity.grant.GrantStore;
@@ -56,6 +58,7 @@ public final class AuthorizationEndpoint {
      * @param loginUri       page that renders and accepts the login form
      * @param callbackUri    where external identity providers return to
      * @param consents       remembered consent, or null to ask every time
+     * @param events         receives login and consent events
      * @param secrets        source of unguessable values
      * @param codeTtl        lifetime of an authorization code
      * @param interactionTtl time the user has to log in
@@ -63,7 +66,7 @@ public final class AuthorizationEndpoint {
      */
     public record Config(URI issuer, URI loginUri, URI callbackUri, ClientStore clients, UserStore users,
                          GrantStore grants, ConsentStore consents, EncryptionKeyStore encryptionKeys, List<AuthnStep> steps,
-                         IdTokenHints hints, Clock clock, Supplier<String> secrets,
+                         IdTokenHints hints, Events events, Clock clock, Supplier<String> secrets,
                          Duration codeTtl, Duration interactionTtl, Duration sessionTtl) {
     }
 
@@ -167,14 +170,20 @@ public final class AuthorizationEndpoint {
                     states.remove(step.id());
                     remaining = Map.of();
                 }
-                case AuthnResult.Deny deny -> throw new AuthorizeException(OAuthError.ACCESS_DENIED, deny.reason(),
-                        request.redirectUri(), request.state());
+                case AuthnResult.Deny deny -> {
+                    loginFailed(request, step, authentication, deny.reason());
+                    throw new AuthorizeException(OAuthError.ACCESS_DENIED, deny.reason(), request.redirectUri(),
+                            request.state());
+                }
                 case AuthnResult.Redirect redirect -> {
                     states.put(step.id(), redirect.state());
                     return new AuthorizeResult.Redirect(redirect.location().toString(), new BrowserState(session,
                             seal(interaction, completed, states, step.id(), authentication, request)));
                 }
                 case AuthnResult.Prompt prompt -> {
+                    if (prompt.error() != null) {
+                        loginFailed(request, step, authentication, prompt.error());
+                    }
                     states.put(step.id(), prompt.state());
                     BrowserState browser = new BrowserState(session,
                             seal(interaction, completed, states, null, authentication, request));
@@ -196,7 +205,14 @@ public final class AuthorizationEndpoint {
             throw new AuthorizeException(OAuthError.LOGIN_REQUIRED, "a different user logged in than the client expects",
                     request.redirectUri(), request.state());
         }
+        config.events().publish(new IdentityEvent.LoginSucceeded(config.clock().instant(), request.clientId(),
+                authentication.subject(), authentication.amr()));
         return finish(interaction, parsed, authentication, sealSession(authentication), null, onLoginPage);
+    }
+
+    private void loginFailed(AuthorizationRequest request, AuthnStep step, Authentication known, String reason) {
+        config.events().publish(new IdentityEvent.LoginFailed(config.clock().instant(), request.clientId(), step.id(),
+                known == null ? null : known.subject(), reason));
     }
 
     /**
@@ -215,6 +231,10 @@ public final class AuthorizationEndpoint {
                 : config.consents().find(user.subject(), request.clientId()).map(Consent::scopes).orElse(Set.of());
         boolean ask = request.prompts().contains("consent")
                 || parsed.client().requireConsent() && !allowed.containsAll(request.scopes());
+        if (ask && ("deny".equals(answer) || "allow".equals(answer))) {
+            config.events().publish(new IdentityEvent.ConsentAnswered(config.clock().instant(), request.clientId(),
+                    user.subject(), request.scopes(), "allow".equals(answer)));
+        }
         if (ask && "deny".equals(answer)) {
             throw new AuthorizeException(OAuthError.ACCESS_DENIED, "the user denied the request",
                     request.redirectUri(), request.state());

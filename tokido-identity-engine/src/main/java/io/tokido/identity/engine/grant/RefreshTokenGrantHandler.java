@@ -80,7 +80,8 @@ public final class RefreshTokenGrantHandler implements GrantHandler {
             case Redemption.Redeemed<RefreshToken>(RefreshToken token) -> token;
             case Redemption.Replayed<RefreshToken>(RefreshToken token) -> {
                 if (token.clientId().equals(client.clientId())) {
-                    grants.revokeGrant(token.grantId(), now);
+                    tokens.reused(token.grantId(), client.clientId(), token.authentication().subject(),
+                            GRANT_TYPE, now);
                 }
                 throw invalidGrant();
             }

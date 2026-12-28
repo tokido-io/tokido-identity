@@ -23,7 +23,7 @@ public class ExampleClientConfig {
         store.register(
                 "demo-client",
                 "demo-secret",
-                Set.of("client_credentials"),
+                Set.of("client_credentials", ApiKeyGrantHandler.GRANT_TYPE),
                 Set.of("read", "write"),
                 Set.of(ClientAuthenticationMethod.CLIENT_SECRET_BASIC,
                         ClientAuthenticationMethod.CLIENT_SECRET_POST));
