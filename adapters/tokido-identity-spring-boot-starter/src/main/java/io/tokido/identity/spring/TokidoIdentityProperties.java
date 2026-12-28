@@ -3,6 +3,9 @@ package io.tokido.identity.spring;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
 
 /** Configuration for the Tokido Identity starter. */
 @ConfigurationProperties(prefix = "tokido.identity")
@@ -34,6 +37,17 @@ public class TokidoIdentityProperties {
 
     /** Whether to register the built-in password login when a UserStore bean exists. */
     private boolean passwordLogin = true;
+
+    /** User claims released by custom scopes, e.g. {@code scope-claims.roles=groups,department}. */
+    private Map<String, Set<String>> scopeClaims = new LinkedHashMap<>();
+
+    public Map<String, Set<String>> getScopeClaims() {
+        return scopeClaims;
+    }
+
+    public void setScopeClaims(Map<String, Set<String>> scopeClaims) {
+        this.scopeClaims = scopeClaims;
+    }
 
     public Duration getIdTokenTtl() {
         return idTokenTtl;

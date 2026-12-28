@@ -4,6 +4,7 @@ import com.nimbusds.jose.JWSObject;
 import com.nimbusds.jwt.JWTClaimsSet;
 import io.tokido.identity.authn.InteractionView;
 import io.tokido.identity.engine.grant.TokenResult;
+import io.tokido.identity.engine.userinfo.UserInfoResult;
 import io.tokido.identity.engine.util.Hashes;
 import io.tokido.identity.grant.OAuthError;
 import io.tokido.identity.grant.TokenResponse;
@@ -248,10 +249,72 @@ class LoginFlowTest {
         assertThat(Flow.redirectParams(flow.authorize(Flow.request("prompt", "none")))).containsKey("code");
     }
 
+    private UserInfoResult userInfo(TokenResponse tokens) {
+        return flow.engine.userInfo(tokens.accessToken());
+    }
+
+    private void assertInvalidToken(String token) {
+        assertThat(flow.engine.userInfo(token)).isInstanceOfSatisfying(UserInfoResult.Error.class,
+                e -> assertThat(e.error()).isEqualTo(OAuthError.INVALID_TOKEN));
+    }
+
+    @Test
+    void userinfo_releases_the_claims_of_granted_scopes_only() {
+        flow.users.save(new User("sub-alice", "alice", flow.passwords.hash("wonderland"), true, Map.of(
+                "sub", "spoofed", "email", "a@example.com", "email_verified", false, "name", "Alice")));
+        TokenResponse tokens = success(flow.exchange(flow.login(Flow.request("scope", "openid email")).get("code")));
+        assertThat(((UserInfoResult.Success) userInfo(tokens)).claims()).containsExactlyInAnyOrderEntriesOf(Map.of(
+                "sub", "sub-alice", "email", "a@example.com", "email_verified", false));
+    }
+
+    @Test
+    void custom_scope_releases_custom_claims() {
+        Flow custom = new Flow(b -> b.scopeClaims(Map.of("read", java.util.Set.of("groups"))));
+        custom.users.save(new User("sub-alice", "alice", custom.passwords.hash("wonderland"), true,
+                Map.of("groups", java.util.List.of("admin"))));
+        TokenResponse tokens = success(custom.exchange(custom.login(Flow.request("scope", "openid read")).get("code")));
+        assertThat(((UserInfoResult.Success) custom.engine.userInfo(tokens.accessToken())).claims())
+                .containsEntry("groups", java.util.List.of("admin"));
+        assertThat(custom.engine.discovery().claimsSupported()).contains("groups");
+    }
+
+    @Test
+    void userinfo_rejects_tokens_that_are_not_live_access_tokens_of_a_user() {
+        String code = flow.login(Flow.request()).get("code");
+        TokenResponse tokens = success(flow.exchange(code));
+        assertInvalidToken(tokens.idToken());
+        assertInvalidToken(new Flow().login(Flow.request()).get("code"));
+        assertInvalidToken(tokens.accessToken().substring(0, tokens.accessToken().length() - 6) + "AAAAAA");
+        // Replaying the code revokes the token.
+        flow.exchange(code);
+        assertInvalidToken(tokens.accessToken());
+
+        TokenResponse fresh = success(flow.exchange(code()));
+        assertThat(userInfo(fresh)).isInstanceOf(UserInfoResult.Success.class);
+        flow.clock.advance(Duration.ofHours(1));
+        assertInvalidToken(fresh.accessToken());
+
+        TokenResponse disabled = success(flow.exchange(code()));
+        flow.users.save(new User("sub-alice", "alice", null, false, Map.of()));
+        assertInvalidToken(disabled.accessToken());
+    }
+
+    @Test
+    void userinfo_rejects_tokens_of_a_client_acting_for_itself() {
+        Flow machines = new Flow(b -> { });
+        machines.clients.registerHashed(io.tokido.identity.client.RegisteredClient.builder("m").secretHash("stub:s")
+                .grantTypes("client_credentials").scopes("openid").build());
+        TokenResponse tokens = success(machines.engine.token(null, Map.of("grant_type", "client_credentials",
+                "client_id", "m", "client_secret", "s", "scope", "openid")));
+        assertThat(machines.engine.userInfo(tokens.accessToken())).isInstanceOf(UserInfoResult.Error.class);
+    }
+
     @Test
     void discovery_advertises_the_flow() {
         assertThat(flow.engine.discoveryJson()).contains("\"code_challenge_methods_supported\":[\"S256\"]",
                 "\"authorization_code\"", "\"authorization_response_iss_parameter_supported\":true", "\"none\"");
+        assertThat(flow.engine.discovery().scopesSupported())
+                .containsExactly("openid", "address", "email", "phone", "profile");
     }
 
     @Test

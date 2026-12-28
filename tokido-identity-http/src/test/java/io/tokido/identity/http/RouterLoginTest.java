@@ -44,10 +44,10 @@ class RouterLoginTest {
         Clock clock = Fixtures.fixedClock();
         Pbkdf2PasswordHasher passwords = new Pbkdf2PasswordHasher(1000);
         InMemoryUserStore users = new InMemoryUserStore(passwords);
-        users.register("sub-1", "alice", "wonderland", Map.of());
+        users.register("sub-1", "alice", "wonderland", Map.of("email", "alice@example.com", "name", "Alice"));
         InMemoryClientStore clients = new InMemoryClientStore(Fixtures.stubSecretHasher());
         clients.registerHashed(RegisteredClient.builder("spa").clientName("<b>App</b>")
-                .redirectUris("https://app.example.com/cb").grantTypes("authorization_code").scopes("openid").build());
+                .redirectUris("https://app.example.com/cb").grantTypes("authorization_code").scopes("openid", "email", "read").build());
         return new Router(IdentityEngine.builder().discoveryConfig(new DiscoveryConfig(URI.create(issuer)))
                 .keyStore(Fixtures.singleKeyStore(Fixtures.rsaSigningKey("k"))).clock(clock)
                 .tokenSigner(new NimbusTokenSigner()).clientStore(clients).secretHasher(Fixtures.stubSecretHasher())
@@ -111,6 +111,67 @@ class RouterLoginTest {
         assertThat(tokens.body()).contains("\"id_token\":\"ey").doesNotContain("refresh_token");
     }
 
+    /** Log in and return an access token with the given scope. */
+    private String accessToken(String scope) {
+        Map<String, String> params = new HashMap<>(AUTHORIZE);
+        params.put("scope", scope);
+        send("GET", "/authorize", params);
+        String location = send("POST", "/login", Map.of("_csrf", csrf(send("GET", "/login", Map.of()).body()),
+                "username", "alice", "password", "wonderland")).headers().get("Location");
+        String body = send("POST", "/token", Map.of("grant_type", "authorization_code", "client_id", "spa",
+                "code", location.replaceAll(".*code=([^&]+).*", "$1"), "redirect_uri", "https://app.example.com/cb",
+                "code_verifier", VERIFIER)).body();
+        return body.replaceAll(".*\"access_token\":\"([^\"]+)\".*", "$1");
+    }
+
+    private HttpResponse userInfo(String method, String authorization, Map<String, String> form) {
+        return router.route(new HttpRequest(method, "/userinfo",
+                authorization == null ? Map.of() : Map.of("authorization", authorization), form));
+    }
+
+    @Test
+    void userinfo_takes_the_token_from_header_or_body() {
+        String token = accessToken("openid email");
+        String expected = "{\"sub\":\"sub-1\",\"email\":\"alice@example.com\"}";
+        assertThat(userInfo("GET", "Bearer " + token, Map.of()).body()).isEqualTo(expected);
+        assertThat(userInfo("POST", "bearer " + token, Map.of()).body()).isEqualTo(expected);
+        HttpResponse r = userInfo("POST", null, Map.of("access_token", token));
+        assertThat(r.body()).isEqualTo(expected);
+        assertThat(r.headers()).containsEntry("Cache-Control", "no-store");
+        assertThat(userInfo("PUT", null, Map.of()).status()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
+    }
+
+    @Test
+    void userinfo_errors_follow_rfc_6750() {
+        HttpResponse none = userInfo("GET", "Basic abc", Map.of());
+        assertThat(none.status()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(none.headers()).containsEntry("WWW-Authenticate", "Bearer");
+        HttpResponse bad = userInfo("GET", "Bearer nope", Map.of());
+        assertThat(bad.status()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(bad.headers().get("WWW-Authenticate")).startsWith("Bearer error=\"invalid_token\"");
+        assertThat(userInfo("POST", "Bearer a", Map.of("access_token", "a")).status()).isEqualTo(HttpStatus.BAD_REQUEST);
+        // A token for another audience is not even ours to judge; without "openid" the default audience is ours.
+        HttpResponse scope = userInfo("GET", "Bearer " + accessToken("read"), Map.of());
+        assertThat(scope.status()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(scope.headers().get("WWW-Authenticate")).contains("insufficient_scope", "scope=\"openid\"");
+    }
+
+    @Test
+    void scripts_of_any_origin_may_call_the_cookieless_endpoints_only() {
+        for (String path : List.of("/token", "/userinfo", "/jwks", "/.well-known/openid-configuration")) {
+            HttpResponse preflight = router.route(new HttpRequest("OPTIONS", path));
+            assertThat(preflight.status()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(preflight.headers()).containsEntry("Access-Control-Allow-Origin", "*")
+                    .doesNotContainKey("Access-Control-Allow-Credentials");
+            assertThat(router.route(new HttpRequest("GET", path)).headers())
+                    .containsEntry("Access-Control-Allow-Origin", "*");
+        }
+        for (String path : List.of("/authorize", "/login")) {
+            assertThat(router.route(new HttpRequest("GET", path)).headers())
+                    .doesNotContainKey("Access-Control-Allow-Origin");
+        }
+    }
+
     @Test
     void authorize_accepts_a_form_post() {
         assertThat(send("POST", "/authorize", AUTHORIZE).status()).isEqualTo(HttpStatus.SEE_OTHER);
@@ -150,7 +211,7 @@ class RouterLoginTest {
 
     @Test
     void every_advertised_path_is_routed() {
-        for (String path : Router.paths()) {
+        for (String path : router.paths()) {
             assertThat(router.route(new HttpRequest("GET", path)).status()).isNotEqualTo(HttpStatus.NOT_FOUND);
         }
     }

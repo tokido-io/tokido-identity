@@ -23,6 +23,7 @@ import io.tokido.identity.key.KeyStore;
 import io.tokido.identity.signing.TokenSigner;
 import io.tokido.identity.user.PasswordHasher;
 import io.tokido.identity.user.UserStore;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -31,9 +32,15 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.servlet.HandlerExecutionChain;
+import org.springframework.web.servlet.HandlerMapping;
+import org.springframework.web.servlet.handler.SimpleUrlHandlerMapping;
 
 import java.net.URI;
 import java.time.Clock;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -203,7 +210,8 @@ public class TokidoIdentityAutoConfiguration {
                     .idTokenTtl(props.getIdTokenTtl())
                     .codeTtl(props.getCodeTtl())
                     .interactionTtl(props.getInteractionTtl())
-                    .sessionTtl(props.getSessionTtl());
+                    .sessionTtl(props.getSessionTtl())
+                    .scopeClaims(props.getScopeClaims());
         }
         return builder.build();
     }
@@ -226,5 +234,24 @@ public class TokidoIdentityAutoConfiguration {
     @ConditionalOnMissingBean
     public TokidoIdentityController tokidoIdentityController(Router router) {
         return new TokidoIdentityController(router);
+    }
+
+    /**
+     * Maps the endpoints. They are not annotated controller methods because the paths depend on what is configured
+     * (an application without interactive login keeps {@code /login} for itself), and because the router answers
+     * CORS preflights that Spring would otherwise reject.
+     */
+    @Bean
+    public HandlerMapping tokidoHandlerMapping(Router router, TokidoIdentityController controller) {
+        Map<String, Object> routes = new LinkedHashMap<>();
+        router.paths().forEach(path -> routes.put(path, controller));
+        return new SimpleUrlHandlerMapping(routes, -1) {
+            @Override
+            protected HandlerExecutionChain getCorsHandlerExecutionChain(HttpServletRequest request,
+                                                                         HandlerExecutionChain chain,
+                                                                         CorsConfiguration config) {
+                return chain;
+            }
+        };
     }
 }

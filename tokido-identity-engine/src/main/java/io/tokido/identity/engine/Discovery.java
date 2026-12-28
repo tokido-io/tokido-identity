@@ -1,6 +1,7 @@
 package io.tokido.identity.engine;
 
 import io.tokido.identity.config.DiscoveryConfig;
+import io.tokido.identity.engine.userinfo.ScopeClaims;
 import io.tokido.identity.key.KeyStore;
 import io.tokido.identity.key.VerificationKey;
 import io.tokido.identity.protocol.DiscoveryDocument;
@@ -8,6 +9,7 @@ import io.tokido.identity.protocol.DiscoveryDocument;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /** Builds the {@link DiscoveryDocument} from issuer config and the key store. */
 public final class Discovery {
@@ -17,6 +19,9 @@ public final class Discovery {
     private static final List<String> SCOPES_BASELINE =
             List.of("openid", "profile", "email");
 
+    private static final List<String> TOKEN_CLAIMS =
+            List.of("sub", "iss", "aud", "exp", "iat", "auth_time", "nonce", "acr", "amr", "at_hash");
+
     private Discovery() {
     }
 
@@ -24,18 +29,20 @@ public final class Discovery {
     public static DiscoveryDocument build(DiscoveryConfig config, KeyStore store,
                                           List<String> grantTypesSupported,
                                           List<String> tokenEndpointAuthMethodsSupported) {
-        return build(config, store, grantTypesSupported, tokenEndpointAuthMethodsSupported, false);
+        return build(config, store, grantTypesSupported, tokenEndpointAuthMethodsSupported, null);
     }
 
     /**
      * @param grantTypesSupported             grant types actually wired (feature-derived); empty → omitted
      * @param tokenEndpointAuthMethodsSupported token-endpoint auth methods actually wired; empty → omitted
-     * @param pkce whether the authorization endpoint is wired (it always supports PKCE and returns {@code iss})
+     * @param userClaims user claims per scope if the authorization endpoint is wired, else null. That endpoint
+     *                   always supports PKCE and returns {@code iss}
      */
     public static DiscoveryDocument build(DiscoveryConfig config, KeyStore store,
                                           List<String> grantTypesSupported,
                                           List<String> tokenEndpointAuthMethodsSupported,
-                                          boolean pkce) {
+                                          ScopeClaims userClaims) {
+        boolean interactive = userClaims != null;
         URI issuer = config.issuer();
         List<String> algs = store.verificationKeys().stream()
                 .map(VerificationKey::alg).map(Enum::name).distinct().toList();
@@ -49,16 +56,20 @@ public final class Discovery {
                 List.of("query"),
                 List.of("public"),
                 algs,
-                SCOPES_BASELINE,
-                CLAIMS_BASELINE,
+                interactive ? concat(List.of("openid"), userClaims.scopes()) : SCOPES_BASELINE,
+                interactive ? concat(TOKEN_CLAIMS, userClaims.claims()) : CLAIMS_BASELINE,
                 // Feature-derived: advertise exactly the grants and auth methods that are
                 // wired. RFC 8414 §2 gives omitted grant_types_supported the default
                 // ["authorization_code","implicit"], so we emit explicit values (or omit
                 // the key entirely when nothing is wired) rather than over-advertising.
                 grantTypesSupported,
-                pkce ? List.of("S256") : List.of(),
+                interactive ? List.of("S256") : List.of(),
                 tokenEndpointAuthMethodsSupported,
-                pkce ? Map.of("authorization_response_iss_parameter_supported", true) : Map.of());
+                interactive ? Map.of("authorization_response_iss_parameter_supported", true) : Map.of());
+    }
+
+    private static List<String> concat(List<String> a, List<String> b) {
+        return Stream.concat(a.stream(), b.stream()).distinct().toList();
     }
 
     static URI endpoint(URI issuer, String path) {

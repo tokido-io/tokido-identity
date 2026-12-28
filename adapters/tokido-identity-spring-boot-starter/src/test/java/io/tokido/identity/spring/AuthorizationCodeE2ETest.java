@@ -101,6 +101,11 @@ class AuthorizationCodeE2ETest {
         SignedJWT idToken = SignedJWT.parse(JsonPath.read(tokens.body(), "$.id_token"));
         assertThat(idToken.getJWTClaimsSet().getSubject()).isEqualTo("sub-1");
 
+        HttpResponse<String> userInfo = browser.send(HttpRequest.newBuilder(
+                URI.create("http://localhost:" + port + "/userinfo")).header("Authorization",
+                "Bearer " + JsonPath.read(tokens.body(), "$.access_token")).build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(userInfo.body()).isEqualTo("{\"sub\":\"sub-1\"}");
+
         // Single sign-on: the second request needs no login page.
         assertThat(get(authorize + "&prompt=none").headers().firstValue("Location").orElseThrow())
                 .startsWith("https://app.example.com/cb?code=");

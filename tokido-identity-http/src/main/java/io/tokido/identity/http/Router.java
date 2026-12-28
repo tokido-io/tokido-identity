@@ -7,6 +7,7 @@ import io.tokido.identity.engine.authorize.AuthorizationEndpoint;
 import io.tokido.identity.engine.authorize.AuthorizeResult;
 import io.tokido.identity.engine.authorize.BrowserState;
 import io.tokido.identity.engine.grant.TokenResult;
+import io.tokido.identity.engine.userinfo.UserInfoResult;
 import io.tokido.identity.grant.OAuthError;
 import io.tokido.identity.grant.TokenResponse;
 
@@ -32,11 +33,13 @@ public final class Router {
     private static final String AUTHORIZE = "/authorize";
     private static final String LOGIN = "/login";
     private static final String LOGIN_CALLBACK = "/login/callback";
-    private static final Set<String> NOT_YET_IMPLEMENTED = Set.of(AUTHORIZE, "/userinfo");
+    private static final String USERINFO = "/userinfo";
+    /** Called by scripts of browser-based clients. None of these reads a cookie, so any origin may call them. */
+    private static final Set<String> CORS = Set.of(DISCOVERY, JWKS, TOKEN, USERINFO);
     private static final String CACHE = "public, max-age=300";
     private static final String NOT_IMPLEMENTED_BODY =
             "{\"error\":\"not_implemented\",\"error_description\":"
-            + "\"endpoint planned; not implemented in this version\"}";
+            + "\"interactive login is not configured\"}";
 
     private final IdentityEngine engine;
     private final InteractionRenderer renderer;
@@ -64,11 +67,33 @@ public final class Router {
     }
 
     /** Every path this router serves, for adapters that must register routes up front. */
-    public static List<String> paths() {
-        return List.of(DISCOVERY, JWKS, TOKEN, AUTHORIZE, LOGIN, LOGIN_CALLBACK, "/userinfo");
+    public List<String> paths() {
+        List<String> paths = new ArrayList<>(List.of(DISCOVERY, JWKS, TOKEN, AUTHORIZE, USERINFO));
+        if (authorization != null) {
+            paths.addAll(List.of(LOGIN, LOGIN_CALLBACK));
+        }
+        return paths;
     }
 
     public HttpResponse route(HttpRequest req) {
+        if (!CORS.contains(req.path())) {
+            return dispatch(req);
+        }
+        if ("OPTIONS".equals(req.method())) {
+            return new HttpResponse(HttpStatus.NO_CONTENT, "", Map.of(
+                    "Access-Control-Allow-Origin", "*",
+                    "Access-Control-Allow-Methods", "GET, POST",
+                    "Access-Control-Allow-Headers", "Authorization, Content-Type",
+                    "Access-Control-Max-Age", "3600"));
+        }
+        HttpResponse response = dispatch(req);
+        Map<String, String> headers = new LinkedHashMap<>(response.headers());
+        headers.put("Access-Control-Allow-Origin", "*");
+        headers.put("Access-Control-Expose-Headers", "WWW-Authenticate");
+        return new HttpResponse(response.status(), response.body(), headers, response.setCookies());
+    }
+
+    private HttpResponse dispatch(HttpRequest req) {
         String path = req.path();
         if (DISCOVERY.equals(path)) {
             return getOnly(req, engine::discoveryJson);
@@ -97,11 +122,13 @@ public final class Router {
                     return !get ? methodNotAllowed("GET")
                             : respond(authorization.callback(req.queryParams(), browser), browser);
                 }
+                case USERINFO -> {
+                    return !get && !post ? methodNotAllowed("GET, POST") : userInfo(req);
+                }
                 default -> { }
             }
         }
-        if (NOT_YET_IMPLEMENTED.contains(path)) {
-            // Functionality is entirely unimplemented, so 501 for every method.
+        if (AUTHORIZE.equals(path) || USERINFO.equals(path)) {
             return HttpResponse.json(HttpStatus.NOT_IMPLEMENTED, NOT_IMPLEMENTED_BODY, "no-store");
         }
         return HttpResponse.json(HttpStatus.NOT_FOUND,
@@ -122,6 +149,37 @@ public final class Router {
             case TokenResult.Success success -> success(success.response());
             case TokenResult.Error error -> error(error);
         };
+    }
+
+    /** Bearer token from the header or, for a form POST, the body (RFC 6750 §2.1, §2.2); never from the URL. */
+    private HttpResponse userInfo(HttpRequest req) {
+        String header = req.header("Authorization").filter(h -> h.regionMatches(true, 0, "Bearer ", 0, 7))
+                .map(h -> h.substring(7).trim()).orElse(null);
+        String form = req.formParam("access_token");
+        if (header != null && form != null || req.duplicateParameters().contains("access_token")) {
+            return bearerError(HttpStatus.BAD_REQUEST, OAuthError.INVALID_REQUEST, "more than one access token");
+        }
+        if (header == null && form == null) {
+            Map<String, String> headers = tokenHeaders();
+            headers.put("WWW-Authenticate", "Bearer");
+            return new HttpResponse(HttpStatus.UNAUTHORIZED, "", headers);
+        }
+        return switch (engine.userInfo(header != null ? header : form)) {
+            case UserInfoResult.Success success ->
+                    new HttpResponse(HttpStatus.OK, Json.write(success.claims()), tokenHeaders());
+            case UserInfoResult.Error error -> bearerError(error.error() == OAuthError.INSUFFICIENT_SCOPE
+                    ? HttpStatus.FORBIDDEN : HttpStatus.UNAUTHORIZED, error.error(), error.description());
+        };
+    }
+
+    private static HttpResponse bearerError(HttpStatus status, OAuthError error, String description) {
+        Map<String, String> headers = tokenHeaders();
+        headers.put("WWW-Authenticate", "Bearer error=\"" + error.code() + "\", error_description=\"" + description
+                + "\"" + (error == OAuthError.INSUFFICIENT_SCOPE ? ", scope=\"openid\"" : ""));
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("error", error.code());
+        body.put("error_description", description);
+        return new HttpResponse(status, Json.write(body), headers);
     }
 
     private HttpResponse respond(AuthorizeResult result, BrowserState before) {

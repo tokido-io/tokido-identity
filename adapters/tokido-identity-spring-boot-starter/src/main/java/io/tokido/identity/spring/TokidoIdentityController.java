@@ -5,11 +5,10 @@ import io.tokido.identity.http.HttpResponse;
 import io.tokido.identity.http.Router;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.web.HttpRequestHandler;
 
+import java.io.IOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -21,8 +20,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** Binds the framework-neutral {@link Router} to Spring MVC. Thin shim, no logic; methods are checked by the router. */
-@RestController
-public class TokidoIdentityController {
+public class TokidoIdentityController implements HttpRequestHandler {
 
     private final Router router;
 
@@ -30,14 +28,13 @@ public class TokidoIdentityController {
         this.router = router;
     }
 
-    @RequestMapping({"/.well-known/openid-configuration", "/jwks", "/token", "/authorize", "/login",
-            "/login/callback", "/userinfo"})
-    public ResponseEntity<String> handle(HttpServletRequest request) {
-        HttpResponse response = router.route(toRequest(request));
-        HttpHeaders headers = new HttpHeaders();
-        response.headers().forEach(headers::set);
-        response.setCookies().forEach(cookie -> headers.add(HttpHeaders.SET_COOKIE, cookie));
-        return ResponseEntity.status(response.status().code()).headers(headers).body(response.body());
+    @Override
+    public void handleRequest(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        HttpResponse result = router.route(toRequest(request));
+        response.setStatus(result.status().code());
+        result.headers().forEach(response::setHeader);
+        result.setCookies().forEach(cookie -> response.addHeader("Set-Cookie", cookie));
+        response.getOutputStream().write(result.body().getBytes(StandardCharsets.UTF_8));
     }
 
     private static HttpRequest toRequest(HttpServletRequest request) {

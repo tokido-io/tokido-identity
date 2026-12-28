@@ -16,6 +16,10 @@ import io.tokido.identity.engine.grant.ClientCredentialsGrantHandler;
 import io.tokido.identity.engine.grant.GrantRegistry;
 import io.tokido.identity.engine.grant.TokenEndpoint;
 import io.tokido.identity.engine.grant.TokenResult;
+import io.tokido.identity.engine.signing.OwnTokens;
+import io.tokido.identity.engine.userinfo.ScopeClaims;
+import io.tokido.identity.engine.userinfo.UserInfoEndpoint;
+import io.tokido.identity.engine.userinfo.UserInfoResult;
 import io.tokido.identity.engine.util.RandomTokens;
 import io.tokido.identity.grant.GrantHandler;
 import io.tokido.identity.grant.GrantStore;
@@ -42,8 +46,8 @@ import java.util.function.Supplier;
 
 /**
  * The framework-free, deterministic protocol engine. Serves discovery and JWKS and,
- * when wired via {@link #builder()}, the token endpoint and the interactive authorization endpoint. The injected {@link Clock} is the single time source (no
- * wall-clock calls anywhere in the engine).
+ * when wired via {@link #builder()}, the token endpoint, the interactive authorization endpoint and UserInfo.
+ * The injected {@link Clock} is the single time source (no wall-clock calls anywhere in the engine).
  *
  * <p>The legacy three-argument constructor wires a discovery/JWKS-only engine; its
  * {@link #token} method is unavailable and discovery advertises no grant types or
@@ -58,16 +62,19 @@ public final class IdentityEngine {
     private final List<String> grantTypesSupported;
     private final List<String> tokenEndpointAuthMethodsSupported;
     private final AuthorizationEndpoint authorizationEndpoint; // null when interactive login is not wired
+    private final UserInfoEndpoint userInfoEndpoint; // null together with authorizationEndpoint
+    private final ScopeClaims scopeClaims; // null together with authorizationEndpoint
 
     /** Discovery/JWKS-only engine (no token endpoint). */
     public IdentityEngine(DiscoveryConfig config, KeyStore keyStore, Clock clock) {
-        this(config, keyStore, clock, null, List.of(), List.of(), null);
+        this(config, keyStore, clock, null, List.of(), List.of(), null, null, null);
     }
 
     private IdentityEngine(DiscoveryConfig config, KeyStore keyStore, Clock clock,
                            TokenEndpoint tokenEndpoint, List<String> grantTypesSupported,
                            List<String> tokenEndpointAuthMethodsSupported,
-                           AuthorizationEndpoint authorizationEndpoint) {
+                           AuthorizationEndpoint authorizationEndpoint, UserInfoEndpoint userInfoEndpoint,
+                           ScopeClaims scopeClaims) {
         this.config = Objects.requireNonNull(config, "config");
         this.keyStore = Objects.requireNonNull(keyStore, "keyStore");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -75,6 +82,8 @@ public final class IdentityEngine {
         this.grantTypesSupported = List.copyOf(grantTypesSupported);
         this.tokenEndpointAuthMethodsSupported = List.copyOf(tokenEndpointAuthMethodsSupported);
         this.authorizationEndpoint = authorizationEndpoint;
+        this.userInfoEndpoint = userInfoEndpoint;
+        this.scopeClaims = scopeClaims;
     }
 
     public static Builder builder() {
@@ -83,7 +92,7 @@ public final class IdentityEngine {
 
     public DiscoveryDocument discovery() {
         return Discovery.build(config, keyStore, grantTypesSupported, tokenEndpointAuthMethodsSupported,
-                authorizationEndpoint != null);
+                scopeClaims);
     }
 
     public JsonWebKeySet jwks() {
@@ -119,6 +128,18 @@ public final class IdentityEngine {
      */
     public Optional<AuthorizationEndpoint> authorization() {
         return Optional.ofNullable(authorizationEndpoint);
+    }
+
+    /**
+     * Handle a UserInfo request.
+     *
+     * @throws IllegalStateException if {@link #authorization()} is empty
+     */
+    public UserInfoResult userInfo(String accessToken) {
+        if (userInfoEndpoint == null) {
+            throw new IllegalStateException("UserInfo needs a userStore, grantStore and encryptionKeyStore");
+        }
+        return userInfoEndpoint.handle(accessToken);
     }
 
     /** The issuer identifier. */
@@ -160,6 +181,8 @@ public final class IdentityEngine {
         private Duration codeTtl = Duration.ofMinutes(1);
         private Duration interactionTtl = Duration.ofMinutes(15);
         private Duration sessionTtl = Duration.ofHours(8);
+
+        private Map<String, Set<String>> scopeClaims = Map.of();
 
         private Builder() {
         }
@@ -283,6 +306,12 @@ public final class IdentityEngine {
             return this;
         }
 
+        /** User claims released by custom scopes, in addition to the standard OpenID Connect ones. */
+        public Builder scopeClaims(Map<String, Set<String>> scopeClaims) {
+            this.scopeClaims = Map.copyOf(scopeClaims);
+            return this;
+        }
+
         public IdentityEngine build() {
             Objects.requireNonNull(config, "config");
             Objects.requireNonNull(keyStore, "keyStore");
@@ -324,8 +353,14 @@ public final class IdentityEngine {
             List<String> authMethods = methods.stream()
                     .map(ClientAuthenticationMethod::wireValue).sorted().toList();
 
+            if (!interactive) {
+                return new IdentityEngine(config, keyStore, clock, endpoint, grantTypes, authMethods, null, null, null);
+            }
+            ScopeClaims userClaims = new ScopeClaims(scopeClaims);
+            UserInfoEndpoint userInfo = new UserInfoEndpoint(config.issuer(),
+                    new OwnTokens(config.issuer(), keyStore), grantStore, userStore, userClaims, clock);
             return new IdentityEngine(config, keyStore, clock, endpoint, grantTypes, authMethods,
-                    interactive ? authorizationEndpoint() : null);
+                    authorizationEndpoint(), userInfo, userClaims);
         }
 
         private AuthorizationEndpoint authorizationEndpoint() {

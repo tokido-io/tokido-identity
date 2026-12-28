@@ -75,4 +75,10 @@ class IdentityEngineTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> new IdentityEngine(cfg, store, null))
                 .isInstanceOf(NullPointerException.class).hasMessageContaining("clock");
     }
+
+    @Test
+    void userinfo_needs_interactive_login() throws Exception {
+        org.assertj.core.api.Assertions.assertThatIllegalStateException().isThrownBy(() -> engine().userInfo("x"));
+        assertThat(engine().authorization()).isEmpty();
+    }
 }

@@ -52,7 +52,13 @@ public enum OAuthError {
     REQUEST_URI_NOT_SUPPORTED,
 
     /** The {@code registration} parameter is not supported. */
-    REGISTRATION_NOT_SUPPORTED;
+    REGISTRATION_NOT_SUPPORTED,
+
+    /** The access token is invalid, expired or revoked (RFC 6750). */
+    INVALID_TOKEN,
+
+    /** The access token lacks a scope the resource needs (RFC 6750). */
+    INSUFFICIENT_SCOPE;
 
     /** The RFC 6749 wire value, e.g. {@code "invalid_client"}. */
     public String code() {

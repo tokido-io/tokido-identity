@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -62,5 +63,20 @@ class DiscoveryEndpointsTest {
     @Test
     void wrong_method_on_jwks_is_405() throws Exception {
         mvc.perform(post("/jwks")).andExpect(status().isMethodNotAllowed());
+    }
+
+    @Test
+    void preflight_is_answered_by_the_router() throws Exception {
+        mvc.perform(options("/token").header("Origin", "https://app.example.com")
+                        .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string("Access-Control-Allow-Origin", "*"));
+    }
+
+    @Test
+    void login_path_stays_free_without_interactive_login() throws Exception {
+        mvc.perform(get("/login")).andExpect(status().isNotFound())
+                .andExpect(handler().handlerType(
+                org.springframework.web.servlet.resource.ResourceHttpRequestHandler.class));
     }
 }
