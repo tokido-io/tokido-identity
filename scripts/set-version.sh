@@ -10,4 +10,5 @@ git ls-files '*pom.xml' | grep -v '^parked/' | while read -r pom; do
   sed -i.bak "s:<version>${old}</version>:<version>${new}</version>:; s:<tokido.version>${old}</tokido.version>:<tokido.version>${new}</tokido.version>:" "$pom"
   rm -f "$pom.bak"
 done
+# Only our own versions may change; a plugin that happens to have the same version keeps it as a property.
 echo "$old -> $new"
