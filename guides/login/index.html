@@ -1539,7 +1539,8 @@ and returns HTML. Extend <code>DefaultInteractionRenderer</code> to change only 
 <h2 id="before-production">Before production<a class="headerlink" href="#before-production" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Serve over <code>https</code>; the cookies then get the <code>Secure</code> flag and the <code>__Host-</code> prefix.</li>
-<li><strong>Throttle <code>/login</code></strong>, including <code>/login/callback/*</code>. The library does not: do it at your proxy, or in the <code>UserStore</code> or your own step. This limits
+<li><strong>Throttle <code>/login</code></strong>, including <code>/login/callback/*</code>. The library does not: do it at your proxy, or in the <code>UserStore</code> (a
+  successful login looks the user up twice) or your own step. This limits
   password guessing, and logins through a slow external provider, which occupy a thread for up to 10 seconds per
   call, with up to four calls per login. Limit <code>/token</code>, <code>/introspect</code> and <code>/revoke</code> too: checking a client secret is deliberately slow.</li>
 <li>Use a <code>GrantStore</code> and key stores shared by all instances. The in-memory ones are for development.</li>
