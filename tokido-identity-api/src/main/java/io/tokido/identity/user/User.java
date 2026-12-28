@@ -18,7 +18,7 @@ import java.util.Objects;
  *                     refresh tokens and introspection of access tokens respect it; or null
  * @param claims       OpenID Connect standard and custom claims, e.g. {@code name}, {@code email}; non-null, immutable
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
+@API(status = API.Status.STABLE, since = "0.3.0")
 public record User(String subject, String username, String passwordHash, boolean enabled, Instant loginsValidFrom,
                    Map<String, Object> claims) {
     public User {

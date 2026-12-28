@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /** Outcome of an introspection or revocation request. */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public sealed interface ManagementResult {
 
     /** @param body response members; empty for revocation */

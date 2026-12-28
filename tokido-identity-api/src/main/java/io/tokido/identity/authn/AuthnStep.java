@@ -17,7 +17,7 @@ import java.util.Set;
  * <p>Two steps run before the others: one the user picked through its {@link #loginOption()}, and one whose external
  * party sends the browser back.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
+@API(status = API.Status.STABLE, since = "0.3.0")
 public interface AuthnStep {
 
     /** Unique, stable id of letters, digits, {@code -} and {@code _}. Part of {@link AuthnContext#callbackUri()}. */

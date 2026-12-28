@@ -19,7 +19,7 @@ import java.util.Set;
  * @param duplicateParameters names sent more than once in the query string or in the body. OAuth forbids this, and
  *                            the maps can hold only one value, so adapters must report it here; non-null, immutable
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
+@API(status = API.Status.STABLE, since = "0.1.0")
 public record HttpRequest(String method, String path, Map<String, String> headers, Map<String, String> formParams,
                           Map<String, String> queryParams, Map<String, String> cookies,
                           Set<String> duplicateParameters) {

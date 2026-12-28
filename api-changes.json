@@ -41,38 +41,6 @@
           "ignore": true,
           "code": "java.class.externalClassExposedInAPI",
           "justification": "As above."
-        },
-        {
-          "ignore": true,
-          "regex": true,
-          "code": "java\\.class\\.removed",
-          "old": "class io\\.tokido\\.identity\\.(engine\\.(Discovery|Events|IdTokenHints|Json|Jwks|authorize\\.AuthorizationEndpoint\\.Config|client\\.ClientAuthenticator|grant\\.AuthorizationCodeGrantHandler|grant\\.GrantRegistry|grant\\.JwtTokenMinter|grant\\.RefreshTokenGrantHandler|grant\\.TokenEndpoint|grant\\.UserTokens|management\\.ActiveTokens|nativeimage\\.NativeSmokeMain|signing\\.OwnTokens|userinfo\\.ScopeClaims|userinfo\\.UserInfoEndpoint|util\\.Hashes|util\\.RandomTokens)|spring\\.TokidoIdentity(Controller|(Federation|Jdbc)?AutoConfiguration)|test\\.Fixtures)",
-          "justification": "0.11.0 marks this type INTERNAL; it is still there. Remove this entry when the version is raised."
-        },
-        {
-          "ignore": true,
-          "regex": true,
-          "code": "java\\.method\\.removed",
-          "old": "method void io\\.tokido\\.identity\\.engine\\.(authorize\\.AuthorizationEndpoint|management\\.TokenManagementEndpoint)::<init>\\(.*",
-          "justification": "0.11.0 marks this constructor INTERNAL; it is still there. Remove this entry when the version is raised."
-        },
-        {
-          "ignore": true,
-          "code": "java.method.noLongerDefault",
-          "new": "method java.lang.String io.tokido.identity.signing.TokenSigner::sign(java.lang.String, io.tokido.identity.key.SigningKey, java.lang.String)",
-          "justification": "0.11.0: a signer must set typ, by which APIs tell access tokens from ID tokens. Remove this entry when the version is raised."
-        },
-        {
-          "ignore": true,
-          "code": "java.method.nowAbstract",
-          "new": "method java.lang.String io.tokido.identity.signing.TokenSigner::sign(java.lang.String, io.tokido.identity.key.SigningKey, java.lang.String)",
-          "justification": "0.11.0: a signer must set typ, by which APIs tell access tokens from ID tokens. Remove this entry when the version is raised."
-        },
-        {
-          "ignore": true,
-          "code": "java.method.removed",
-          "old": "method java.lang.String io.tokido.identity.engine.signing.NimbusTokenSigner::sign(java.lang.String, io.tokido.identity.key.SigningKey)",
-          "justification": "0.11.0: inherited from TokenSigner now, so nothing changes for callers. Remove this entry when the version is raised."
         }
       ]
     }

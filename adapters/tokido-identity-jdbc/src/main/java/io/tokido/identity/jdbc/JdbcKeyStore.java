@@ -21,7 +21,7 @@ import java.util.List;
  * {@link KeyStore} that creates and rotates RS256 keys by itself and shares them between instances. Private keys are
  * stored encrypted with a master key, which must be kept outside the database.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.8.0")
+@API(status = API.Status.STABLE, since = "0.8.0")
 public final class JdbcKeyStore implements KeyStore {
 
     private final KeyTable<SigningKey> keys;

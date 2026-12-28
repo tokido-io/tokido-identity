@@ -8,7 +8,7 @@ import javax.sql.DataSource;
 import java.util.Optional;
 
 /** {@link ConsentStore} in the table {@code tokido_consent}. */
-@API(status = API.Status.EXPERIMENTAL, since = "0.8.0")
+@API(status = API.Status.STABLE, since = "0.8.0")
 public final class JdbcConsentStore implements ConsentStore {
 
     private final Jdbc jdbc;

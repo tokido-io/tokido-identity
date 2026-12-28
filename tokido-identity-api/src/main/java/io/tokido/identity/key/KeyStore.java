@@ -13,7 +13,7 @@ import java.util.List;
  *
  * <p>Thread-safety: implementations must be safe for concurrent reads.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
+@API(status = API.Status.STABLE, since = "0.1.0")
 public interface KeyStore {
 
     /**

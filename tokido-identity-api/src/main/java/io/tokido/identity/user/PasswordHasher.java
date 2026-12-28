@@ -7,7 +7,7 @@ import org.apiguardian.api.API;
  * {@link io.tokido.identity.client.SecretHasher}: passwords are guessable, so they need a much higher cost
  * than random client secrets. Implementations must compare in constant time and never expose the plaintext.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
+@API(status = API.Status.STABLE, since = "0.3.0")
 public interface PasswordHasher {
 
     /**

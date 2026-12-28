@@ -9,7 +9,7 @@ import java.util.Optional;
  *
  * <p>Deleting an entry makes the user be asked again; it does not end tokens already issued.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.5.0")
+@API(status = API.Status.STABLE, since = "0.5.0")
 public interface ConsentStore {
 
     /** The consent of this user for this client, if any. */

@@ -11,7 +11,7 @@ import java.util.Set;
  * @param userInfo claims to return from UserInfo; non-null, immutable
  * @param idToken  claims to put into the ID token; non-null, immutable
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.10.0")
+@API(status = API.Status.STABLE, since = "0.10.0")
 public record ClaimsRequest(Set<String> userInfo, Set<String> idToken) {
 
     public static final ClaimsRequest NONE = new ClaimsRequest(Set.of(), Set.of());

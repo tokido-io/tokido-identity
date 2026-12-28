@@ -8,7 +8,7 @@ import org.apiguardian.api.API;
  * Default {@link PasswordHasher}: PBKDF2-HMAC-SHA256 with 600,000 iterations, the OWASP recommendation for this
  * algorithm. JDK-only; supply an Argon2id or bcrypt implementation if you can add a dependency.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public final class Pbkdf2PasswordHasher implements PasswordHasher {
 
     private final Pbkdf2SecretHasher delegate;

@@ -15,7 +15,7 @@ import java.util.Set;
  *
  * @param members the JWK members ({@code kty}, {@code kid}, {@code use}, {@code alg}, {@code n}, {@code e}, ...); non-null
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
+@API(status = API.Status.STABLE, since = "0.1.0")
 public record JsonWebKey(Map<String, Object> members) {
 
     private static final Set<String> PRIVATE_PARAMS = Set.of("d", "p", "q", "dp", "dq", "qi", "oth", "k");

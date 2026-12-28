@@ -3,6 +3,11 @@
 All notable changes to `tokido-identity-*`. The project follows a single SemVer line; during `0.x`,
 minor versions may contain breaking changes, which are listed under **Breaking**.
 
+## 1.0.0 — unreleased
+
+The supported API is now stable: it changes incompatibly only in a major version
+([what that covers](https://tokido-io.github.io/tokido-identity/stability/)). Nothing else changes from 0.11.
+
 ## 0.11.0 — 2026-12-28
 
 ### Security

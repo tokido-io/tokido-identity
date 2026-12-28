@@ -17,7 +17,7 @@ import java.util.Objects;
  * @param client  the authenticated client; non-null
  * @param minter  the token minter; non-null
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
+@API(status = API.Status.STABLE, since = "0.2.0")
 public record GrantContext(TokenRequest request, RegisteredClient client, TokenMinter minter) {
 
     public GrantContext {

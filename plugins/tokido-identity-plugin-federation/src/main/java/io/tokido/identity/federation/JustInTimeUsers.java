@@ -19,7 +19,7 @@ import java.util.function.Consumer;
  * issuer and subject, so no link table is needed, and it can never collide with a user created otherwise. Such a user
  * has no password. Disabling the user locally keeps them out.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public final class JustInTimeUsers implements FederatedAccounts {
 
     private static final Set<String> COPIED = Set.of("name", "given_name", "family_name", "middle_name", "nickname",

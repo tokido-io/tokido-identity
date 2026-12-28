@@ -9,7 +9,7 @@ import java.util.List;
  * provider, otherwise a login started on one instance cannot finish on another. Implementations must be
  * safe for concurrent reads.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
+@API(status = API.Status.STABLE, since = "0.3.0")
 public interface EncryptionKeyStore {
 
     /**

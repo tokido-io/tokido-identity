@@ -12,7 +12,7 @@ import java.util.Set;
  *
  * <p>New event types may be added in any release; ignore the ones you do not know.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.6.0")
+@API(status = API.Status.STABLE, since = "0.6.0")
 public interface IdentityEvent {
 
     /** When it happened. */

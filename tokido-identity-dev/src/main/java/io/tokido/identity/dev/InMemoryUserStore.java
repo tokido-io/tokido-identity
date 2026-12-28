@@ -12,7 +12,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** DEV-ONLY in-memory {@link UserStore}. User names are case-insensitive. */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public final class InMemoryUserStore implements UserStore {
 
     private final PasswordHasher hasher;

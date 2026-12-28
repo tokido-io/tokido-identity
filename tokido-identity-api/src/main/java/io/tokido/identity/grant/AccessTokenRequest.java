@@ -26,7 +26,7 @@ import java.util.Set;
  * @param grantId          id of the user authorization this token belongs to, or null; emitted as the
  *                         {@code grant_id} claim so revoking the authorization reaches the token
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
+@API(status = API.Status.STABLE, since = "0.2.0")
 public record AccessTokenRequest(
         String grantType,
         RegisteredClient client,

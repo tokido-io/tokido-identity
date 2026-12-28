@@ -17,7 +17,7 @@ import java.util.Set;
  * @param requestedScopes scopes parsed from the {@code scope} parameter; non-null, immutable (empty if absent)
  * @param parameters      all raw form parameters; non-null, immutable
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
+@API(status = API.Status.STABLE, since = "0.2.0")
 public record TokenRequest(String grantType, Set<String> requestedScopes, Map<String, String> parameters) {
 
     public TokenRequest {

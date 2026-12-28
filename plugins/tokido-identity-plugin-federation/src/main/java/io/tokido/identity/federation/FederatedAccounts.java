@@ -11,7 +11,7 @@ import java.util.Optional;
  * <p>Do not link an existing user because the email address matches, unless you know that the other provider owns that
  * domain: whoever can set that address there would take over the account.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 @FunctionalInterface
 public interface FederatedAccounts {
 

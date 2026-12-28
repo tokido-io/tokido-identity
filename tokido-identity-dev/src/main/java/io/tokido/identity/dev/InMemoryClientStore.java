@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * registration via the injected {@link SecretHasher}; plaintext is never retained.
  * Not for production: the registry is ephemeral and process-local.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public final class InMemoryClientStore implements ClientStore {
 
     private static final System.Logger LOG = System.getLogger(InMemoryClientStore.class.getName());

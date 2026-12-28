@@ -17,7 +17,7 @@ import java.util.Set;
  * @param subject   the {@code sub} of the token; non-null, non-blank
  * @param scopes    the granted scopes; non-null, immutable
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
+@API(status = API.Status.STABLE, since = "0.2.0")
 public record ClaimsContext(
         String tokenType,
         String grantType,

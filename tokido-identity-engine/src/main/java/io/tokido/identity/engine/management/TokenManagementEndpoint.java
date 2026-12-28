@@ -23,7 +23,7 @@ import java.util.Optional;
 import java.util.function.Function;
 
 /** Token introspection (RFC 7662) and revocation (RFC 7009). */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public final class TokenManagementEndpoint {
 
     private static final System.Logger LOG = System.getLogger(TokenManagementEndpoint.class.getName());

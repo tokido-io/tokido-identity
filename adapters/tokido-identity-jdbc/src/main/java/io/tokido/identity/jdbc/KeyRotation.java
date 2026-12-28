@@ -11,7 +11,7 @@ import java.time.Duration;
  * @param publishLead how long a new key is published before it is used, so that clients and other instances know it
  * @param retain      how long a replaced key is still accepted; at least the lifetime of tokens and login sessions
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.8.0")
+@API(status = API.Status.STABLE, since = "0.8.0")
 public record KeyRotation(Duration rotateAfter, Duration publishLead, Duration retain) {
 
     /** New key every 90 days, published an hour ahead, accepted for a day after. */

@@ -9,7 +9,7 @@ import java.util.Optional;
  * engine calls it while handling a token request. Implementations must be safe
  * for concurrent reads.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
+@API(status = API.Status.STABLE, since = "0.2.0")
 public interface ClientStore {
 
     /**

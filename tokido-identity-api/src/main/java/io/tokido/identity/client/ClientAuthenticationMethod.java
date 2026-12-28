@@ -10,7 +10,7 @@ import java.util.Objects;
  * (RFC 6749 / RFC 8414) is the lowercase enum name. {@code private_key_jwt} and
  * mTLS methods are deferred to a later increment.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
+@API(status = API.Status.STABLE, since = "0.2.0")
 public enum ClientAuthenticationMethod {
 
     /** HTTP Basic authentication carrying {@code client_id:client_secret} (RFC 6749 §2.3.1). */

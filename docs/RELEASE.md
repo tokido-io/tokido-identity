@@ -4,12 +4,12 @@ One version for the whole reactor. Every roadmap increment is one minor release.
 
 ## Steps
 
-1. PR: `scripts/set-version.sh 0.x.0`, date the section in `CHANGELOG.md`, sync `README.md` and `docs/`. Title: `release: 0.x.0`.
+1. PR: `scripts/set-version.sh 1.x.0`, remove the entries of the previous version from `api-changes.json`, date the section in `CHANGELOG.md`, sync `README.md` and `docs/`. Title: `release: 1.x.0`.
 2. Approve and merge it. `release.yml` sees a version without a tag, tests and signs it, **publishes it to Maven Central**,
    then creates the tag and the GitHub release with the changelog section as notes.
 
 Maven coordinates are immutable, so approving such a PR is the release decision. To merge work without releasing it, keep
-the version or use `0.x.0-SNAPSHOT`.
+the version or use `1.x.0-SNAPSHOT`.
 
 If a run fails before "Publish to Maven Central", fix the cause and start the workflow again by hand. If it failed during
 that step, first look at [the deployment](https://central.sonatype.com/publishing/deployments): a published version cannot be

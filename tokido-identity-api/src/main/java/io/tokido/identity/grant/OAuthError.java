@@ -9,7 +9,7 @@ import java.util.Locale;
  * endpoint (RFC 6749 §4.1.2.1, OpenID Connect Core §3.1.2.6). {@link #code()} is the
  * wire value emitted in the {@code error} field of an error response.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
+@API(status = API.Status.STABLE, since = "0.2.0")
 public enum OAuthError {
 
     /** The request is missing a parameter or is otherwise malformed. */

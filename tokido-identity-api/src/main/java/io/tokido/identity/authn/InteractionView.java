@@ -21,7 +21,7 @@ import java.util.Objects;
  * @param error        machine-readable error to show, or null
  * @param loginOptions alternative ways to log in; non-null, immutable
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
+@API(status = API.Status.STABLE, since = "0.3.0")
 public record InteractionView(
         String name,
         String action,

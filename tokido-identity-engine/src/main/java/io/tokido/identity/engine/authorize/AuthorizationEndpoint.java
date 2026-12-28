@@ -48,7 +48,7 @@ import java.util.function.Supplier;
  * {@link AuthnStep} pipeline across as many round trips as it needs, and issues a code. Holds no state between
  * calls; everything lives in the browser, sealed by {@link StateSealer}.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public final class AuthorizationEndpoint {
 
     /** Browsers drop cookies above 4096 bytes including name and attributes. */

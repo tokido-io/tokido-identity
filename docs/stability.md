@@ -13,7 +13,7 @@ Every public type carries an [`@API`](https://github.com/apiguardian-team/apigua
 | `EXPERIMENTAL` | May change in any minor version; the [changelog](changelog.md) lists it under "Breaking". |
 | `INTERNAL` | Public only because other modules need it. May change in any version. Do not use it. |
 
-**During 0.x, everything supported is `EXPERIMENTAL`; 1.0 turns it into `STABLE`.** The build fails if a public type has
+**Since 1.0, everything supported is `STABLE`**; a new feature can start as `EXPERIMENTAL`. The build fails if a public type has
 no annotation or a supported one exposes an internal one. It also compares the supported types with the latest release,
 so a break cannot slip in unnoticed.
 

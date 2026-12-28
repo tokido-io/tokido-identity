@@ -5,7 +5,7 @@ import org.apiguardian.api.API;
 import java.util.Objects;
 
 /** The outcome of an atomic attempt to redeem a single-use credential. */
-@API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
+@API(status = API.Status.STABLE, since = "0.3.0")
 public sealed interface Redemption<T> {
 
     /** First use: the caller owns {@code value}. */

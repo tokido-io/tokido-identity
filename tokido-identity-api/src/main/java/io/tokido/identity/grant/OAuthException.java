@@ -13,7 +13,7 @@ import java.util.Objects;
  * so the transport layer answers {@code invalid_client} with 401 and a
  * {@code WWW-Authenticate: Basic} challenge (RFC 6749 §5.2).
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
+@API(status = API.Status.STABLE, since = "0.2.0")
 public final class OAuthException extends RuntimeException {
 
     private final transient OAuthError error;

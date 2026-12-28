@@ -10,7 +10,7 @@ import org.apiguardian.api.API;
  * <p>A form must POST to {@link InteractionView#action()} and include {@link InteractionView#CSRF_FIELD}. Escape
  * everything: the view carries request parameters. The router adds the security headers.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public interface InteractionRenderer {
 
     /** Return a complete HTML document for {@link InteractionView#name()}. */

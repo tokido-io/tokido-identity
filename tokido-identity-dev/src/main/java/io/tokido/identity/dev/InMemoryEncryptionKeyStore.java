@@ -16,7 +16,7 @@ import javax.crypto.spec.SecretKeySpec;
  * DEV-ONLY {@link EncryptionKeyStore} with a random key per process: restarting logs everyone out, and instances do
  * not understand each other's cookies.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public final class InMemoryEncryptionKeyStore implements EncryptionKeyStore {
 
     private final Clock clock;

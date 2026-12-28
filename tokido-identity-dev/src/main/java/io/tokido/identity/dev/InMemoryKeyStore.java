@@ -26,7 +26,7 @@ import java.util.Objects;
  * process (or loads a pinned PEM for reproducible demos). Not for production:
  * keys are not durable, not encrypted, and not shared across instances.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.1.0")
+@API(status = API.Status.STABLE, since = "0.1.0")
 public final class InMemoryKeyStore implements KeyStore {
 
     private static final System.Logger LOG = System.getLogger(InMemoryKeyStore.class.getName());

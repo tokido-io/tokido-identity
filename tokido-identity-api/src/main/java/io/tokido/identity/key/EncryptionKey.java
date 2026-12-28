@@ -13,7 +13,7 @@ import java.util.Objects;
  * @param key       AES key of 256 bits; non-null
  * @param createdAt creation instant; non-null
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.3.0")
+@API(status = API.Status.STABLE, since = "0.3.0")
 public record EncryptionKey(String kid, SecretKey key, Instant createdAt) {
     public EncryptionKey {
         Objects.requireNonNull(kid, "kid");

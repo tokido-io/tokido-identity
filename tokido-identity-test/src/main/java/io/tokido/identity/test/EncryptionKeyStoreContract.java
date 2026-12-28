@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Contract any {@link EncryptionKeyStore} must satisfy. */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public abstract class EncryptionKeyStoreContract {
 
     protected abstract EncryptionKeyStore createEncryptionKeyStore();

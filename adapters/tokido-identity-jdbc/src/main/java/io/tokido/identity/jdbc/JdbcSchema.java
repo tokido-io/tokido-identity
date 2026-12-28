@@ -8,7 +8,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 /** The tables the stores need. */
-@API(status = API.Status.EXPERIMENTAL, since = "0.8.0")
+@API(status = API.Status.STABLE, since = "0.8.0")
 public final class JdbcSchema {
 
     private JdbcSchema() {

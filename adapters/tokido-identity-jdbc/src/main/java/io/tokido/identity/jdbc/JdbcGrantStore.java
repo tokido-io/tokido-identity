@@ -20,7 +20,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * {@link GrantStore} for any number of application instances. Deletes entries that no longer matter by itself, about
  * once an hour, while it stores new ones.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.8.0")
+@API(status = API.Status.STABLE, since = "0.8.0")
 public final class JdbcGrantStore implements GrantStore {
 
     private static final System.Logger LOG = System.getLogger(JdbcGrantStore.class.getName());

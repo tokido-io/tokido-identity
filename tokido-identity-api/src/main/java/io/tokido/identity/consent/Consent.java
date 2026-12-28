@@ -14,7 +14,7 @@ import java.util.Set;
  * @param scopes    every scope the user has allowed so far; non-null, immutable
  * @param grantedAt when the user last allowed something; non-null
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.5.0")
+@API(status = API.Status.STABLE, since = "0.5.0")
 public record Consent(String subject, String clientId, Set<String> scopes, Instant grantedAt) {
     public Consent {
         Objects.requireNonNull(subject, "subject");

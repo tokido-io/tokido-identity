@@ -13,7 +13,7 @@ import org.apiguardian.api.API;
  * signals protocol errors by throwing {@link OAuthException} with the appropriate
  * {@link OAuthError}.
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.2.0")
+@API(status = API.Status.STABLE, since = "0.2.0")
 public interface GrantHandler {
 
     /**

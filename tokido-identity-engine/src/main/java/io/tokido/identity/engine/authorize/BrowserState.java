@@ -8,7 +8,7 @@ import org.apiguardian.api.API;
  * @param session     the login session, or null
  * @param interaction the authorization request in progress, or null
  */
-@API(status = API.Status.EXPERIMENTAL, since = "0.9.0")
+@API(status = API.Status.STABLE, since = "0.9.0")
 public record BrowserState(String session, String interaction) {
     public static final BrowserState EMPTY = new BrowserState(null, null);
 
