@@ -1147,16 +1147,15 @@
 <p>One version for the whole reactor. Every roadmap increment is one minor release.</p>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <ol>
-<li>PR: <code>scripts/set-version.sh 0.x.0</code>, date the section in <code>CHANGELOG.md</code>, sync <code>README.md</code> and <code>docs/</code>. Merge as <code>release: 0.x.0</code>.</li>
-<li>Publish a GitHub release with tag <code>v0.x.0</code> on that commit. This triggers <code>release.yml</code>, which refuses
-   <code>SNAPSHOT</code> versions, verifies, signs, and uploads to the Sonatype Central Portal.</li>
-<li><strong>Owner:</strong> open <a href="https://central.sonatype.com/publishing/deployments">central.sonatype.com/publishing</a>,
-   inspect the validated deployment and press <em>Publish</em>. <code>autoPublish</code> is <code>false</code> because Maven coordinates are immutable.</li>
-<li>PR: <code>scripts/set-version.sh 0.(x+1).0-SNAPSHOT</code>.</li>
+<li>PR: <code>scripts/set-version.sh 0.x.0</code>, date the section in <code>CHANGELOG.md</code>, sync <code>README.md</code> and <code>docs/</code>. Title: <code>release: 0.x.0</code>.</li>
+<li>Approve and merge it. <code>release.yml</code> sees a version without a tag, tests and signs it, <strong>publishes it to Maven Central</strong>,
+   then creates the tag and the GitHub release with the changelog section as notes.</li>
 </ol>
-<p>A green <code>Release</code> run therefore means <em>uploaded</em>, not <em>available on Maven Central</em>. Check with:</p>
-<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-s<span class="w"> </span>https://repo1.maven.org/maven2/io/tokido/tokido-identity-bom/maven-metadata.xml
-</code></pre></div>
+<p>Maven coordinates are immutable, so approving such a PR is the release decision. To merge work without releasing it, keep
+the version or use <code>0.x.0-SNAPSHOT</code>.</p>
+<p>If a run fails before "Publish to Maven Central", fix the cause and start the workflow again by hand. If it failed during
+that step, first look at <a href="https://central.sonatype.com/publishing/deployments">the deployment</a>: a published version cannot be
+uploaded again; drop a failed deployment before the retry.</p>
 <h2 id="secrets-used-by-releaseyml">Secrets used by <code>release.yml</code><a class="headerlink" href="#secrets-used-by-releaseyml" title="Permanent link">&para;</a></h2>
 <p><code>GPG_PRIVATE_KEY</code>, <code>GPG_PASSPHRASE</code>, and <code>CENTRAL_TOKEN_USERNAME</code> / <code>CENTRAL_TOKEN_PASSWORD</code>
 (falls back to <code>OSSRH_USERNAME</code> / <code>OSSRH_TOKEN</code>).</p>
