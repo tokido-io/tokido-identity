@@ -1,0 +1,34 @@
+# Tokido Identity
+
+A framework for building your own OIDC/OAuth 2.x identity provider **in code**, for Java 21+.
+You supply storage and authentication; the framework owns the protocol.
+
+It is a library, not a configure-and-run product. Everything is a plain Java interface you implement and
+register: clients, keys, grant types, claims.
+
+## What works today
+
+| Capability | Since |
+|---|---|
+| Discovery and JWKS, RS256 signing, key rotation | 0.1 |
+| `client_credentials` grant, Basic/POST client authentication | 0.2 |
+| Pluggable grants (`GrantHandler`) and claims (`ClaimsEnricher`) | 0.2 |
+
+`/authorize` and `/userinfo` answer `501` for now; see the [roadmap](ROADMAP.md).
+
+## Design in one picture
+
+```
+adapters/              Spring Boot starter (endpoints + bean discovery)
+   │
+tokido-identity-http   transport-neutral: HttpRequest → engine → HttpResponse
+   │
+tokido-identity-engine framework-free protocol engine, default Nimbus signer
+   │  SPIs
+tokido-identity-api    interfaces and value types you implement; no runtime dependencies
+```
+
+The engine has no framework imports (enforced by ArchUnit) and takes its clock and random sources by
+injection, so it is testable without a server and compiles to a GraalVM native image.
+
+Next: [Quickstart](quickstart.md).

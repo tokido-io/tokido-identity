@@ -61,7 +61,22 @@ class ClientAuthenticatorTest {
     void rejects_both_methods_at_once() {
         var auth = authenticatorFor(client("s3cret",
                 Set.of(ClientAuthenticationMethod.CLIENT_SECRET_BASIC, ClientAuthenticationMethod.CLIENT_SECRET_POST)));
-        assertThatThrownBy(() -> auth.authenticate(basic("c1", "s3cret"), Map.of("client_id", "c1")))
+        assertThatThrownBy(() -> auth.authenticate(basic("c1", "s3cret"),
+                Map.of("client_id", "c1", "client_secret", "s3cret")))
+                .isInstanceOfSatisfying(OAuthException.class,
+                        e -> assertThat(e.error()).isEqualTo(OAuthError.INVALID_REQUEST));
+    }
+
+    @Test
+    void accepts_matching_client_id_parameter_next_to_basic() {
+        var auth = authenticatorFor(client("s3cret", Set.of(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)));
+        assertThat(auth.authenticate(basic("c1", "s3cret"), Map.of("client_id", "c1")).clientId()).isEqualTo("c1");
+    }
+
+    @Test
+    void rejects_mismatching_client_id_parameter_next_to_basic() {
+        var auth = authenticatorFor(client("s3cret", Set.of(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)));
+        assertThatThrownBy(() -> auth.authenticate(basic("c1", "s3cret"), Map.of("client_id", "other")))
                 .isInstanceOfSatisfying(OAuthException.class,
                         e -> assertThat(e.error()).isEqualTo(OAuthError.INVALID_REQUEST));
     }

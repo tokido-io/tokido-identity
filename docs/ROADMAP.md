@@ -2,7 +2,7 @@
 
 > A framework/SDK for building your own OIDC/OAuth 2.x identity provider in Java — pluggable, conformant, native-ready.
 
-> **Status (2026-07-18): v0.1 released (`0.1.0`).** Discovery + JWKS served by a running Spring Boot IdP; RS256 signing; method-aware route table; optional dev keystore; OIDF discovery conformance + native-image smoke gating CI. **Next: v0.2 — `client_credentials`.**
+> **Status (2026-12-28): v0.2 released (`0.2.0`).** Discovery, JWKS, RS256 signing, and the `client_credentials` grant, served by a Spring Boot IdP. **Next: v0.3 — Authorization Code + PKCE.**
 
 This is the canonical roadmap for the project. It captures the direction, the locked decisions, the architecture, and the increment-by-increment plan from the first foundation through v1.0. Each `0.x` is an independently valuable, fully-tested slice; we build them in order, no skipping.
 
@@ -63,15 +63,15 @@ Plugins are plain beans registered via a programmatic `.register()` builder; the
 
 ## Increment roadmap
 
-**Phase 0 — Foundation & wind-down** *(executed first; see the working plan under `docs/superpowers/plans/`)*: rename `tokido-core → tokido-identity`, single-version monorepo + BOM, core module skeleton, ArchUnit/native-smoke/conformance scaffolds, CI green; in the private repo, pause SaaS and reframe the site as the framework homepage; harvest the working `auth-server` OAuth logic as the porting reference.
+**Phase 0 — Foundation & wind-down** *(done)*: rename `tokido-core → tokido-identity`, single-version monorepo + BOM, core module skeleton, ArchUnit/native-smoke/conformance scaffolds, CI green; in the private repo, pause SaaS and reframe the site as the framework homepage; harvest the working `auth-server` OAuth logic as the porting reference.
 
 Each increment below delivers working, tested software and runs OIDF conformance for its scope.
 
-### v0.1 — Discovery / JWKS + signing
+### v0.1 — Discovery / JWKS + signing ✅
 - **Deliver:** `KeyStore` (signing **and** cookie-encryption keys, `kid`, rotation) + default Nimbus `TokenSigner`; `DiscoveryDocument` (full required field set) at `/.well-known/openid-configuration`; `jwks_uri`; minimal Spring starter wiring; dev in-memory `KeyStore`.
 - **Accept:** fetch valid, conformant discovery + JWKS; discovery conformance module green in CI; native-smoke + ArchUnit green.
 
-### v0.2 — `client_credentials`
+### v0.2 — `client_credentials` ✅
 - **Deliver:** `/token`; client authentication (`client_secret_basic`/`_post`); access-token minting (`jti`, `aud`); scopes; `ClaimsEnricher` SPI (targeted per token); `GrantHandler` pipeline (no UI).
 - **Accept:** a machine client receives a signed, scoped access token; token conformance modules green.
 

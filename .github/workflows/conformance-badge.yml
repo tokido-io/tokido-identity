@@ -10,6 +10,8 @@ jobs:
   publish-badge:
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    concurrency:
+      group: gh-pages
     permissions:
       contents: write
     steps:

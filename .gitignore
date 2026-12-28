@@ -14,3 +14,4 @@ target/
 # AI scratch planning docs — only docs/ROADMAP.md is committed
 docs/superpowers/
 .superpowers/
+/site/
